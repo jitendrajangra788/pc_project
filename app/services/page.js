@@ -1,11 +1,12 @@
 import SiteFrame from "../../components/SiteFrame";
-import { readLegacy } from "../../lib/legacy";
+import { safeReadLegacy } from "../../lib/legacy";
+import { isCmsDatabaseReady } from "../../lib/prisma";
 import { applyServicesToHtml, listPublishedServices } from "../../lib/services";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
-  const page = readLegacy("services/index.html");
+  const page = safeReadLegacy("services/index.html");
   return {
     title: page.title,
     description: page.description,
@@ -14,8 +15,8 @@ export async function generateMetadata() {
 }
 
 export default async function ServicesPage() {
-  const page = readLegacy("services/index.html");
-  const services = await listPublishedServices();
+  const page = safeReadLegacy("services/index.html");
+  const services = isCmsDatabaseReady() ? await listPublishedServices() : [];
   const html = services.length
     ? applyServicesToHtml(page.html, services, { withImage: true })
     : page.html;

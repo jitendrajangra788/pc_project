@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
+import { getPrisma, isCmsDatabaseReady } from "@/lib/prisma";
 import { jsonError } from "@/lib/cms";
 
 const bookingSchema = z.object({
@@ -14,6 +14,11 @@ const bookingSchema = z.object({
 
 export async function POST(request) {
   try {
+    if (!isCmsDatabaseReady()) {
+      return jsonError("Booking inbox is not configured on this host yet.", 503);
+    }
+    const prisma = getPrisma();
+    if (!prisma) return jsonError("Booking inbox is unavailable.", 503);
     const body = bookingSchema.parse(await request.json());
     const item = await prisma.booking.create({
       data: {

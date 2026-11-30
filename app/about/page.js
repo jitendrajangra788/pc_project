@@ -1,8 +1,8 @@
 import SiteFrame from "../../components/SiteFrame";
-import { readLegacy } from "../../lib/legacy";
+import { safeReadLegacy } from "../../lib/legacy";
 
 export function generateMetadata() {
-  const page = readLegacy("about/index.html");
+  const page = safeReadLegacy("about/index.html");
   return {
     title: page.title,
     description: page.description,
@@ -11,6 +11,6 @@ export function generateMetadata() {
 }
 
 export default function AboutPage() {
-  const page = readLegacy("about/index.html");
+  const page = safeReadLegacy("about/index.html");
   return <SiteFrame html={page.html} kind="site" />;
 }

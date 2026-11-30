@@ -1,12 +1,13 @@
 import "../../css/faqs-help.css";
 import SiteFrame from "../../components/SiteFrame";
-import { readLegacy } from "../../lib/legacy";
+import { safeReadLegacy } from "../../lib/legacy";
+import { isCmsDatabaseReady } from "../../lib/prisma";
 import { applyFaqsToHtml, listPublishedFaqs } from "../../lib/faqs";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
-  const page = readLegacy("faqs/index.html");
+  const page = safeReadLegacy("faqs/index.html");
   return {
     title: page.title,
     description: page.description,
@@ -15,8 +16,8 @@ export async function generateMetadata() {
 }
 
 export default async function FaqsPage() {
-  const page = readLegacy("faqs/index.html");
-  const faqs = await listPublishedFaqs();
+  const page = safeReadLegacy("faqs/index.html");
+  const faqs = isCmsDatabaseReady() ? await listPublishedFaqs() : [];
   const html = faqs.length ? applyFaqsToHtml(page.html, faqs) : page.html;
   return <SiteFrame html={html} kind="site" />;
 }

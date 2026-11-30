@@ -1,6 +1,6 @@
 import SiteFrame from "../components/SiteFrame";
-import { readLegacy } from "../lib/legacy";
-import { prisma } from "../lib/prisma";
+import { safeReadLegacy } from "../lib/legacy";
+import { isCmsDatabaseReady } from "../lib/prisma";
 import { applyHomepageToHtml } from "../lib/homepage";
 import { parseJson } from "../lib/cms";
 import { applyServicesToHtml, listPublishedServices } from "../lib/services";
@@ -9,7 +9,11 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 async function loadPublishedHome() {
+  if (!isCmsDatabaseReady()) return null;
   try {
+    const { getPrisma } = await import("../lib/prisma");
+    const prisma = getPrisma();
+    if (!prisma) return null;
     const page = await prisma.page.findUnique({
       where: { slug: "home" },
       include: { sections: { orderBy: { sortOrder: "asc" } } }
@@ -30,7 +34,7 @@ async function loadPublishedHome() {
 
 export async function generateMetadata() {
   try {
-    const legacy = readLegacy("index.html");
+    const legacy = safeReadLegacy("index.html");
     const home = await loadPublishedHome();
     return {
       title: home?.seoTitle || legacy.title,
@@ -47,9 +51,12 @@ export async function generateMetadata() {
 }
 
 export default async function HomePage() {
+  const legacy = safeReadLegacy("index.html");
   try {
-    const legacy = readLegacy("index.html");
-    const [home, services] = await Promise.all([loadPublishedHome(), listPublishedServices()]);
+    const [home, services] = await Promise.all([
+      loadPublishedHome(),
+      isCmsDatabaseReady() ? listPublishedServices() : Promise.resolve([])
+    ]);
     let html = home ? applyHomepageToHtml(legacy.html, home) : legacy.html;
     if (services.length) {
       html = applyServicesToHtml(html, services, { withImage: true });
@@ -57,7 +64,6 @@ export default async function HomePage() {
     return <SiteFrame html={html} kind="site" />;
   } catch (error) {
     console.error("homepage render failed", error);
-    const legacy = readLegacy("index.html");
     return <SiteFrame html={legacy.html} kind="site" />;
   }
 }

@@ -2,6 +2,21 @@
 const nextConfig = {
   reactStrictMode: true,
   allowedDevOrigins: ["127.0.0.1", "localhost"],
+  // Keep legacy HTML readable from serverless functions on Vercel.
+  outputFileTracingIncludes: {
+    "/*": [
+      "./index.html",
+      "./about/**/*",
+      "./amc/**/*",
+      "./blog/**/*",
+      "./book/**/*",
+      "./contact/**/*",
+      "./faqs/**/*",
+      "./services/**/*",
+      "./admin/index.html",
+      "./images/**/*"
+    ]
+  },
   async redirects() {
     return [
       { source: "/index.html", destination: "/", permanent: false },
