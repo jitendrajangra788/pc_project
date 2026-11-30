@@ -1,0 +1,156 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  name         String?
+  passwordHash String
+  role         String     @default("OWNER")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  logs         AuditLog[]
+}
+
+model SiteSettings {
+  id             String   @id @default("default")
+  phone          String   @default("919024683436")
+  whatsapp       String   @default("919024683436")
+  email          String?  @default("support@skypc.in")
+  address        String?  @default("Durgapura, Jaipur")
+  socialJson     String   @default("{}")
+  seoTitle       String?
+  seoDescription String?
+  updatedAt      DateTime @updatedAt
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  imageUrl  String?
+  sortOrder Int       @default(0)
+  status    String    @default("PUBLISHED")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  services  Service[]
+}
+
+model Service {
+  id               String    @id @default(cuid())
+  name             String
+  slug             String    @unique
+  categoryId       String?
+  category         Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  shortDescription String    @default("")
+  fullDescription  String?
+  imageUrl         String?
+  startingPrice    String?
+  duration         String?
+  featuresJson     String    @default("[]")
+  available        Boolean   @default(true)
+  status           String    @default("PUBLISHED")
+  seoTitle         String?
+  seoDescription   String?
+  sortOrder        Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+model Booking {
+  id        String   @id @default(cuid())
+  name      String
+  mobile    String
+  service   String
+  device    String?
+  area      String?
+  issue     String?
+  plan      String?
+  status    String   @default("NEW")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Faq {
+  id        String   @id @default(cuid())
+  question  String
+  answer    String
+  category  String?
+  sortOrder Int      @default(0)
+  status    String   @default("PUBLISHED")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Page {
+  id             String         @id @default(cuid())
+  title          String
+  slug           String         @unique
+  status         String         @default("DRAFT")
+  seoTitle       String?
+  seoDescription String?
+  publishedAt    DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  sections       PageSection[]
+  revisions      PageRevision[]
+}
+
+model PageSection {
+  id          String  @id @default(cuid())
+  pageId      String
+  page        Page    @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  type        String
+  title       String?
+  contentJson String  @default("{}")
+  visible     Boolean @default(true)
+  sortOrder   Int     @default(0)
+}
+
+model PageRevision {
+  id           String   @id @default(cuid())
+  pageId       String
+  page         Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  snapshotJson String
+  note         String?
+  createdBy    String?
+  createdAt    DateTime @default(now())
+}
+
+model MediaAsset {
+  id        String   @id @default(cuid())
+  url       String
+  filename  String
+  alt       String?
+  mimeType  String?
+  size      Int?
+  createdAt DateTime @default(now())
+}
+
+model Location {
+  id        String   @id @default(cuid())
+  city      String
+  locality  String?
+  pincode   String?
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String     @id @default(cuid())
+  userId    String?
+  user      AdminUser? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String?
+  entityId  String?
+  metaJson  String?
+  createdAt DateTime   @default(now())
+}

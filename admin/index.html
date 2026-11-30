@@ -11,15 +11,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/styles.css">
-  <link rel="stylesheet" href="../css/admin.css?v=11">
+  <link rel="stylesheet" href="../css/admin.css?v=20">
 </head>
 <body>
   <div class="desk">
     <aside class="desk-side">
-      <a class="logo" href="../index.html">
-        <img class="logo-mark" src="../images/logo.jpg" width="80" height="80" alt="">
-        <span><strong>SKYPC</strong><small>Desk</small></span>
-      </a>
+      <div class="desk-brand">
+        <a class="logo" href="../index.html">
+          <img class="logo-mark" src="../images/logo.jpg" width="80" height="80" alt="">
+          <span><strong>SKYPC</strong><small>Workspace</small></span>
+        </a>
+        <span class="desk-chip"><i aria-hidden="true"></i> Local desk</span>
+      </div>
+      <p class="side-label">Menu</p>
       <nav class="desk-nav" aria-label="Desk">
         <button type="button" data-view="aaj" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="4" rx="1.5"/><rect x="13" y="10" width="7" height="10" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/></svg><span>Today</span></button>
         <button type="button" data-view="bookings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8M8 8h8M6 4.5h12v15H6z"/><path d="M9 13h6M9 16h4"/></svg><span>Bookings</span><b class="nav-count" id="bookCount" hidden>0</b></button>
@@ -32,7 +36,7 @@
     <main class="desk-main">
       <header class="desk-top">
         <div>
-          <p class="kicker">Admin</p>
+          <p class="kicker">Admin desk</p>
           <h1 id="deskTitle">Today</h1>
           <p id="deskLead">Visits, WhatsApp taps, calls and new bookings on this computer.</p>
         </div>
@@ -124,6 +128,6 @@
       </section>
     </main>
   </div>
-  <script src="desk.js?v=13"></script>
+  <script src="desk.js?v=14"></script>
 </body>
 </html>

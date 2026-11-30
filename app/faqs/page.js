@@ -1,8 +1,11 @@
 import "../../css/faqs-help.css";
 import SiteFrame from "../../components/SiteFrame";
 import { readLegacy } from "../../lib/legacy";
+import { applyFaqsToHtml, listPublishedFaqs } from "../../lib/faqs";
 
-export function generateMetadata() {
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
   const page = readLegacy("faqs/index.html");
   return {
     title: page.title,
@@ -11,7 +14,9 @@ export function generateMetadata() {
   };
 }
 
-export default function FaqsPage() {
+export default async function FaqsPage() {
   const page = readLegacy("faqs/index.html");
-  return <SiteFrame html={page.html} kind="site" />;
+  const faqs = await listPublishedFaqs();
+  const html = faqs.length ? applyFaqsToHtml(page.html, faqs) : page.html;
+  return <SiteFrame html={html} kind="site" />;
 }

@@ -134,6 +134,25 @@ function showDialog(dialog) {
   dialog.showModal();
 }
 
+function hydrateCmsServices() {
+  const node = document.getElementById("cms-services-data");
+  if (!node) return;
+  try {
+    const list = JSON.parse(node.textContent || "[]");
+    if (!Array.isArray(list)) return;
+    list.forEach((item) => {
+      if (!item || !item.name) return;
+      services[item.name] = {
+        text: item.fullDescription || item.shortDescription || "",
+        points: Array.isArray(item.features) ? item.features : [],
+        imageUrl: item.imageUrl || ""
+      };
+    });
+  } catch (error) {
+    console.warn("cms services hydrate failed", error);
+  }
+}
+
 function openService(name) {
   const service = services[name];
   let card = null;
@@ -141,10 +160,12 @@ function openService(name) {
     if (button.dataset.service === name) card = button.closest(".svc");
   });
   if (!service && !card) return;
-  dialogTitle.textContent = card ? card.querySelector("h3").textContent : name;
-  dialogText.textContent = card ? card.querySelector("p").textContent : service.text;
+  dialogTitle.textContent = name || (card ? card.querySelector("h3").textContent : "");
+  dialogText.textContent = (service && service.text) || (card ? card.querySelector("p").textContent : "");
   dialogPoints.replaceChildren();
-  const points = service ? service.points : [card.querySelector("p").textContent];
+  const points = service && service.points && service.points.length
+    ? service.points
+    : [card ? card.querySelector("p").textContent : ""];
   points.forEach((point) => {
     const li = document.createElement("li");
     const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -176,8 +197,25 @@ function selectPlan(name) {
   if (booking) booking.scrollIntoView({ behavior: "smooth" });
 }
 
+function syncServiceSelectOptions() {
+  if (!serviceSelect) return;
+  const names = Object.keys(services);
+  if (!names.length) return;
+  const current = serviceSelect.value;
+  const existing = new Set(Array.prototype.map.call(serviceSelect.options, (option) => option.value));
+  names.forEach((name) => {
+    if (existing.has(name)) return;
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name;
+    serviceSelect.append(option);
+  });
+  if (current) serviceSelect.value = current;
+}
+
 export function bootSite() {
   if (typeof document === "undefined") return function () {};
+  hydrateCmsServices();
   header = document.querySelector(".site-header");
   menuBtn = document.getElementById("menuBtn");
   nav = document.getElementById("siteNav");
@@ -194,6 +232,7 @@ export function bootSite() {
   dialogTitle = document.getElementById("dialogTitle");
   dialogText = document.getElementById("dialogText");
   dialogPoints = document.getElementById("dialogPoints");
+  syncServiceSelectOptions();
   if (!header || !menuBtn || !nav) return function () {};
 
   const meta = document.querySelector('meta[name="description"]');
@@ -549,6 +588,19 @@ function saveBooking(entry) {
   const rows = Array.isArray(list) ? list : [];
   rows.unshift(entry);
   writeStore(BOOK_KEY, rows.slice(0, 40));
+  fetch("/api/bookings", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: entry.name,
+      mobile: entry.mobile,
+      service: entry.service,
+      device: entry.device,
+      area: entry.area,
+      issue: entry.issue,
+      plan: entry.plan
+    })
+  }).catch(() => {});
 }
 
 function trackClick(kind) {
@@ -736,6 +788,12 @@ function pickServiceFromSearch(name) {
   location.href = "/book?service=" + encodeURIComponent(name);
 }
 
+function serviceImage(name) {
+  const fromCms = services[name] && services[name].imageUrl;
+  if (fromCms) return mediaUrl(fromCms);
+  return mediaUrl(servicePhoto(name));
+}
+
 function filterServices(query) {
   const q = String(query || "").trim().toLowerCase();
   const names = Object.keys(services);
@@ -743,7 +801,7 @@ function filterServices(query) {
     return names.slice(0, 6).map((name) => ({
       name,
       text: services[name].text,
-      photo: mediaUrl(servicePhoto(name))
+      photo: serviceImage(name)
     }));
   }
   const scored = names.map((name) => {
@@ -758,7 +816,7 @@ function filterServices(query) {
     q.split(/\s+/).forEach((part) => {
       if (part && hay.indexOf(part) !== -1) score += 12;
     });
-    return { name, text: services[name].text, photo: mediaUrl(servicePhoto(name)), score };
+    return { name, text: services[name].text, photo: serviceImage(name), score };
   }).filter((item) => item.score > 0);
   scored.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
   return scored.slice(0, 7);
@@ -1168,39 +1226,8 @@ function renderPoints(items) {
   });
 }
 
-function renderReviews(items) {
-  const stack = document.getElementById("reviewStack");
-  if (!stack) return;
-  stack.replaceChildren();
-  items.forEach((item) => {
-    if (!item.text) return;
-    const figure = document.createElement("figure");
-    figure.className = "quote-card";
-    const stars = document.createElement("div");
-    stars.className = "stars";
-    stars.setAttribute("role", "img");
-    stars.setAttribute("aria-label", "5 star review");
-    stars.textContent = "★★★★★";
-    const quote = document.createElement("blockquote");
-    const paragraph = document.createElement("p");
-    paragraph.textContent = item.text;
-    quote.append(paragraph);
-    const caption = document.createElement("figcaption");
-    const avatar = document.createElement("span");
-    avatar.className = "avatar";
-    avatar.setAttribute("aria-hidden", "true");
-    const initials = (item.name || "S").trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("");
-    avatar.textContent = initials || "S";
-    const who = document.createElement("span");
-    const strong = document.createElement("strong");
-    strong.textContent = item.name || "";
-    const small = document.createElement("small");
-    small.textContent = item.place || "";
-    who.append(strong, small);
-    caption.append(avatar, who);
-    figure.append(stars, quote, caption);
-    stack.append(figure);
-  });
+function renderReviews() {
+  /* Brand trust panel is static markup — reviews no longer replace it. */
 }
 
 function cleanPlace(text) {
@@ -1328,7 +1355,7 @@ function applyPage() {
   if (Array.isArray(page.plans)) renderPlans(page.plans);
   if (Array.isArray(page.steps)) renderSteps(page.steps);
   if (Array.isArray(page.points)) renderPoints(page.points);
-  if (Array.isArray(page.reviews)) renderReviews(page.reviews);
+  if (Array.isArray(page.reviews)) renderReviews();
 }
 
 function applyMarket() {

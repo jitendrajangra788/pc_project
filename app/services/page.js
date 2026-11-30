@@ -1,7 +1,10 @@
 import SiteFrame from "../../components/SiteFrame";
 import { readLegacy } from "../../lib/legacy";
+import { applyServicesToHtml, listPublishedServices } from "../../lib/services";
 
-export function generateMetadata() {
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
   const page = readLegacy("services/index.html");
   return {
     title: page.title,
@@ -10,7 +13,11 @@ export function generateMetadata() {
   };
 }
 
-export default function ServicesPage() {
+export default async function ServicesPage() {
   const page = readLegacy("services/index.html");
-  return <SiteFrame html={page.html} kind="site" />;
+  const services = await listPublishedServices();
+  const html = services.length
+    ? applyServicesToHtml(page.html, services, { withImage: true })
+    : page.html;
+  return <SiteFrame html={html} kind="site" />;
 }

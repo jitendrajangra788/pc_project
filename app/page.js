@@ -1,16 +1,63 @@
 import SiteFrame from "../components/SiteFrame";
 import { readLegacy } from "../lib/legacy";
+import { prisma } from "../lib/prisma";
+import { applyHomepageToHtml } from "../lib/homepage";
+import { parseJson } from "../lib/cms";
+import { applyServicesToHtml, listPublishedServices } from "../lib/services";
 
-export function generateMetadata() {
-  const page = readLegacy("index.html");
-  return {
-    title: page.title,
-    description: page.description,
-    alternates: { canonical: "/" }
-  };
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+async function loadPublishedHome() {
+  try {
+    const page = await prisma.page.findUnique({
+      where: { slug: "home" },
+      include: { sections: { orderBy: { sortOrder: "asc" } } }
+    });
+    if (!page || page.status !== "PUBLISHED") return null;
+    return {
+      ...page,
+      sections: page.sections.map((section) => ({
+        ...section,
+        content: parseJson(section.contentJson, {})
+      }))
+    };
+  } catch (error) {
+    console.error("homepage cms load failed", error);
+    return null;
+  }
 }
 
-export default function HomePage() {
-  const page = readLegacy("index.html");
-  return <SiteFrame html={page.html} kind="site" />;
+export async function generateMetadata() {
+  try {
+    const legacy = readLegacy("index.html");
+    const home = await loadPublishedHome();
+    return {
+      title: home?.seoTitle || legacy.title,
+      description: home?.seoDescription || legacy.description,
+      alternates: { canonical: "/" }
+    };
+  } catch (error) {
+    console.error("homepage metadata failed", error);
+    return {
+      title: "SKYPC",
+      description: "On-site computer, laptop, printer, CCTV and AMC service in Jaipur."
+    };
+  }
+}
+
+export default async function HomePage() {
+  try {
+    const legacy = readLegacy("index.html");
+    const [home, services] = await Promise.all([loadPublishedHome(), listPublishedServices()]);
+    let html = home ? applyHomepageToHtml(legacy.html, home) : legacy.html;
+    if (services.length) {
+      html = applyServicesToHtml(html, services, { withImage: true });
+    }
+    return <SiteFrame html={html} kind="site" />;
+  } catch (error) {
+    console.error("homepage render failed", error);
+    const legacy = readLegacy("index.html");
+    return <SiteFrame html={legacy.html} kind="site" />;
+  }
 }

@@ -1,12 +1,282 @@
-import SiteFrame from "../../components/SiteFrame";
-import { readLegacy } from "../../lib/legacy";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import CmsShell from "@/components/CmsShell";
 
 export const metadata = {
-  title: "SKYPC desk",
+  title: "Dashboard | SKYPC CMS",
   robots: { index: false, follow: false }
 };
 
-export default function AdminPage() {
-  const page = readLegacy("admin/index.html");
-  return <SiteFrame html={page.html} kind="desk" />;
+function StatIcon({ name }) {
+  const common = {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: "1.9",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "aria-hidden": true
+  };
+  if (name === "services") {
+    return (
+      <svg {...common}>
+        <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4L15 12l-3-3z" />
+      </svg>
+    );
+  }
+  if (name === "bookings") {
+    return (
+      <svg {...common}>
+        <rect x="4" y="5" width="16" height="16" rx="2" />
+        <path d="M8 3v4M16 3v4M4 11h16" />
+      </svg>
+    );
+  }
+  if (name === "media") {
+    return (
+      <svg {...common}>
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <circle cx="9" cy="11" r="2" />
+        <path d="m21 16-4.5-4.5L8 20" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+    </svg>
+  );
+}
+
+export default async function AdminDashboardPage() {
+  const session = await auth();
+  if (!session?.user) redirect("/admin/login");
+
+  const [services, bookingsNew, bookingsTotal, faqs, pages, media, home, recentBookings, recentChanges] =
+    await Promise.all([
+      prisma.service.count({ where: { status: "PUBLISHED" } }),
+      prisma.booking.count({ where: { status: "NEW" } }),
+      prisma.booking.count(),
+      prisma.faq.count({ where: { status: "PUBLISHED" } }),
+      prisma.page.count(),
+      prisma.mediaAsset.count(),
+      prisma.page.findUnique({ where: { slug: "home" } }),
+      prisma.booking.findMany({ take: 6, orderBy: { createdAt: "desc" } }),
+      prisma.auditLog.findMany({
+        take: 8,
+        orderBy: { createdAt: "desc" },
+        include: { user: { select: { name: true, email: true } } }
+      })
+    ]);
+
+  const firstName = (session.user.name || session.user.email || "Admin").split(/[\s@]/)[0];
+
+  return (
+    <CmsShell
+      title="Dashboard"
+      lead="Manage homepage, catalogue, media and bookings from one partner-style desk."
+      actions={
+        <>
+          <Link className="cms-btn cms-btn-ghost" href="/admin/homepage">
+            Homepage
+          </Link>
+          <Link className="cms-btn cms-btn-primary" href="/admin/bookings">
+            Bookings
+          </Link>
+        </>
+      }
+    >
+      <section className="cms-hero-panel" aria-label="Welcome">
+        <div>
+          <p className="cms-kicker" style={{ color: "rgba(255,255,255,0.72)" }}>
+            Good to see you
+          </p>
+          <h2>Welcome back, {firstName}</h2>
+          <p>
+            Home is {home?.status || "MISSING"}. You have {bookingsNew} new booking
+            {bookingsNew === 1 ? "" : "s"} waiting and {media} media asset
+            {media === 1 ? "" : "s"} ready to use.
+          </p>
+          <div className="cms-hero-actions">
+            <Link className="cms-btn cms-btn-primary" href="/admin/homepage">
+              Edit homepage
+            </Link>
+            <Link className="cms-btn cms-btn-ghost" href="/admin/services">
+              Manage services
+            </Link>
+          </div>
+        </div>
+        <div className="cms-hero-side">
+          <div className="cms-hero-metric">
+            <span>Published FAQs</span>
+            <strong>{faqs}</strong>
+          </div>
+          <div className="cms-hero-metric">
+            <span>Total bookings</span>
+            <strong>{bookingsTotal}</strong>
+          </div>
+          <div className="cms-hero-metric">
+            <span>CMS pages</span>
+            <strong>{pages}</strong>
+          </div>
+        </div>
+      </section>
+
+      <section className="cms-stats" aria-label="CMS totals">
+        <article className="cms-stat">
+          <div className="cms-stat-top">
+            <div>
+              <span>Published services</span>
+              <strong>{services}</strong>
+            </div>
+            <span className="cms-stat-ico">
+              <StatIcon name="services" />
+            </span>
+          </div>
+          <small>Live on the public site</small>
+        </article>
+        <article className="cms-stat">
+          <div className="cms-stat-top">
+            <div>
+              <span>New bookings</span>
+              <strong>{bookingsNew}</strong>
+            </div>
+            <span className="cms-stat-ico">
+              <StatIcon name="bookings" />
+            </span>
+          </div>
+          <small>Need a reply today</small>
+        </article>
+        <article className="cms-stat">
+          <div className="cms-stat-top">
+            <div>
+              <span>Media assets</span>
+              <strong>{media}</strong>
+            </div>
+            <span className="cms-stat-ico">
+              <StatIcon name="media" />
+            </span>
+          </div>
+          <small>Uploads in library</small>
+        </article>
+        <article className="cms-stat">
+          <div className="cms-stat-top">
+            <div>
+              <span>Home status</span>
+              <strong style={{ fontSize: "1.15rem", marginTop: 10 }}>{home?.status || "MISSING"}</strong>
+            </div>
+            <span className="cms-stat-ico">
+              <StatIcon name="pages" />
+            </span>
+          </div>
+          <small>Draft or published</small>
+        </article>
+      </section>
+
+      <section className="cms-grid">
+        <article className="cms-card">
+          <div className="cms-card-head">
+            <h2>Quick actions</h2>
+            <span className={`cms-pill ${home?.status === "PUBLISHED" ? "ok" : "warn"}`}>
+              Home {home?.status || "MISSING"}
+            </span>
+          </div>
+          <div className="cms-quick-grid">
+            <Link className="cms-quick-link" href="/admin/homepage">
+              <strong>Homepage builder</strong>
+              <span>Sections, banner, CTA</span>
+            </Link>
+            <Link className="cms-quick-link" href="/admin/media">
+              <strong>Media library</strong>
+              <span>{media} files</span>
+            </Link>
+            <Link className="cms-quick-link" href="/admin/services">
+              <strong>Services</strong>
+              <span>Add / edit / delete</span>
+            </Link>
+            <Link className="cms-quick-link" href="/admin/categories">
+              <strong>Categories</strong>
+              <span>Catalogue groups</span>
+            </Link>
+            <Link className="cms-quick-link" href="/admin/faqs">
+              <strong>FAQs</strong>
+              <span>{faqs} published</span>
+            </Link>
+            <Link className="cms-quick-link" href="/admin/bookings">
+              <strong>Booking inbox</strong>
+              <span>{bookingsNew} new</span>
+            </Link>
+          </div>
+        </article>
+
+        <article className="cms-card">
+          <div className="cms-card-head">
+            <h2>Recent bookings</h2>
+            <Link className="cms-btn cms-btn-ghost cms-btn-compact" href="/admin/bookings">
+              View all
+            </Link>
+          </div>
+          {recentBookings.length === 0 ? (
+            <div className="cms-empty">No bookings yet.</div>
+          ) : (
+            <ul className="cms-list">
+              {recentBookings.map((row) => (
+                <li key={row.id}>
+                  <span>
+                    <strong>{row.name}</strong>
+                    <br />
+                    <span className="cms-muted">
+                      {row.service} · {row.mobile}
+                    </span>
+                  </span>
+                  <span className={`cms-pill ${row.status === "NEW" ? "warn" : "ok"}`}>{row.status}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </article>
+      </section>
+
+      <section className="cms-grid" style={{ marginTop: 16 }}>
+        <article className="cms-card">
+          <h2>Recent changes</h2>
+          {recentChanges.length === 0 ? (
+            <div className="cms-empty">No CMS activity logged yet.</div>
+          ) : (
+            <ul className="cms-list">
+              {recentChanges.map((row) => (
+                <li key={row.id}>
+                  <span>
+                    <strong>{row.action}</strong>
+                    <br />
+                    <span className="cms-muted">{row.user?.name || row.user?.email || "System"}</span>
+                  </span>
+                  <time className="cms-muted" style={{ fontSize: 12 }}>
+                    {new Date(row.createdAt).toLocaleString()}
+                  </time>
+                </li>
+              ))}
+            </ul>
+          )}
+        </article>
+
+        <article className="cms-card">
+          <h2>Live site</h2>
+          <p className="cms-muted" style={{ margin: "0 0 16px", lineHeight: 1.5 }}>
+            Publish from Homepage when drafts look right. Preview opens the public SKYPC site in a new tab.
+          </p>
+          <div className="cms-actions" style={{ justifyContent: "flex-start" }}>
+            <a className="cms-btn cms-btn-primary" href="/" target="_blank" rel="noreferrer">
+              Open site
+            </a>
+            <Link className="cms-btn cms-btn-ghost" href="/admin/legacy">
+              Legacy desk
+            </Link>
+          </div>
+        </article>
+      </section>
+    </CmsShell>
+  );
 }

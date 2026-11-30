@@ -1,0 +1,841 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import MediaPicker from "@/components/MediaPicker";
+import SortableList from "@/components/builder/SortableList";
+import PanZoomCanvas from "@/components/builder/PanZoomCanvas";
+import { blankSection, HOME_SECTION_TYPES } from "@/lib/homepage-shared";
+
+function emptyPage() {
+  return {
+    status: "DRAFT",
+    seoTitle: "",
+    seoDescription: "",
+    sections: []
+  };
+}
+
+function sectionLabel(type) {
+  return HOME_SECTION_TYPES.find((row) => row.type === type)?.label || type;
+}
+
+export default function HomepageManager({ initialPage }) {
+  const router = useRouter();
+  const [page, setPage] = useState(initialPage || emptyPage());
+  const [selectedId, setSelectedId] = useState(initialPage?.sections?.[0]?.id || "");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [showAdd, setShowAdd] = useState(false);
+  const [showSeo, setShowSeo] = useState(false);
+  const [previewSlide, setPreviewSlide] = useState(0);
+  const [picker, setPicker] = useState(null);
+
+  useEffect(() => {
+    setPage(initialPage || emptyPage());
+    setSelectedId((prev) => {
+      const nextSections = initialPage?.sections || [];
+      if (nextSections.some((row) => row.id === prev)) return prev;
+      return nextSections[0]?.id || "";
+    });
+  }, [initialPage]);
+
+  const sorted = useMemo(
+    () => [...(page.sections || [])].sort((a, b) => a.sortOrder - b.sortOrder),
+    [page.sections]
+  );
+
+  const selected = sorted.find((row) => row.id === selectedId) || null;
+
+  useEffect(() => {
+    if (selected?.type === "hero") setPreviewSlide(0);
+  }, [selected?.id, selected?.type]);
+
+  function setSections(next) {
+    setPage((prev) => ({
+      ...prev,
+      sections: next.map((row, index) => ({ ...row, sortOrder: index + 1 }))
+    }));
+  }
+
+  function updateSection(id, patch) {
+    setPage((prev) => ({
+      ...prev,
+      sections: prev.sections.map((section) => (section.id === id ? { ...section, ...patch } : section))
+    }));
+  }
+
+  function updateContent(id, patch) {
+    setPage((prev) => ({
+      ...prev,
+      sections: prev.sections.map((section) =>
+        section.id === id ? { ...section, content: { ...section.content, ...patch } } : section
+      )
+    }));
+  }
+
+  function deleteSection(id) {
+    if (sorted.length <= 1) {
+      setError("At least one section is required");
+      return;
+    }
+    if (!window.confirm("Delete this section from the homepage?")) return;
+    const next = sorted.filter((row) => row.id !== id);
+    setSections(next);
+    setSelectedId(next[0]?.id || "");
+    setMessage("Section removed. Save draft to keep the change.");
+  }
+
+  function addSection(type) {
+    if (type === "hero" && sorted.some((row) => row.type === "hero")) {
+      setError("Hero slider already exists. Add more slides inside it.");
+      setShowAdd(false);
+      return;
+    }
+    const section = blankSection(type);
+    const next = [...sorted, section];
+    setSections(next);
+    setSelectedId(section.id);
+    setShowAdd(false);
+    setMessage(`${sectionLabel(type)} added. Drag to reorder, then save.`);
+  }
+
+  function updateListItem(sectionId, key, index, patch) {
+    setPage((prev) => ({
+      ...prev,
+      sections: prev.sections.map((section) => {
+        if (section.id !== sectionId) return section;
+        const list = [...(section.content?.[key] || [])];
+        list[index] = { ...list[index], ...patch };
+        return { ...section, content: { ...section.content, [key]: list } };
+      })
+    }));
+  }
+
+  function setListItems(sectionId, key, list) {
+    setPage((prev) => ({
+      ...prev,
+      sections: prev.sections.map((section) =>
+        section.id === sectionId ? { ...section, content: { ...section.content, [key]: list } } : section
+      )
+    }));
+  }
+
+  function addListItem(sectionId, key, blank) {
+    setPage((prev) => ({
+      ...prev,
+      sections: prev.sections.map((section) => {
+        if (section.id !== sectionId) return section;
+        return {
+          ...section,
+          content: { ...section.content, [key]: [...(section.content?.[key] || []), blank] }
+        };
+      })
+    }));
+  }
+
+  function removeListItem(sectionId, key, index) {
+    setPage((prev) => ({
+      ...prev,
+      sections: prev.sections.map((section) => {
+        if (section.id !== sectionId) return section;
+        const list = [...(section.content?.[key] || [])];
+        if (list.length <= 1) return section;
+        list.splice(index, 1);
+        return { ...section, content: { ...section.content, [key]: list } };
+      })
+    }));
+  }
+
+  async function save() {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    const response = await fetch("/api/cms/homepage", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        seoTitle: page.seoTitle,
+        seoDescription: page.seoDescription,
+        sections: sorted,
+        asDraft: true
+      })
+    });
+    const data = await response.json();
+    setBusy(false);
+    if (!response.ok) {
+      setError(data.error || "Save failed");
+      return;
+    }
+    setPage(data.page);
+    const still = data.page.sections.find((row) => row.id === selectedId) || data.page.sections[0];
+    setSelectedId(still?.id || "");
+    setMessage("Draft saved.");
+    router.refresh();
+  }
+
+  async function publish() {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    const response = await fetch("/api/cms/homepage", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        seoTitle: page.seoTitle,
+        seoDescription: page.seoDescription,
+        sections: sorted,
+        publish: true
+      })
+    });
+    const data = await response.json();
+    setBusy(false);
+    if (!response.ok) {
+      setError(data.error || "Publish failed");
+      return;
+    }
+    setPage(data.page);
+    const still = data.page.sections.find((row) => row.id === selectedId) || data.page.sections[0];
+    setSelectedId(still?.id || "");
+    setMessage("Published to live site.");
+    router.refresh();
+  }
+
+  return (
+    <div className="hb">
+      <div className="hb-toolbar cms-card">
+        <div>
+          <p className="cms-kicker">Visual page builder</p>
+          <h2 style={{ margin: "4px 0 0" }}>Homepage canvas</h2>
+          <p className="cms-muted" style={{ margin: "8px 0 0" }}>
+            Scroll the preview, edit blocks, then publish ·{" "}
+            <span className={`cms-pill ${page.status === "PUBLISHED" ? "ok" : "warn"}`}>{page.status}</span>
+          </p>
+        </div>
+        <div className="cms-actions">
+          <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setShowSeo((v) => !v)}>
+            SEO
+          </button>
+          <a className="cms-btn cms-btn-ghost" href="/" target="_blank" rel="noreferrer">
+            Live site
+          </a>
+          <button type="button" className="cms-btn cms-btn-ghost" disabled={busy} onClick={save}>
+            Save draft
+          </button>
+          <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={publish}>
+            Publish
+          </button>
+        </div>
+      </div>
+
+      {message ? <p className="cms-success">{message}</p> : null}
+      {error ? <p className="cms-error">{error}</p> : null}
+
+      {showSeo ? (
+        <article className="cms-card">
+          <h2>SEO</h2>
+          <label className="cms-field">
+            Meta title
+            <input
+              value={page.seoTitle || ""}
+              onChange={(event) => setPage((prev) => ({ ...prev, seoTitle: event.target.value }))}
+            />
+          </label>
+          <label className="cms-field">
+            Meta description
+            <textarea
+              rows={3}
+              value={page.seoDescription || ""}
+              onChange={(event) => setPage((prev) => ({ ...prev, seoDescription: event.target.value }))}
+            />
+          </label>
+        </article>
+      ) : null}
+
+      <div className="hb-layout">
+        <aside className="hb-rail cms-card">
+          <div className="cms-card-head">
+            <div>
+              <h2 style={{ margin: 0 }}>Layers</h2>
+              <p className="cms-muted" style={{ margin: "4px 0 0", fontSize: 12 }}>
+                Use <strong>Drag</strong> handle, or ↑ ↓ buttons
+              </p>
+            </div>
+            <button
+              type="button"
+              className="cms-btn cms-btn-primary"
+              style={{ minHeight: 34, padding: "0 12px" }}
+              onClick={() => setShowAdd((v) => !v)}
+            >
+              {showAdd ? "Close" : "Add"}
+            </button>
+          </div>
+
+          {showAdd ? (
+            <div className="hb-add-grid">
+              {HOME_SECTION_TYPES.map((type) => (
+                <button key={type.type} type="button" className="hb-add-card" onClick={() => addSection(type.type)}>
+                  <strong>{type.label}</strong>
+                  <span>{type.description}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          <SortableList
+            items={sorted}
+            getId={(item) => item.id}
+            onReorder={setSections}
+            className="hb-section-sortable"
+            renderItem={(section) => (
+              <div className={`hb-layer-row${section.id === selectedId ? " is-active" : ""}`}>
+                <button type="button" className="hb-layer-select" onClick={() => setSelectedId(section.id)}>
+                  <strong>{section.title || sectionLabel(section.type)}</strong>
+                  <span>
+                    {sectionLabel(section.type)}
+                    {section.visible === false ? " · hidden" : ""}
+                  </span>
+                </button>
+                <button type="button" className="hb-layer-delete" title="Delete" onClick={() => deleteSection(section.id)}>
+                  ×
+                </button>
+              </div>
+            )}
+          />
+        </aside>
+
+        <section className="hb-canvas cms-card">
+          <div className="cms-card-head">
+            <div>
+              <h2 style={{ margin: 0 }}>Site preview</h2>
+              <p className="cms-muted" style={{ margin: "4px 0 0", fontSize: 12 }}>
+                Scroll freely inside the preview · click a section to edit
+              </p>
+            </div>
+          </div>
+
+          <PanZoomCanvas>
+            <div className="hb-site">
+              <div className="hb-site-top">
+                <strong>SKYPC</strong>
+                <span>Smart service. Reliable support.</span>
+              </div>
+
+              {sorted.map((section) => {
+                if (section.visible === false) {
+                  return (
+                    <button
+                      key={section.id}
+                      type="button"
+                      className={`hb-preview-block is-hidden${selectedId === section.id ? " is-selected" : ""}`}
+                      onClick={() => setSelectedId(section.id)}
+                    >
+                      Hidden: {section.title || sectionLabel(section.type)}
+                    </button>
+                  );
+                }
+
+                if (section.type === "hero") {
+                  const slide = section.content?.slides?.[previewSlide] || section.content?.slides?.[0];
+                  return (
+                    <div
+                      key={section.id}
+                      className={`hb-preview-block hb-hero${selectedId === section.id ? " is-selected" : ""}`}
+                      onClick={() => setSelectedId(section.id)}
+                    >
+                      <div className="hb-hero-copy">
+                        <p className="hb-kicker">{slide?.kicker || "Offer"}</p>
+                        <h3>{slide?.heading || "Hero heading"}</h3>
+                        <span className="hb-cta">{slide?.cta || "Book now"}</span>
+                      </div>
+                      <div className="hb-hero-media">
+                        <img src={slide?.image || "/images/laptop-repair.jpg"} alt="" draggable={false} />
+                      </div>
+                      <div className="hb-hero-dots">
+                        {(section.content?.slides || []).map((_, index) => (
+                          <button
+                            key={index}
+                            type="button"
+                            className={index === previewSlide ? "is-active" : undefined}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setSelectedId(section.id);
+                              setPreviewSlide(index);
+                            }}
+                          />
+                        ))}
+                      </div>
+                      <p className="hb-cats-title">{section.content?.title || "What do you need help with?"}</p>
+                    </div>
+                  );
+                }
+
+                if (section.type === "services") {
+                  return (
+                    <button
+                      key={section.id}
+                      type="button"
+                      className={`hb-preview-block${selectedId === section.id ? " is-selected" : ""}`}
+                      onClick={() => setSelectedId(section.id)}
+                    >
+                      <p className="hb-kicker">{section.content?.kicker || "Services"}</p>
+                      <h3>{section.content?.title || "Services"}</h3>
+                      <p>{section.content?.lede}</p>
+                      <div className="hb-fake-cards">
+                        <span />
+                        <span />
+                        <span />
+                        <span />
+                      </div>
+                    </button>
+                  );
+                }
+
+                if (section.type === "categories") {
+                  return (
+                    <button
+                      key={section.id}
+                      type="button"
+                      className={`hb-preview-block${selectedId === section.id ? " is-selected" : ""}`}
+                      onClick={() => setSelectedId(section.id)}
+                    >
+                      <h3>Category chips</h3>
+                      <div className="hb-fake-chips">
+                        <span>Laptop</span>
+                        <span>CCTV</span>
+                        <span>Printer</span>
+                        <span>AMC</span>
+                      </div>
+                    </button>
+                  );
+                }
+
+                if (section.type === "why") {
+                  return (
+                    <button
+                      key={section.id}
+                      type="button"
+                      className={`hb-preview-block${selectedId === section.id ? " is-selected" : ""}`}
+                      onClick={() => setSelectedId(section.id)}
+                    >
+                      <h3>{section.content?.title || "Why us"}</h3>
+                      <p>{section.content?.lead || section.content?.lede}</p>
+                    </button>
+                  );
+                }
+
+                if (section.type === "steps") {
+                  return (
+                    <button
+                      key={section.id}
+                      type="button"
+                      className={`hb-preview-block${selectedId === section.id ? " is-selected" : ""}`}
+                      onClick={() => setSelectedId(section.id)}
+                    >
+                      <h3>{section.content?.title || "How it works"}</h3>
+                      <p>{section.content?.lede}</p>
+                      <div className="hb-fake-steps">
+                        {(section.content?.items || []).map((item, index) => (
+                          <div key={index}>
+                            <strong>
+                              {index + 1}. {item.title}
+                            </strong>
+                            <span>{item.text}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </button>
+                  );
+                }
+
+                if (section.type === "banner") {
+                  return (
+                    <button
+                      key={section.id}
+                      type="button"
+                      className={`hb-preview-block hb-banner${selectedId === section.id ? " is-selected" : ""}`}
+                      onClick={() => setSelectedId(section.id)}
+                    >
+                      <div>
+                        <p className="hb-kicker">{section.content?.kicker || "Offer"}</p>
+                        <h3>{section.content?.title}</h3>
+                        <p>{section.content?.text}</p>
+                        <span className="hb-cta">{section.content?.cta || "Book now"}</span>
+                      </div>
+                      {section.content?.image ? <img src={section.content.image} alt="" draggable={false} /> : null}
+                    </button>
+                  );
+                }
+
+                if (section.type === "cta") {
+                  return (
+                    <button
+                      key={section.id}
+                      type="button"
+                      className={`hb-preview-block hb-cta-block${selectedId === section.id ? " is-selected" : ""}`}
+                      onClick={() => setSelectedId(section.id)}
+                    >
+                      <h3>{section.content?.title}</h3>
+                      <p>{section.content?.text}</p>
+                      <span className="hb-cta">{section.content?.cta || "Book now"}</span>
+                    </button>
+                  );
+                }
+
+                return null;
+              })}
+            </div>
+          </PanZoomCanvas>
+        </section>
+
+        <aside className="hb-inspector cms-card">
+          {!selected ? (
+            <div className="cms-empty">Select a section to edit.</div>
+          ) : (
+            <>
+              <div className="cms-card-head">
+                <div>
+                  <h2 style={{ margin: 0 }}>{selected.title || sectionLabel(selected.type)}</h2>
+                  <p className="cms-muted" style={{ margin: "6px 0 0" }}>
+                    {sectionLabel(selected.type)}
+                  </p>
+                </div>
+                <label className="hb-visible">
+                  <input
+                    type="checkbox"
+                    checked={selected.visible !== false}
+                    onChange={(event) => updateSection(selected.id, { visible: event.target.checked })}
+                  />
+                  Visible
+                </label>
+              </div>
+
+              <label className="cms-field">
+                Section label
+                <input
+                  value={selected.title || ""}
+                  onChange={(event) => updateSection(selected.id, { title: event.target.value })}
+                />
+              </label>
+
+              {selected.type === "hero" ? (
+                <>
+                  <label className="cms-field">
+                    Categories heading
+                    <input
+                      value={selected.content?.title || ""}
+                      onChange={(event) => updateContent(selected.id, { title: event.target.value })}
+                    />
+                  </label>
+                  <div className="cms-card-head" style={{ marginTop: 8 }}>
+                    <div>
+                      <h2 style={{ margin: 0, fontSize: "0.95rem" }}>Slides</h2>
+                      <p className="cms-muted" style={{ margin: "4px 0 0", fontSize: 12 }}>
+                        Drag slides to reorder
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="cms-btn cms-btn-primary"
+                      style={{ minHeight: 34, padding: "0 12px" }}
+                      onClick={() =>
+                        addListItem(selected.id, "slides", {
+                          kicker: "New slide",
+                          heading: "Add your offer heading",
+                          cta: "Book now",
+                          href: "/book",
+                          image: "/images/laptop-repair.jpg"
+                        })
+                      }
+                    >
+                      Add slide
+                    </button>
+                  </div>
+                  <SortableList
+                    items={selected.content?.slides || []}
+                    getId={(_, index) => `${selected.id}-slide-${index}`}
+                    onReorder={(list) => setListItems(selected.id, "slides", list)}
+                    renderItem={(slide, index) => (
+                      <div className={`hb-item${previewSlide === index ? " is-active" : ""}`}>
+                        <div className="cms-card-head">
+                          <strong>Slide {index + 1}</strong>
+                          <div className="cms-actions">
+                            <button
+                              type="button"
+                              className="cms-btn cms-btn-ghost"
+                              style={{ minHeight: 32, padding: "0 10px" }}
+                              onClick={() => setPreviewSlide(index)}
+                            >
+                              View
+                            </button>
+                            <button
+                              type="button"
+                              className="cms-btn cms-btn-danger"
+                              style={{ minHeight: 32, padding: "0 10px" }}
+                              onClick={() => removeListItem(selected.id, "slides", index)}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                        <label className="cms-field">
+                          Kicker
+                          <input
+                            value={slide.kicker || ""}
+                            onChange={(event) => updateListItem(selected.id, "slides", index, { kicker: event.target.value })}
+                          />
+                        </label>
+                        <label className="cms-field">
+                          Heading
+                          <input
+                            value={slide.heading || ""}
+                            onChange={(event) => updateListItem(selected.id, "slides", index, { heading: event.target.value })}
+                          />
+                        </label>
+                        <label className="cms-field">
+                          Button text
+                          <input
+                            value={slide.cta || ""}
+                            onChange={(event) => updateListItem(selected.id, "slides", index, { cta: event.target.value })}
+                          />
+                        </label>
+                        <label className="cms-field">
+                          Button link
+                          <input
+                            value={slide.href || ""}
+                            onChange={(event) => updateListItem(selected.id, "slides", index, { href: event.target.value })}
+                          />
+                        </label>
+                        <label className="cms-field">
+                          Image
+                          <input
+                            value={slide.image || ""}
+                            onChange={(event) => updateListItem(selected.id, "slides", index, { image: event.target.value })}
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          className="cms-btn cms-btn-ghost"
+                          onClick={() => setPicker({ kind: "slide", sectionId: selected.id, index })}
+                        >
+                          Choose image
+                        </button>
+                        {slide.image ? <img src={slide.image} alt="" className="hb-thumb" /> : null}
+                      </div>
+                    )}
+                  />
+                </>
+              ) : null}
+
+              {selected.type === "services" ? (
+                <>
+                  <label className="cms-field">
+                    Kicker
+                    <input
+                      value={selected.content?.kicker || ""}
+                      onChange={(event) => updateContent(selected.id, { kicker: event.target.value })}
+                    />
+                  </label>
+                  <label className="cms-field">
+                    Title
+                    <input
+                      value={selected.content?.title || ""}
+                      onChange={(event) => updateContent(selected.id, { title: event.target.value })}
+                    />
+                  </label>
+                  <label className="cms-field">
+                    Description
+                    <textarea
+                      rows={3}
+                      value={selected.content?.lede || ""}
+                      onChange={(event) => updateContent(selected.id, { lede: event.target.value })}
+                    />
+                  </label>
+                </>
+              ) : null}
+
+              {selected.type === "why" ? (
+                <>
+                  <label className="cms-field">
+                    Title
+                    <input
+                      value={selected.content?.title || ""}
+                      onChange={(event) => updateContent(selected.id, { title: event.target.value })}
+                    />
+                  </label>
+                  <label className="cms-field">
+                    Lead text
+                    <textarea
+                      rows={3}
+                      value={selected.content?.lead || selected.content?.lede || ""}
+                      onChange={(event) => updateContent(selected.id, { lead: event.target.value })}
+                    />
+                  </label>
+                </>
+              ) : null}
+
+              {selected.type === "steps" ? (
+                <>
+                  <label className="cms-field">
+                    Title
+                    <input
+                      value={selected.content?.title || ""}
+                      onChange={(event) => updateContent(selected.id, { title: event.target.value })}
+                    />
+                  </label>
+                  <label className="cms-field">
+                    Intro
+                    <input
+                      value={selected.content?.lede || ""}
+                      onChange={(event) => updateContent(selected.id, { lede: event.target.value })}
+                    />
+                  </label>
+                  <div className="cms-card-head">
+                    <div>
+                      <h2 style={{ margin: 0, fontSize: "0.95rem" }}>Steps</h2>
+                      <p className="cms-muted" style={{ margin: "4px 0 0", fontSize: 12 }}>
+                        Drag steps to reorder
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="cms-btn cms-btn-primary"
+                      style={{ minHeight: 34, padding: "0 12px" }}
+                      onClick={() => addListItem(selected.id, "items", { title: "New step", text: "Describe this step." })}
+                    >
+                      Add step
+                    </button>
+                  </div>
+                  <SortableList
+                    items={selected.content?.items || []}
+                    getId={(_, index) => `${selected.id}-step-${index}`}
+                    onReorder={(list) => setListItems(selected.id, "items", list)}
+                    renderItem={(item, index) => (
+                      <div className="hb-item">
+                        <div className="cms-card-head">
+                          <strong>Step {index + 1}</strong>
+                          <button
+                            type="button"
+                            className="cms-btn cms-btn-danger"
+                            style={{ minHeight: 32, padding: "0 10px" }}
+                            onClick={() => removeListItem(selected.id, "items", index)}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                        <label className="cms-field">
+                          Title
+                          <input
+                            value={item.title || ""}
+                            onChange={(event) => updateListItem(selected.id, "items", index, { title: event.target.value })}
+                          />
+                        </label>
+                        <label className="cms-field">
+                          Text
+                          <textarea
+                            rows={2}
+                            value={item.text || ""}
+                            onChange={(event) => updateListItem(selected.id, "items", index, { text: event.target.value })}
+                          />
+                        </label>
+                      </div>
+                    )}
+                  />
+                </>
+              ) : null}
+
+              {selected.type === "categories" ? (
+                <div className="cms-empty">Category chips come from `/admin/categories`. Hide or drag this block in Layers.</div>
+              ) : null}
+
+              {selected.type === "banner" || selected.type === "cta" ? (
+                <>
+                  {selected.type === "banner" ? (
+                    <label className="cms-field">
+                      Kicker
+                      <input
+                        value={selected.content?.kicker || ""}
+                        onChange={(event) => updateContent(selected.id, { kicker: event.target.value })}
+                      />
+                    </label>
+                  ) : null}
+                  <label className="cms-field">
+                    Title
+                    <input
+                      value={selected.content?.title || ""}
+                      onChange={(event) => updateContent(selected.id, { title: event.target.value })}
+                    />
+                  </label>
+                  <label className="cms-field">
+                    Text
+                    <textarea
+                      rows={3}
+                      value={selected.content?.text || ""}
+                      onChange={(event) => updateContent(selected.id, { text: event.target.value })}
+                    />
+                  </label>
+                  <label className="cms-field">
+                    Button text
+                    <input
+                      value={selected.content?.cta || ""}
+                      onChange={(event) => updateContent(selected.id, { cta: event.target.value })}
+                    />
+                  </label>
+                  <label className="cms-field">
+                    Button link
+                    <input
+                      value={selected.content?.href || ""}
+                      onChange={(event) => updateContent(selected.id, { href: event.target.value })}
+                    />
+                  </label>
+                  {selected.type === "banner" ? (
+                    <>
+                      <label className="cms-field">
+                        Image
+                        <input
+                          value={selected.content?.image || ""}
+                          onChange={(event) => updateContent(selected.id, { image: event.target.value })}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="cms-btn cms-btn-ghost"
+                        onClick={() => setPicker({ kind: "banner", sectionId: selected.id })}
+                      >
+                        Choose image
+                      </button>
+                      {selected.content?.image ? <img src={selected.content.image} alt="" className="hb-thumb" /> : null}
+                    </>
+                  ) : null}
+                </>
+              ) : null}
+
+              <div className="cms-actions" style={{ marginTop: 12 }}>
+                <button type="button" className="cms-btn cms-btn-danger" onClick={() => deleteSection(selected.id)}>
+                  Delete section
+                </button>
+              </div>
+            </>
+          )}
+        </aside>
+      </div>
+
+      <MediaPicker
+        open={!!picker}
+        title="Choose image"
+        onClose={() => setPicker(null)}
+        onSelect={(asset) => {
+          if (!picker) return;
+          if (picker.kind === "slide") {
+            updateListItem(picker.sectionId, "slides", picker.index, { image: asset.url });
+          }
+          if (picker.kind === "banner") {
+            updateContent(picker.sectionId, { image: asset.url });
+          }
+          setPicker(null);
+        }}
+      />
+    </div>
+  );
+}
