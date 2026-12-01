@@ -1844,7 +1844,7 @@ function setLocationCardState(state, options) {
   }
   if (address && opts.label) address.textContent = opts.label;
   if (address && state === "idle" && !opts.label) {
-    address.textContent = "We’ll use your current location in Jaipur";
+    address.textContent = "Tap to detect your Jaipur address";
   }
   if (coords) {
     if (opts.lat != null && opts.lng != null && Number.isFinite(Number(opts.lat)) && Number.isFinite(Number(opts.lng))) {
@@ -1864,7 +1864,8 @@ function setLocationCardState(state, options) {
     }
   }
   if (detectBtn) {
-    detectBtn.hidden = state === "ready";
+    // Hide while detecting/confirming to keep the form short.
+    detectBtn.hidden = state === "ready" || state === "loading";
     detectBtn.disabled = state === "loading";
   }
   if (detectLabel) {
@@ -1872,11 +1873,11 @@ function setLocationCardState(state, options) {
       ? "Detecting…"
       : state === "confirmed"
         ? "Update location"
-        : "Use my current location";
+        : "Use current location";
   }
   if (confirmBtn) {
     confirmBtn.hidden = state !== "ready";
-    confirmBtn.textContent = "Confirm & continue";
+    confirmBtn.textContent = "Confirm location";
   }
 }
 
@@ -2134,7 +2135,7 @@ function useCurrentBookingLocation(button, options) {
             finished = true;
             bookingGeoBusy = false;
             if (btn) btn.disabled = false;
-            setLocationStatus("Location detected automatically.", false);
+            setLocationStatus("", false);
             return;
           }
           done("idle", { label: "Outside Jaipur service area" }, "", false);

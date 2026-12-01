@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/styles.css?v=55">
+  <link rel="stylesheet" href="../css/styles.css?v=58">
 </head>
 <body class="book-body">
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -69,29 +69,27 @@
       <div class="wrap book-layout">
         <aside class="book-side">
           <p class="kicker light" data-edit="book.kicker">Book a visit</p>
-          <h1 id="bookTitle" data-edit="book.title">Book a doorstep visit in Jaipur</h1>
-          <p class="book-lead" data-edit="book.line">Get quick service at your doorstep. We confirm on WhatsApp or a call, and you pay after the work.</p>
+          <h1 id="bookTitle" data-edit="book.title">Doorstep service in Jaipur</h1>
+          <p class="book-lead" data-edit="book.line">Confirm on WhatsApp or call. Pay after the work.</p>
           <ul class="trust-list book-trust">
-            <li><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg> Experienced technicians</li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg> Quick service</li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Transparent pricing</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg> Quick visit</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Clear pricing</li>
             <li><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg> Reliable support</li>
           </ul>
           <div class="book-contact">
             <a class="btn btn-white" href="tel:+919024683436"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg> <span data-edit="phone">+91 90246 83436</span></a>
             <a class="btn btn-green" href="https://wa.me/919024683436" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-wa"/></svg> WhatsApp</a>
           </div>
-          <p class="book-area"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> Durgapura, Jaipur and nearby areas</p>
         </aside>
         <section class="book-panel" aria-label="Booking form">
           <header class="book-panel-head">
             <h2>Request a visit</h2>
-            <p>Fill the form — we reply on WhatsApp or a call.</p>
+            <p>We reply on WhatsApp or a call.</p>
           </header>
           <ol class="book-steps" aria-label="How booking works">
-            <li><span>1</span> Share details</li>
-            <li><span>2</span> We confirm</li>
-            <li><span>3</span> Visit &amp; pay after</li>
+            <li class="is-active"><span>1</span> Details</li>
+            <li><span>2</span> Confirm</li>
+            <li><span>3</span> Visit</li>
           </ol>
           <form id="bookForm" novalidate>
             <div class="plan-chip" id="planChip" hidden>
@@ -135,31 +133,27 @@
                 <small class="err" hidden>Enter a 10-digit mobile number.</small>
               </label>
               <div class="field location-field" id="locationField">
-                <span>Service location <small class="field-hint">Jaipur only</small></span>
+                <span>Location <small class="field-hint">Jaipur only</small></span>
 
                 <div class="location-picker" id="locationCard">
-                  <div class="location-map" aria-hidden="true">
-                    <span class="location-map-pulse"></span>
-                    <span class="location-map-pin">
+                  <div class="location-picker-row">
+                    <span class="location-map-pin" aria-hidden="true">
                       <svg class="icon"><use href="#i-pin"/></svg>
                     </span>
+                    <div class="location-picker-copy">
+                      <p class="location-card-kicker" id="locationCardKicker">Current location</p>
+                      <strong id="locationConfirmAddress">Fetching your address…</strong>
+                      <p class="location-confirm-coords" id="locationConfirmCoords" hidden></p>
+                    </div>
                   </div>
-
-                  <div class="location-picker-body">
-                    <p class="location-card-kicker" id="locationCardKicker">Current location</p>
-                    <strong id="locationConfirmAddress">Fetching your address…</strong>
-                    <p class="location-confirm-coords" id="locationConfirmCoords" hidden></p>
-
-                    <div class="location-picker-actions" id="locationCardActions">
-                      <button class="btn btn-primary location-gps-btn" type="button" id="useCurrentLocation">
-                        <svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>
-                        <span id="useCurrentLocationLabel">Use my current location</span>
-                      </button>
-                      <button class="btn btn-primary" type="button" id="confirmLocationBtn" hidden>Confirm &amp; continue</button>
-                      <div class="location-picker-links">
-                        <a class="location-link" id="locationConfirmMap" href="#" target="_blank" rel="noopener" hidden>View on map</a>
-                        <button class="location-link" type="button" id="toggleManualLocation">Enter area manually</button>
-                      </div>
+                  <div class="location-picker-actions" id="locationCardActions">
+                    <button class="btn btn-primary location-gps-btn" type="button" id="useCurrentLocation">
+                      <span id="useCurrentLocationLabel">Use current location</span>
+                    </button>
+                    <button class="btn btn-primary" type="button" id="confirmLocationBtn" hidden>Confirm location</button>
+                    <div class="location-picker-links">
+                      <a class="location-link" id="locationConfirmMap" href="#" target="_blank" rel="noopener" hidden>Map</a>
+                      <button class="location-link" type="button" id="toggleManualLocation">Enter manually</button>
                     </div>
                   </div>
                 </div>
@@ -171,9 +165,8 @@
                 <div class="location-manual-panel" id="locationManualPanel" hidden>
                   <label class="location-search" for="area">
                     <svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>
-                    <input id="area" name="area" autocomplete="address-level3" maxlength="120" placeholder="Search area in Jaipur">
+                    <input id="area" name="area" autocomplete="address-level3" maxlength="120" placeholder="Area in Jaipur">
                   </label>
-                  <p class="location-help">Example: Durgapura, Malviya Nagar, Vaishali Nagar</p>
                 </div>
 
                 <small class="err" hidden>Allow location, or enter your Jaipur area.</small>
@@ -181,11 +174,11 @@
               </div>
               <label class="field">
                 <span>What's wrong</span>
-                <textarea id="issue" name="issue" maxlength="300" rows="3" placeholder="Screen cracked, battery dead, PC won't start" required></textarea>
+                <textarea id="issue" name="issue" maxlength="300" rows="2" placeholder="e.g. PC won't start, screen issue" required></textarea>
                 <small class="err" hidden>Tell us what's wrong in a few words.</small>
               </label>
-              <p class="form-note">We confirm the visit on WhatsApp or a phone call. You pay after the service.</p>
               <button class="btn btn-primary" type="submit">Book now</button>
+              <p class="form-note">No advance pay. Confirm on WhatsApp or call.</p>
             </div>
             <div class="form-success" id="formSuccess" hidden role="status">
               <strong>Your booking is ready.</strong>
@@ -234,6 +227,6 @@
     </div>
   </dialog>
 
-  <script src="../js/main.js?v=42"></script>
+  <script src="../js/main.js?v=45"></script>
 </body>
 </html>
