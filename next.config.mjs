@@ -13,9 +13,23 @@ const nextConfig = {
       "./contact/**/*",
       "./faqs/**/*",
       "./services/**/*",
+      "./coming-soon/**/*",
       "./admin/index.html",
       "./images/**/*"
     ]
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value: "geolocation=(self)"
+          }
+        ]
+      }
+    ];
   },
   async redirects() {
     return [
@@ -27,6 +41,7 @@ const nextConfig = {
       { source: "/amc/index.html", destination: "/amc", permanent: false },
       { source: "/faqs/index.html", destination: "/faqs", permanent: false },
       { source: "/contact/index.html", destination: "/contact", permanent: false },
+      { source: "/coming-soon/index.html", destination: "/coming-soon", permanent: false },
       { source: "/blog/:slug.html", destination: "/blog/:slug", permanent: false },
       { source: "/admin/index.html", destination: "/admin", permanent: false }
     ];
