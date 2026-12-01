@@ -8,6 +8,8 @@ import {
   WA,
   WEBSITE
 } from "./data";
+import Logo from "./Logo";
+import ReviewsRail from "./ReviewsRail";
 import ServicesRail from "./ServicesRail";
 
 export default function PartnerPage() {
@@ -15,13 +17,7 @@ export default function PartnerPage() {
     <>
       <header className="pl-header">
         <div className="pl-wrap pl-header-row">
-          <a className="pl-logo" href="/">
-            <img src="/images/logo.jpg" alt="" />
-            <span>
-              <strong>SKYPC</strong>
-              <small>Jaipur</small>
-            </span>
-          </a>
+          <Logo />
           <nav className="pl-nav" aria-label="Primary">
             <a href="#services">Services</a>
             <a href="#about">About</a>
@@ -31,10 +27,7 @@ export default function PartnerPage() {
             <a className="pl-link" href={`tel:${PHONE}`}>
               {PHONE}
             </a>
-            <a className="pl-icon-btn" href={`tel:${PHONE}`} aria-label="Call SKYPC">
-              Call
-            </a>
-            <a className="pl-btn pl-btn-light pl-btn-wa" href={WA} target="_blank" rel="noopener">
+            <a className="pl-btn pl-btn-light pl-btn-wa" href={WA} target="_blank" rel="noopener noreferrer">
               WhatsApp
             </a>
           </div>
@@ -49,16 +42,20 @@ export default function PartnerPage() {
           </div>
           <div className="pl-wrap pl-hero-copy">
             <p className="pl-brand-mark">SKYPC</p>
-            <h1>Doorstep tech service you can trust in Jaipur</h1>
+            <h1>
+              Doorstep tech service
+              <br />
+              you can trust in Jaipur
+            </h1>
             <p className="pl-hero-lead">
-              Laptop, desktop, printer, CCTV and AMC — book from the app or talk to us now.
+              Laptop, desktop, printer, CCTV and AMC - book online or talk to us now.
             </p>
             <div className="pl-hero-actions">
-              <a className="pl-btn pl-btn-primary" href={PLAY_STORE} target="_blank" rel="noopener">
-                Get the app
-              </a>
-              <a className="pl-btn pl-btn-ghost" href={WEBSITE}>
+              <a className="pl-btn pl-btn-primary" href={WEBSITE}>
                 Visit skypc.in
+              </a>
+              <a className="pl-btn pl-btn-ghost" href={`tel:${PHONE}`}>
+                Call now
               </a>
             </div>
           </div>
@@ -104,9 +101,9 @@ export default function PartnerPage() {
             </div>
             <div className="pl-about-copy">
               <p className="pl-eyebrow">Who we are</p>
-              <h2>Jaipur’s practical tech desk</h2>
+              <h2>Jaipur&apos;s practical tech desk</h2>
               <p>
-                SKYPC helps people and businesses keep devices working — with trained technicians,
+                SKYPC helps people and businesses keep devices working - with trained technicians,
                 transparent work and fast response.
               </p>
               <ul className="pl-checks">
@@ -129,10 +126,10 @@ export default function PartnerPage() {
               <p>Join SKYPC and take doorstep jobs from customers near you.</p>
             </div>
             <div className="pl-provider-actions">
-              <a className="pl-btn pl-btn-light" href={PROVIDER_WA} target="_blank" rel="noopener">
+              <a className="pl-btn pl-btn-light" href={PROVIDER_WA} target="_blank" rel="noopener noreferrer">
                 Register on WhatsApp
               </a>
-              <a className="pl-btn pl-btn-ghost" href={PLAY_STORE} target="_blank" rel="noopener">
+              <a className="pl-btn pl-btn-ghost" href={PLAY_STORE} target="_blank" rel="noopener noreferrer">
                 Customer app
               </a>
             </div>
@@ -145,20 +142,7 @@ export default function PartnerPage() {
               <h2>What customers say</h2>
               <p>Feedback from people who booked SKYPC in Jaipur.</p>
             </div>
-            <div className="pl-reviews">
-              {reviews.map((item) => (
-                <article className="pl-review" key={item.name}>
-                  <p>“{item.quote}”</p>
-                  <div className="pl-review-person">
-                    <img src={item.image} alt={item.name} />
-                    <div>
-                      <strong>{item.name}</strong>
-                      <span>{item.role}</span>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
+            <ReviewsRail reviews={reviews} />
           </div>
         </section>
       </main>
@@ -166,13 +150,7 @@ export default function PartnerPage() {
       <footer className="pl-footer">
         <div className="pl-wrap pl-footer-grid">
           <div>
-            <a className="pl-logo" href="/">
-              <img src="/images/logo.jpg" alt="" />
-              <span>
-                <strong>SKYPC</strong>
-                <small>Smart service. Reliable support.</small>
-              </span>
-            </a>
+            <Logo />
             <p>Doorstep computer, laptop, printer, CCTV and AMC service in Jaipur.</p>
           </div>
           <div>
@@ -185,24 +163,16 @@ export default function PartnerPage() {
             <strong>Contact</strong>
             <a href={`mailto:${MAIL}`}>{MAIL}</a>
             <a href={`tel:${PHONE}`}>{PHONE}</a>
-            <a href={WA} target="_blank" rel="noopener">
+            <a href={WA} target="_blank" rel="noopener noreferrer">
               WhatsApp
             </a>
           </div>
         </div>
         <div className="pl-wrap pl-footer-base">
-          <small>© {new Date().getFullYear()} SKYPC. All rights reserved.</small>
+          <small>© 2026 SKYPC. All rights reserved.</small>
         </div>
       </footer>
 
-      <div className="pl-dock" aria-label="Quick contact">
-        <a className="pl-btn pl-btn-ghost-dock" href={`tel:${PHONE}`}>
-          Call now
-        </a>
-        <a className="pl-btn pl-btn-primary" href={WA} target="_blank" rel="noopener">
-          WhatsApp
-        </a>
-      </div>
     </>
   );
 }

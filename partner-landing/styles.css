@@ -19,6 +19,16 @@
 
 .partner-body a { color: inherit; }
 
+.partner-body ::selection {
+  background: rgba(31, 111, 232, 0.35);
+  color: #fff;
+}
+
+.pl-hero ::selection {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
 .pl-wrap {
   width: min(1140px, calc(100% - 32px));
   margin: 0 auto;
@@ -47,36 +57,58 @@
 }
 
 .pl-logo {
-  display: inline-flex;
+  display: inline-flex !important;
+  flex-direction: row !important;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   text-decoration: none;
   min-width: 0;
+  flex: 0 0 auto;
+  width: auto !important;
 }
 
-.pl-logo img {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+.pl-logo-badge {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #111;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.pl-logo-badge img {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  flex: none;
+  object-position: center;
+  display: block;
+  border-radius: 0;
+}
+
+.pl-logo > span:last-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 }
 
 .pl-logo strong {
   display: block;
   font-family: Outfit, Manrope, sans-serif;
-  letter-spacing: -0.03em;
-  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+  font-size: 1.12rem;
+  line-height: 1;
 }
 
 .pl-logo small {
   display: block;
-  margin-top: 1px;
   opacity: 0.72;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
 }
 
 .pl-nav {
@@ -106,21 +138,6 @@
   font-size: 13px;
   font-weight: 800;
   opacity: 0.92;
-}
-
-.pl-icon-btn {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  text-decoration: none;
-  font-size: 13px;
-  font-weight: 800;
 }
 
 .pl-btn {
@@ -160,12 +177,6 @@
 
 .pl-btn-ghost:hover { background: rgba(255, 255, 255, 0.14); }
 
-.pl-btn-ghost-dock {
-  background: #12263f;
-  color: #fff;
-  border-color: transparent;
-}
-
 .pl-hero {
   position: relative;
   min-height: min(92vh, 780px);
@@ -198,8 +209,8 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(105deg, rgba(6, 14, 28, 0.92) 0%, rgba(6, 14, 28, 0.62) 42%, rgba(6, 14, 28, 0.28) 100%),
-    linear-gradient(180deg, rgba(6, 14, 28, 0.28) 0%, rgba(6, 14, 28, 0.82) 100%);
+    linear-gradient(105deg, rgba(6, 14, 28, 0.96) 0%, rgba(6, 14, 28, 0.82) 38%, rgba(6, 14, 28, 0.45) 68%, rgba(6, 14, 28, 0.28) 100%),
+    linear-gradient(180deg, rgba(6, 14, 28, 0.35) 0%, rgba(6, 14, 28, 0.55) 42%, rgba(6, 14, 28, 0.9) 100%);
 }
 
 .pl-hero-copy {
@@ -215,30 +226,36 @@
 }
 
 .pl-brand-mark {
-  margin: 0 0 10px;
+  margin: 0 0 12px;
   font-family: Outfit, Manrope, sans-serif;
-  font-size: clamp(2.35rem, 6vw, 4rem);
+  font-size: clamp(2.5rem, 6.5vw, 4.2rem);
   font-weight: 700;
   letter-spacing: -0.05em;
   line-height: 0.95;
+  color: #fff;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.28);
 }
 
 .pl-hero h1 {
   margin: 0;
-  max-width: 13ch;
-  font-family: Fraunces, Georgia, serif;
-  font-size: clamp(1.55rem, 3.6vw, 2.55rem);
-  font-weight: 560;
-  letter-spacing: -0.02em;
-  line-height: 1.14;
-  color: rgba(255, 255, 255, 0.94);
+  max-width: 20rem;
+  font-family: Outfit, Manrope, sans-serif;
+  font-size: clamp(1.65rem, 3.8vw, 2.55rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.18;
+  color: #fff;
+  background: none;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+  -webkit-text-fill-color: #fff;
+  -webkit-text-stroke: 0;
 }
 
 .pl-hero-lead {
   margin: 16px 0 0;
-  max-width: 34ch;
-  color: rgba(255, 255, 255, 0.78);
-  font-size: 1.02rem;
+  max-width: 36ch;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 1.05rem;
   line-height: 1.55;
   font-weight: 650;
 }
@@ -525,26 +542,30 @@
 
 .pl-reviews {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 24px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(280px, 320px);
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: none;
+  padding: 4px 2px 10px;
+  margin: 0 -4px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
 }
 
+.pl-reviews::-webkit-scrollbar { display: none; }
+
 .pl-review {
-  grid-column: span 2;
   display: grid;
   gap: 16px;
   align-content: space-between;
-  padding: 0 0 0 16px;
-  border-left: 2px solid #c9d7ea;
-  min-height: 148px;
-}
-
-.pl-review:nth-child(4) {
-  grid-column: 2 / span 2;
-}
-
-.pl-review:nth-child(5) {
-  grid-column: 4 / span 2;
+  min-height: 180px;
+  padding: 18px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid #e3ebf5;
+  box-shadow: 0 10px 24px rgba(11, 33, 68, 0.05);
 }
 
 .pl-review p {
@@ -589,7 +610,26 @@
   color: #fff;
 }
 
-.pl-footer .pl-logo small { opacity: 0.7; color: #fff; }
+.pl-footer .pl-logo {
+  margin-bottom: 4px;
+}
+
+.pl-footer .pl-logo-badge {
+  width: 48px;
+  height: 48px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.pl-footer .pl-logo strong {
+  color: #fff;
+  font-size: 1.15rem;
+  letter-spacing: 0.06em;
+}
+
+.pl-footer .pl-logo small {
+  opacity: 0.7;
+  color: rgba(255, 255, 255, 0.7);
+}
 
 .pl-footer-grid {
   display: grid;
@@ -620,6 +660,12 @@
   text-decoration: none;
 }
 
+.pl-footer-grid a.pl-logo {
+  display: inline-flex !important;
+  margin-top: 0;
+  color: inherit;
+}
+
 .pl-footer-grid a:hover { text-decoration: underline; text-underline-offset: 2px; }
 
 .pl-footer-base {
@@ -633,10 +679,6 @@
   font-weight: 650;
 }
 
-.pl-dock {
-  display: none;
-}
-
 @media (min-width: 900px) {
   .pl-nav { display: flex; }
   .pl-link { display: inline; }
@@ -645,19 +687,26 @@
 @media (max-width: 900px) {
   .pl-wrap { width: min(1140px, calc(100% - 24px)); }
 
-  .pl-hero {
-    min-height: min(78vh, 680px);
+  .pl-header { padding-top: max(10px, env(safe-area-inset-top, 0px)); }
+
+  .pl-header-row {
+    padding: 8px;
+    border-radius: 16px;
   }
 
-  .pl-hero-copy { padding: 112px 0 40px; }
+  .pl-hero {
+    min-height: min(72vh, 620px);
+  }
+
+  .pl-hero-copy { padding: 108px 0 36px; }
 
   .pl-hero-shade {
     background:
-      linear-gradient(180deg, rgba(6, 14, 28, 0.45) 0%, rgba(6, 14, 28, 0.78) 48%, rgba(6, 14, 28, 0.92) 100%),
-      linear-gradient(90deg, rgba(6, 14, 28, 0.55), rgba(6, 14, 28, 0.2));
+      linear-gradient(180deg, rgba(6, 14, 28, 0.5) 0%, rgba(6, 14, 28, 0.78) 42%, rgba(6, 14, 28, 0.94) 100%),
+      linear-gradient(90deg, rgba(6, 14, 28, 0.72) 0%, rgba(6, 14, 28, 0.35) 70%);
   }
 
-  .pl-hero-bg img { object-position: 72% 20%; }
+  .pl-hero-bg img { object-position: 70% 18%; }
 
   .pl-about-grid,
   .pl-provider,
@@ -666,12 +715,13 @@
   }
 
   .pl-services {
-    grid-auto-columns: minmax(200px, 78%);
+    grid-auto-columns: minmax(200px, 72%);
     gap: 10px;
   }
 
   .pl-section-head-row {
     align-items: start;
+    gap: 10px;
   }
 
   .pl-strip-row {
@@ -689,7 +739,7 @@
     text-align: center;
   }
 
-  .pl-strip-row strong { font-size: 0.86rem; }
+  .pl-strip-row strong { font-size: 0.84rem; }
   .pl-strip-row span { font-size: 11px; }
 
   .pl-about-media {
@@ -713,89 +763,85 @@
   }
 
   .pl-reviews {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(78%, 300px);
-    grid-template-columns: none;
+    grid-auto-columns: minmax(260px, 70%);
     gap: 12px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    padding: 2px 2px 10px;
+    padding: 2px 12px 10px;
     margin: 0 -12px;
-    padding-left: 12px;
-    padding-right: 12px;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
   }
 
-  .pl-reviews::-webkit-scrollbar { display: none; }
-
-  .pl-review,
-  .pl-review:nth-child(4),
-  .pl-review:nth-child(5) {
-    grid-column: auto;
-    scroll-snap-align: start;
+  .pl-review {
     min-height: 0;
     padding: 16px;
-    border-left: 0;
-    border-radius: 18px;
-    background: #fff;
-    border: 1px solid #e3ebf5;
   }
 
-  .pl-section { padding: 48px 0; }
-  .pl-provider-band { padding: 36px 0; }
+  .pl-section { padding: 44px 0; }
+  .pl-provider-band { padding: 32px 0; }
   .pl-header-actions .pl-link { display: none; }
 }
 
 @media (max-width: 640px) {
-  .pl-icon-btn { display: inline-flex; }
+  .pl-wrap { width: min(1140px, calc(100% - 20px)); }
 
   .pl-btn-wa {
-    min-height: 40px;
-    padding: 0 12px;
+    min-height: 38px;
+    padding: 0 14px;
     font-size: 13px;
   }
 
-  .pl-logo span small { display: none; }
+  .pl-logo > span:last-child small { display: none; }
+  .pl-logo-badge { width: 38px; height: 38px; }
+  .pl-logo strong { font-size: 1.05rem; }
 
   .pl-hero {
     min-height: auto;
   }
 
   .pl-hero-copy {
-    padding: 104px 0 28px;
+    padding: 96px 0 26px;
   }
 
   .pl-brand-mark {
-    font-size: clamp(2.2rem, 11vw, 2.8rem);
+    margin-bottom: 8px;
+    font-size: clamp(2.2rem, 10.5vw, 2.85rem);
   }
 
   .pl-hero h1 {
-    max-width: 16ch;
-    font-size: clamp(1.35rem, 6.4vw, 1.7rem);
+    max-width: none;
+    font-size: clamp(1.35rem, 6.2vw, 1.7rem);
+    line-height: 1.22;
   }
 
   .pl-hero-lead {
-    font-size: 0.95rem;
+    margin-top: 12px;
+    font-size: 0.94rem;
     max-width: 30ch;
+    line-height: 1.5;
   }
 
   .pl-hero-actions {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
     gap: 8px;
-    margin-top: 18px;
+    margin-top: 16px;
   }
 
   .pl-hero-actions .pl-btn {
     width: 100%;
-    min-height: 48px;
+    min-height: 46px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .pl-hero-actions .pl-btn-ghost {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .pl-strip-row {
     grid-template-columns: 1fr;
     gap: 8px;
+    padding: 12px 0 4px;
   }
 
   .pl-strip-row p {
@@ -808,19 +854,18 @@
   }
 
   .pl-services {
-    grid-auto-columns: minmax(188px, 82%);
+    grid-auto-columns: minmax(78vw, 240px);
     gap: 10px;
-    margin: 0 -12px;
-    padding-left: 12px;
-    padding-right: 12px;
+    margin: 0 -10px;
+    padding: 2px 10px 8px;
   }
 
   .partner-body a.pl-service {
-    padding: 10px 10px 12px;
+    padding: 10px;
     border-radius: 18px;
   }
 
-  .partner-body a.pl-service strong { font-size: 0.98rem; }
+  .partner-body a.pl-service strong { font-size: 0.96rem; }
 
   .pl-service-text {
     font-size: 12.5px;
@@ -828,47 +873,75 @@
     -webkit-line-clamp: 2;
   }
 
-  .pl-section { padding: 40px 0; }
-  .pl-section-head { margin-bottom: 16px; }
+  .pl-section { padding: 36px 0; }
+  .pl-section-head { margin-bottom: 14px; gap: 6px; }
+  .pl-section-head h2,
+  .pl-about-copy h2,
+  .pl-provider h2 {
+    font-size: clamp(1.4rem, 6vw, 1.7rem);
+  }
+
+  .pl-section-head p,
+  .pl-about-copy > p {
+    font-size: 0.95rem;
+  }
+
+  .pl-see-all { font-size: 13px; }
+
+  .pl-about-media {
+    gap: 8px;
+  }
 
   .pl-about-media img,
   .pl-about-media img:last-child {
-    height: 128px;
+    height: 118px;
+    border-radius: 16px;
   }
+
+  .pl-checks {
+    margin: 14px 0 18px;
+    gap: 10px;
+  }
+
+  .pl-checks li { font-size: 0.95rem; }
+
+  .pl-provider-band { padding: 28px 0; }
 
   .pl-provider-actions {
     display: grid;
     grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .pl-reviews {
+    grid-auto-columns: minmax(84vw, 300px);
+    margin: 0 -10px;
+    padding: 2px 10px 10px;
+  }
+
+  .pl-review {
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .pl-review p { font-size: 0.98rem; }
+
+  .pl-review-person img {
+    width: 44px;
+    height: 44px;
   }
 
   .pl-footer {
-    padding: 32px 0 96px;
+    padding: 28px 0 max(24px, env(safe-area-inset-bottom));
   }
 
   .pl-footer-grid {
-    gap: 22px;
+    gap: 20px;
   }
 
-  .pl-dock {
-    position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: max(12px, env(safe-area-inset-bottom));
-    z-index: 40;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    padding: 8px;
-    border-radius: 18px;
-    background: rgba(7, 20, 38, 0.92);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    backdrop-filter: blur(14px);
-    box-shadow: 0 16px 40px rgba(7, 20, 38, 0.35);
-  }
-
-  .pl-dock .pl-btn {
-    min-height: 44px;
-    box-shadow: none;
+  .pl-footer .pl-logo-badge {
+    width: 42px;
+    height: 42px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -881,4 +954,6 @@
 
 @media (max-width: 380px) {
   .pl-logo strong { font-size: 0.95rem; }
+  .pl-hero-actions { grid-template-columns: 1fr; }
+  .pl-brand-mark { font-size: 2.1rem; }
 }

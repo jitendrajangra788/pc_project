@@ -1,31 +1,47 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { WEBSITE } from "./data";
+
+function ServiceCard({ item, clone = false }) {
+  return (
+    <a
+      className="pl-service"
+      href={`${WEBSITE}/book`}
+      {...(clone
+        ? { "data-clone": "1", "aria-hidden": "true", tabIndex: -1 }
+        : {})}
+    >
+      <span className="pl-service-media">
+        <img src={item.image} alt="" />
+      </span>
+      <strong>{item.title}</strong>
+      <span className="pl-service-text">{item.text}</span>
+      <span className="pl-service-link">
+        View details <span aria-hidden="true">→</span>
+      </span>
+    </a>
+  );
+}
 
 export default function ServicesRail({ services }) {
   const railRef = useRef(null);
   const holdRef = useRef(false);
   const holdTimerRef = useRef(0);
+  const [loopReady, setLoopReady] = useState(false);
 
   useEffect(() => {
+    setLoopReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!loopReady) return;
     const rail = railRef.current;
     if (!rail) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const originals = [...rail.querySelectorAll(".pl-service:not([data-clone='1'])")];
-    if (originals.length < 2) return;
-
-    originals.forEach((card) => {
-      const clone = card.cloneNode(true);
-      clone.dataset.clone = "1";
-      clone.setAttribute("aria-hidden", "true");
-      clone.tabIndex = -1;
-      rail.appendChild(clone);
-    });
-
     const loopWidth = () => {
-      const cards = [...rail.querySelectorAll(".pl-service:not([data-clone='1'])")];
+      const cards = [...rail.querySelectorAll('.pl-service:not([data-clone="1"])')];
       if (!cards.length) return 0;
       const first = cards[0];
       const last = cards[cards.length - 1];
@@ -75,24 +91,19 @@ export default function ServicesRail({ services }) {
       rail.removeEventListener("pointerdown", softHold);
       rail.removeEventListener("wheel", softHold);
       rail.removeEventListener("touchstart", softHold);
-      rail.querySelectorAll(".pl-service[data-clone='1']").forEach((node) => node.remove());
     };
-  }, [services]);
+  }, [loopReady, services]);
 
   return (
     <div className="pl-services" ref={railRef}>
       {services.map((item) => (
-        <a className="pl-service" key={item.title} href={`${WEBSITE}/book`}>
-          <span className="pl-service-media">
-            <img src={item.image} alt="" />
-          </span>
-          <strong>{item.title}</strong>
-          <span className="pl-service-text">{item.text}</span>
-          <span className="pl-service-link">
-            View details <span aria-hidden="true">→</span>
-          </span>
-        </a>
+        <ServiceCard key={item.title} item={item} />
       ))}
+      {loopReady
+        ? services.map((item) => (
+            <ServiceCard key={`${item.title}-clone`} item={item} clone />
+          ))
+        : null}
     </div>
   );
 }

@@ -2,7 +2,7 @@ export const PLAY_STORE =
   "https://play.google.com/store/apps/details?id=com.skypc.skypcUser&hl=en_IN";
 export const WEBSITE = "https://skypc.in";
 export const PHONE = "+919024683436";
-export const MAIL = "support@skypc.in";
+export const MAIL = "info.skypc@gmail.com";
 export const WA = `https://wa.me/${PHONE.replace("+", "")}`;
 export const PROVIDER_WA =
   WA +
@@ -55,14 +55,14 @@ export const services = [
 export const reviews = [
   {
     quote:
-      "SKYPC provided excellent, fast, and affordable laptop repairs. Professional team, great service — highly recommended for anyone in Jaipur!",
+      "SKYPC provided excellent, fast, and affordable laptop repairs. Professional team, great service - highly recommended for anyone in Jaipur!",
     name: "Shreya Garg",
     role: "Lecturer",
     image: "/partner/reviews/shreya.png"
   },
   {
     quote:
-      "SKYPC offers excellent printer repair and maintenance. Fast, efficient, and reliable — my printer works like new again. Highly recommend!",
+      "SKYPC offers excellent printer repair and maintenance. Fast, efficient, and reliable - my printer works like new again. Highly recommend!",
     name: "Sushmita Singh",
     role: "Content Writer",
     image: "/partner/reviews/sushmita.png"
