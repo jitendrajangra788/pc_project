@@ -12,6 +12,33 @@ const bookingSchema = z.object({
   plan: z.string().optional()
 });
 
+const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || "Sales.skypc@gmail.com";
+
+async function notifyBookingEmail(booking) {
+  const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(SUPPORT_EMAIL)}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json"
+    },
+    body: JSON.stringify({
+      name: booking.name,
+      mobile: booking.mobile,
+      service: booking.service,
+      device: booking.device || "",
+      area: booking.area || "",
+      issue: booking.issue || "",
+      plan: booking.plan || "",
+      _subject: `SKYPC Booking — ${booking.name} — ${booking.service}`,
+      _template: "table",
+      _captcha: "false"
+    })
+  });
+  if (!response.ok) {
+    throw new Error((await response.text()) || "Booking email failed");
+  }
+}
+
 export async function POST(request) {
   try {
     if (!isCmsDatabaseReady()) {
@@ -32,7 +59,16 @@ export async function POST(request) {
         status: "NEW"
       }
     });
-    return Response.json({ item }, { status: 201 });
+
+    let emailed = false;
+    try {
+      await notifyBookingEmail(item);
+      emailed = true;
+    } catch (error) {
+      console.error("booking email failed", error);
+    }
+
+    return Response.json({ item, emailed }, { status: 201 });
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Invalid booking payload", 400);
     return jsonError(error.message || "Failed to save booking", 500);

@@ -107,6 +107,8 @@ let planChip;
 let planChipText;
 let serviceDialog;
 let policyDialog;
+let supportDialog;
+let supportForm;
 let dialogTitle;
 let dialogText;
 let dialogPoints;
@@ -132,6 +134,319 @@ function setError(input, message) {
 function showDialog(dialog) {
   if (dialog.open) dialog.close();
   dialog.showModal();
+}
+
+function resetSupportOtpUi() {
+  const otpField = document.getElementById("supportOtpField");
+  const otpInput = document.getElementById("supportOtp");
+  const tokenInput = document.getElementById("supportVerifyToken");
+  const sendBtn = document.getElementById("supportSendOtp");
+  const verifyBtn = document.getElementById("supportVerifyOtp");
+  const status = document.getElementById("supportOtpStatus");
+  const phoneInput = document.getElementById("supportPhone");
+  const note = document.getElementById("supportFormNote");
+  if (otpField) otpField.hidden = true;
+  if (otpInput) {
+    otpInput.value = "";
+    setError(otpInput, "");
+  }
+  if (tokenInput) tokenInput.value = "";
+  if (sendBtn) {
+    sendBtn.disabled = false;
+    sendBtn.textContent = "Send OTP";
+    sendBtn.hidden = false;
+  }
+  if (verifyBtn) {
+    verifyBtn.disabled = false;
+    verifyBtn.textContent = "Verify";
+  }
+  if (status) {
+    status.hidden = true;
+    status.textContent = "";
+    status.classList.remove("is-error");
+  }
+  if (note) {
+    note.hidden = true;
+    note.textContent = "";
+    note.classList.remove("is-ok");
+  }
+  if (phoneInput) phoneInput.closest(".field")?.classList.remove("is-verified");
+  const form = document.getElementById("supportForm");
+  if (form) form.dataset.otpSent = "0";
+}
+
+function openSupportModal() {
+  if (!supportDialog) return;
+  const form = document.getElementById("supportForm");
+  const success = document.getElementById("supportFormSuccess");
+  const note = document.getElementById("supportFormNote");
+  const submit = document.getElementById("supportSubmit");
+  if (form) form.hidden = false;
+  if (success) success.hidden = true;
+  if (note) {
+    note.hidden = true;
+    note.textContent = "";
+    note.classList.remove("is-ok");
+  }
+  if (submit) {
+    submit.disabled = false;
+    submit.textContent = "Send request";
+  }
+  resetSupportOtpUi();
+  showDialog(supportDialog);
+}
+
+function wireSupportModal() {
+  supportDialog = document.getElementById("supportDialog");
+  supportForm = document.getElementById("supportForm");
+  if (!supportDialog || !supportForm || supportForm.dataset.wired === "1") return;
+  supportForm.dataset.wired = "1";
+
+  const nameInput = document.getElementById("supportName");
+  const phoneInput = document.getElementById("supportPhone");
+  const otpInput = document.getElementById("supportOtp");
+  const otpField = document.getElementById("supportOtpField");
+  const tokenInput = document.getElementById("supportVerifyToken");
+  const sendBtn = document.getElementById("supportSendOtp");
+  const verifyBtn = document.getElementById("supportVerifyOtp");
+  const otpStatus = document.getElementById("supportOtpStatus");
+  const issueInput = document.getElementById("supportIssue");
+  const note = document.getElementById("supportFormNote");
+  const success = document.getElementById("supportFormSuccess");
+  const submit = document.getElementById("supportSubmit");
+
+  let otpCooldownTimer = null;
+  let verifiedPhone = "";
+  let otpRequired = true;
+
+  async function refreshOtpRequirement() {
+    try {
+      const response = await fetch("/api/otp/status", { headers: { Accept: "application/json" } });
+      const data = await response.json().catch(() => ({}));
+      otpRequired = Boolean(data.configured);
+    } catch {
+      otpRequired = true;
+    }
+    if (sendBtn) sendBtn.hidden = !otpRequired;
+    if (!otpRequired) {
+      if (otpField) otpField.hidden = true;
+      setOtpStatus("");
+    }
+  }
+
+  refreshOtpRequirement();
+
+  function setOtpStatus(message, isError) {
+    if (otpStatus) {
+      if (!message) {
+        otpStatus.hidden = true;
+        otpStatus.textContent = "";
+        otpStatus.classList.remove("is-error");
+      } else {
+        otpStatus.hidden = false;
+        otpStatus.textContent = message;
+        otpStatus.classList.toggle("is-error", Boolean(isError));
+      }
+    }
+    // Keep send/verify errors visible even before OTP field opens.
+    if (note && isError && message) {
+      note.hidden = false;
+      note.classList.remove("is-ok");
+      note.textContent = message;
+    } else if (note && !isError) {
+      note.hidden = true;
+      note.textContent = "";
+    }
+  }
+
+  function otpSentOnce() {
+    return supportForm.dataset.otpSent === "1";
+  }
+
+  function clearVerification() {
+    verifiedPhone = "";
+    supportForm.dataset.otpSent = "0";
+    if (tokenInput) tokenInput.value = "";
+    phoneInput.closest(".field")?.classList.remove("is-verified");
+    if (otpField) otpField.hidden = true;
+    if (otpInput) otpInput.value = "";
+    setOtpStatus("");
+    if (sendBtn) sendBtn.textContent = "Send OTP";
+  }
+
+  function startCooldown(seconds) {
+    if (!sendBtn) return;
+    let left = Number(seconds) || 45;
+    sendBtn.disabled = true;
+    sendBtn.textContent = "Resend in " + left + "s";
+    clearInterval(otpCooldownTimer);
+    otpCooldownTimer = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(otpCooldownTimer);
+        sendBtn.disabled = false;
+        sendBtn.textContent = otpSentOnce() || verifiedPhone ? "Resend OTP" : "Send OTP";
+        return;
+      }
+      sendBtn.textContent = "Resend in " + left + "s";
+    }, 1000);
+  }
+
+  phoneInput.addEventListener("input", (event) => {
+    event.target.value = event.target.value.replace(/\D/g, "").slice(0, 10);
+    setError(event.target, "");
+    if (otpSentOnce || verifiedPhone) clearVerification();
+  });
+  if (otpInput) {
+    otpInput.addEventListener("input", (event) => {
+      event.target.value = event.target.value.replace(/\D/g, "").slice(0, 6);
+      setError(event.target, "");
+    });
+  }
+  [nameInput, issueInput].forEach((input) => {
+    input.addEventListener("input", () => setError(input, ""));
+  });
+
+  if (sendBtn) {
+    sendBtn.addEventListener("click", async () => {
+      const phone = phoneInput.value.replace(/\D/g, "");
+      setError(phoneInput, /^[6-9]\d{9}$/.test(phone) ? "" : "Enter a 10-digit mobile number.");
+      if (!/^[6-9]\d{9}$/.test(phone)) {
+        phoneInput.focus();
+        return;
+      }
+
+      const isResend = otpSentOnce();
+      sendBtn.disabled = true;
+      sendBtn.textContent = isResend ? "Resending…" : "Sending…";
+      setOtpStatus("");
+
+      try {
+        const response = await fetch("/api/otp/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ phone, resend: isResend })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Could not send OTP.");
+
+        supportForm.dataset.otpSent = "1";
+        if (otpField) otpField.hidden = false;
+        if (otpInput) {
+          otpInput.value = "";
+          otpInput.focus();
+        }
+        setOtpStatus(data.message || "OTP sent.", false);
+        startCooldown(data.cooldownSec || 45);
+      } catch (error) {
+        setOtpStatus(error.message || "Could not send OTP.", true);
+        sendBtn.disabled = false;
+        sendBtn.textContent = otpSentOnce() ? "Resend OTP" : "Send OTP";
+      }
+    });
+  }
+
+  if (verifyBtn && otpInput) {
+    verifyBtn.addEventListener("click", async () => {
+      const phone = phoneInput.value.replace(/\D/g, "");
+      const otp = otpInput.value.replace(/\D/g, "");
+      setError(phoneInput, /^[6-9]\d{9}$/.test(phone) ? "" : "Enter a 10-digit mobile number.");
+      setError(otpInput, /^\d{4,6}$/.test(otp) ? "" : "Enter the OTP sent to your phone.");
+      if (!/^[6-9]\d{9}$/.test(phone) || !/^\d{4,6}$/.test(otp)) return;
+
+      verifyBtn.disabled = true;
+      verifyBtn.textContent = "Verifying…";
+      setOtpStatus("");
+
+      try {
+        const response = await fetch("/api/otp/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ phone, otp })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "OTP verification failed.");
+
+        verifiedPhone = phone;
+        if (tokenInput) tokenInput.value = data.verifyToken || "";
+        phoneInput.closest(".field")?.classList.add("is-verified");
+        if (otpField) otpField.hidden = true;
+        setOtpStatus(data.message || "Phone verified.", false);
+        if (sendBtn) {
+          clearInterval(otpCooldownTimer);
+          sendBtn.disabled = true;
+          sendBtn.textContent = "Verified";
+        }
+      } catch (error) {
+        setOtpStatus(error.message || "OTP verification failed.", true);
+      } finally {
+        verifyBtn.disabled = false;
+        verifyBtn.textContent = "Verify";
+      }
+    });
+  }
+
+  supportForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const name = nameInput.value.trim();
+    const phone = phoneInput.value.replace(/\D/g, "");
+    const issue = issueInput.value.trim();
+    const verifyToken = tokenInput ? tokenInput.value.trim() : "";
+
+    setError(nameInput, name.length < 2 ? "Please enter your name." : "");
+    setError(phoneInput, /^[6-9]\d{9}$/.test(phone) ? "" : "Enter a 10-digit mobile number.");
+    setError(issueInput, issue.length < 3 ? "Please describe the issue." : "");
+
+    if (otpRequired && /^[6-9]\d{9}$/.test(phone) && (!verifyToken || verifiedPhone !== phone)) {
+      setOtpStatus("Verify your phone with OTP before submitting.", true);
+      if (otpField) otpField.hidden = false;
+      if (sendBtn && !sendBtn.disabled) sendBtn.focus();
+      return;
+    }
+
+    const invalid = supportForm.querySelector(".is-invalid");
+    if (invalid) {
+      invalid.querySelector("input, textarea").focus();
+      return;
+    }
+
+    note.hidden = true;
+    note.classList.remove("is-ok");
+    submit.disabled = true;
+    submit.textContent = "Sending…";
+
+    try {
+      const response = await fetch("/api/support", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ name, phone, issue, verifyToken })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not send request.");
+
+      if (!data.emailed) {
+        const mailto = new URL("mailto:Sales.skypc@gmail.com");
+        mailto.searchParams.set("subject", "SKYPC Support Request — " + name);
+        mailto.searchParams.set(
+          "body",
+          ["Name: " + name, "Phone: " + phone, "Issue: " + issue].join("\n")
+        );
+        window.location.href = mailto.toString();
+      }
+
+      supportForm.hidden = true;
+      success.hidden = false;
+      supportForm.reset();
+      resetSupportOtpUi();
+      verifiedPhone = "";
+      trackClick("support");
+    } catch (error) {
+      note.hidden = false;
+      note.textContent = error.message || "Could not send. Please try WhatsApp.";
+      submit.disabled = false;
+      submit.textContent = "Send request";
+    }
+  });
 }
 
 function hydrateCmsServices() {
@@ -229,10 +544,14 @@ export function bootSite() {
   planChipText = document.getElementById("planChipText");
   serviceDialog = document.getElementById("serviceDialog");
   policyDialog = document.getElementById("policyDialog");
+  supportDialog = document.getElementById("supportDialog");
+  supportForm = document.getElementById("supportForm");
   dialogTitle = document.getElementById("dialogTitle");
   dialogText = document.getElementById("dialogText");
   dialogPoints = document.getElementById("dialogPoints");
   syncServiceSelectOptions();
+  wireSupportModal();
+  wireDialogBackdropClose(serviceDialog, policyDialog, supportDialog);
   if (!header || !menuBtn || !nav) return function () {};
 
   const meta = document.querySelector('meta[name="description"]');
@@ -283,6 +602,11 @@ nav.addEventListener("click", (event) => {
       document.getElementById("policyTitle").textContent = policy.title;
       document.getElementById("policyBody").textContent = policy.body;
       showDialog(policyDialog);
+    }
+
+    if (event.target.closest("[data-support-open]") && supportDialog) {
+      event.preventDefault();
+      openSupportModal();
     }
   };
   const onTrackedClick = (event) => {
@@ -432,11 +756,15 @@ if (subForm) subForm.addEventListener("submit", (event) => {
     encodeURIComponent("Please add this email to updates: " + email.value.trim());
 });
 
-[serviceDialog, policyDialog].filter(Boolean).forEach((dialog) => {
-  dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) dialog.close();
+function wireDialogBackdropClose(...dialogs) {
+  dialogs.filter(Boolean).forEach((dialog) => {
+    if (dialog.dataset.backdropWired === "1") return;
+    dialog.dataset.backdropWired = "1";
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
   });
-});
+}
 
 const navLinks = [...document.querySelectorAll(".nav a")];
 const spy = new IntersectionObserver((entries) => {

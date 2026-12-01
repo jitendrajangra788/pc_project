@@ -3648,11 +3648,115 @@ details[open] .plus::after { display: none; }
   border: none;
   background: #0f5ad4;
   color: #fff;
+  font: inherit;
   font-weight: 800;
   font-size: 15px;
   text-decoration: none;
+  cursor: pointer;
   box-shadow: 0 12px 28px rgba(15, 90, 212, 0.28);
   transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+.support-modal {
+  width: min(440px, calc(100% - 28px));
+}
+
+.support-modal-card {
+  display: grid;
+  gap: 10px;
+}
+
+.support-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.otp-phone-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.otp-phone-row input {
+  width: 100%;
+  min-width: 0;
+}
+
+.otp-send-btn {
+  white-space: nowrap;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.otp-send-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.otp-status {
+  display: block;
+  margin-top: 2px;
+  color: #067647;
+  font-size: 12.5px;
+  font-weight: 750;
+}
+
+.otp-status.is-error {
+  color: #b42318;
+}
+
+.field.is-verified input {
+  border-color: rgba(6, 118, 71, 0.45);
+  box-shadow: 0 0 0 3px rgba(6, 118, 71, 0.1);
+}
+
+.support-form .field textarea {
+  width: 100%;
+  min-height: 110px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 650;
+  resize: vertical;
+}
+
+.support-form .field textarea:focus {
+  outline: none;
+  border-color: rgba(15, 90, 212, 0.45);
+  box-shadow: 0 0 0 4px rgba(15, 90, 212, 0.12);
+}
+
+.support-form .field.is-invalid textarea {
+  border-color: #e11d48;
+}
+
+.support-form-note {
+  margin: 0;
+  color: #b42318;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.support-form-note.is-ok {
+  color: #067647;
+}
+
+.support-form-success {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.support-form-success .btn {
+  margin-top: 8px;
 }
 
 .support-cta:hover {

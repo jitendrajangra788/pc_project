@@ -46,7 +46,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560&family=Manrope:wght@500;600;700;800&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=43">
+  <link rel="stylesheet" href="css/styles.css?v=44">
 </head>
 <body>
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -380,7 +380,7 @@
             <li>Transparent rates</li>
           </ul>
           <div class="support-actions">
-            <a class="support-cta" href="contact/index.html">Book support</a>
+            <button class="support-cta" type="button" id="openSupportModal" data-support-open>Book support</button>
             <a class="support-wa" href="https://wa.me/919024683436" target="_blank" rel="noopener">
               <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.5 14.4c-.3-.1-1.6-.8-1.8-.9-.2-.1-.4-.1-.6.1-.2.3-.7.9-.8 1-.2.1-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-1-.9-1.5-1.9-1.7-2.2-.2-.3 0-.4.1-.6l.5-.6c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5-.1-.1-.6-1.4-.8-1.9-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.2.8 3 .7.9-.1 1.6-.6 1.8-1.2.2-.6.2-1.1.1-1.2-.1-.1-.3-.2-.6-.3zM12.1 2C6.6 2 2.1 6.5 2.1 12c0 1.8.5 3.4 1.3 4.9L2 22l5.2-1.4c1.4.8 3.1 1.2 4.9 1.2 5.5 0 10-4.5 10-10S17.6 2 12.1 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3.1.8.8-3-.2-.3c-.8-1.3-1.3-2.8-1.3-4.4 0-4.6 3.7-8.3 8.3-8.3s8.3 3.7 8.3 8.3-3.5 8.3-8.1 8.3z"/></svg>
               WhatsApp
@@ -521,6 +521,54 @@
     <svg class="icon" aria-hidden="true"><use href="#i-wa"/></svg>
   </a>
 
+  <dialog class="modal support-modal" id="supportDialog" aria-labelledby="supportDialogTitle">
+    <div class="modal-card support-modal-card">
+      <button class="icon-btn" type="button" data-close aria-label="Close">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+      <p class="kicker">Technical support</p>
+      <h3 id="supportDialogTitle">Book support</h3>
+      <p class="muted">Share your details — we will email the team and get back to you.</p>
+      <form id="supportForm" class="support-form" novalidate>
+        <label class="field">
+          <span>Name</span>
+          <input id="supportName" name="name" autocomplete="name" maxlength="60" required placeholder="Your full name">
+          <small class="err" hidden>Please enter your name.</small>
+        </label>
+        <label class="field">
+          <span>Phone number</span>
+          <div class="otp-phone-row">
+            <input id="supportPhone" name="phone" inputmode="numeric" autocomplete="tel" maxlength="10" required placeholder="10-digit mobile">
+            <button class="btn btn-ghost otp-send-btn" type="button" id="supportSendOtp">Send OTP</button>
+          </div>
+          <small class="err" hidden>Enter a 10-digit mobile number.</small>
+        </label>
+        <label class="field" id="supportOtpField" hidden>
+          <span>Enter OTP</span>
+          <div class="otp-phone-row">
+            <input id="supportOtp" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="4-digit OTP">
+            <button class="btn btn-ghost otp-send-btn" type="button" id="supportVerifyOtp">Verify</button>
+          </div>
+          <small class="err" hidden>Enter the OTP sent to your phone.</small>
+          <small class="otp-status" id="supportOtpStatus" hidden></small>
+        </label>
+        <input type="hidden" id="supportVerifyToken" name="verifyToken" value="">
+        <label class="field">
+          <span>Describe issue</span>
+          <textarea id="supportIssue" name="issue" maxlength="500" rows="4" required placeholder="What do you need help with?"></textarea>
+          <small class="err" hidden>Please describe the issue.</small>
+        </label>
+        <p class="support-form-note" id="supportFormNote" hidden role="status"></p>
+        <button class="btn btn-primary" type="submit" id="supportSubmit">Send request</button>
+      </form>
+      <div class="support-form-success" id="supportFormSuccess" hidden role="status">
+        <strong>Request sent.</strong>
+        <p class="muted">We received your details on email. Our team will contact you soon.</p>
+        <button class="btn btn-primary" type="button" data-close>Done</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog class="modal" id="serviceDialog" aria-labelledby="dialogTitle">
     <div class="modal-card">
       <button class="icon-btn" type="button" data-close aria-label="Close">
@@ -545,6 +593,6 @@
     </div>
   </dialog>
 
-  <script src="js/main.js?v=26"></script>
+  <script src="js/main.js?v=29"></script>
 </body>
 </html>
