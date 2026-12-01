@@ -39,21 +39,20 @@ export default function AdminLoginForm() {
           <img src="/images/logo.jpg" alt="" />
           <span>
             <strong>SKYPC</strong>
-            <small>Partner desk</small>
+            <small>Admin</small>
           </span>
         </div>
         <div className="cms-login-copy">
-          <p className="cms-kicker" style={{ color: "rgba(255,255,255,0.7)", margin: 0 }}>
-            Content & bookings
-          </p>
-          <h1>Run the Jaipur site like a product team.</h1>
-          <p>Homepage, services, media and bookings — one clean admin built for doorstep IT work.</p>
+          <p className="cms-login-eyebrow">Partner desk</p>
+          <h1>Manage Jaipur bookings &amp; site content.</h1>
+          <p>One place for homepage, services, media and doorstep requests.</p>
           <ul className="cms-login-points">
-            <li>Publish homepage sections live</li>
-            <li>Manage services and media</li>
-            <li>Track new booking requests</li>
+            <li>Publish homepage live</li>
+            <li>Update services fast</li>
+            <li>Track new bookings</li>
           </ul>
         </div>
+        <p className="cms-login-visual-foot">SKYPC · Durgapura, Jaipur</p>
       </aside>
 
       <div className="cms-login-panel">
@@ -61,54 +60,58 @@ export default function AdminLoginForm() {
           <div className="cms-login-brand">
             <img src="/images/logo.jpg" alt="" />
             <div>
-              <p className="cms-kicker" style={{ margin: 0 }}>
-                SKYPC CMS
-              </p>
-              <strong style={{ fontFamily: "Outfit, Manrope, sans-serif", letterSpacing: "-0.02em" }}>
-                Sign in
-              </strong>
+              <p className="cms-login-eyebrow cms-login-eyebrow-dark">SKYPC CMS</p>
+              <strong>Admin sign in</strong>
             </div>
           </div>
+
           <h1>Welcome back</h1>
-          <p>Use your admin account to publish content and track bookings.</p>
-          {error ? <p className="cms-error">{error}</p> : null}
+          <p className="cms-login-lead">Sign in to publish content and manage bookings.</p>
+
+          {error ? <p className="cms-error" role="alert">{error}</p> : null}
 
           <label className="cms-field">
-            Email
+            <span>Email</span>
             <input
               type="email"
               autoComplete="username"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
+              placeholder="you@skypc.in"
               required
             />
           </label>
 
           <label className="cms-field">
-            Password
-            <input
-              type={showPassword ? "text" : "password"}
-              autoComplete="current-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
-          </label>
-
-          <label className="cms-login-toggle">
-            <input
-              type="checkbox"
-              checked={showPassword}
-              onChange={(event) => setShowPassword(event.target.checked)}
-            />
-            Show password
+            <span>Password</span>
+            <div className="cms-password-wrap">
+              <input
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="Enter password"
+                required
+              />
+              <button
+                className="cms-password-toggle"
+                type="button"
+                onClick={() => setShowPassword((value) => !value)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
           </label>
 
           <button className="cms-btn cms-btn-primary cms-login-submit" type="submit" disabled={loading}>
-            {loading ? "Signing in…" : "Continue to dashboard"}
+            {loading ? "Signing in…" : "Sign in"}
           </button>
 
-          <p className="cms-login-note">Local CMS uses your SQLite admin account on this machine.</p>
+          <div className="cms-login-footer">
+            <a href="/">← Back to website</a>
+            <span>Secure admin access</span>
+          </div>
         </form>
       </div>
     </div>
