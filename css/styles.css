@@ -3658,18 +3658,50 @@ details[open] .plus::after { display: none; }
 }
 
 .support-modal {
-  width: min(440px, calc(100% - 28px));
+  width: min(400px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: hidden;
 }
 
 .support-modal-card {
   display: grid;
-  gap: 10px;
+  gap: 6px;
+  max-height: none;
+  overflow: hidden;
+  padding: 18px 18px 16px;
+}
+
+.support-modal-card h3 {
+  margin: 0;
+  font-size: 1.28rem;
+  line-height: 1.15;
+  padding-right: 34px;
+}
+
+.support-modal-lead {
+  margin: 0 0 2px;
+  font-size: 13.5px;
+  line-height: 1.4;
 }
 
 .support-form {
   display: grid;
-  gap: 12px;
-  margin-top: 8px;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.support-form .field {
+  gap: 4px;
+}
+
+.support-form .field > span {
+  font-size: 11.5px;
+}
+
+.support-form .field input {
+  height: 42px;
+  border-radius: 11px;
+  font-size: 14.5px;
 }
 
 .otp-phone-row {
@@ -3686,10 +3718,10 @@ details[open] .plus::after { display: none; }
 
 .otp-send-btn {
   white-space: nowrap;
-  min-height: 46px;
-  padding: 0 14px;
-  border-radius: 12px;
-  font-size: 13.5px;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 11px;
+  font-size: 13px;
   font-weight: 800;
 }
 
@@ -3702,7 +3734,7 @@ details[open] .plus::after { display: none; }
   display: block;
   margin-top: 2px;
   color: #067647;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 750;
 }
 
@@ -3710,6 +3742,7 @@ details[open] .plus::after { display: none; }
   color: #b42318;
 }
 
+.field.is-verified .otp-phone-row input,
 .field.is-verified input {
   border-color: rgba(6, 118, 71, 0.45);
   box-shadow: 0 0 0 3px rgba(6, 118, 71, 0.1);
@@ -3717,15 +3750,18 @@ details[open] .plus::after { display: none; }
 
 .support-form .field textarea {
   width: 100%;
-  min-height: 110px;
-  padding: 12px 14px;
+  min-height: 64px;
+  max-height: 64px;
+  padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 11px;
   background: #fff;
   color: var(--ink);
   font: inherit;
+  font-size: 14.5px;
   font-weight: 650;
-  resize: vertical;
+  line-height: 1.4;
+  resize: none;
 }
 
 .support-form .field textarea:focus {
@@ -3738,10 +3774,15 @@ details[open] .plus::after { display: none; }
   border-color: #e11d48;
 }
 
+.support-form .btn-primary {
+  min-height: 44px;
+  margin-top: 2px;
+}
+
 .support-form-note {
   margin: 0;
   color: #b42318;
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 
@@ -3757,6 +3798,26 @@ details[open] .plus::after { display: none; }
 
 .support-form-success .btn {
   margin-top: 8px;
+}
+
+@media (max-width: 640px) {
+  .support-modal {
+    width: calc(100% - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+  .support-modal-card {
+    padding: 16px 14px 14px;
+    gap: 5px;
+  }
+  .support-modal-card h3 { font-size: 1.18rem; }
+  .support-form { gap: 8px; }
+  .support-form .field input,
+  .otp-send-btn { min-height: 40px; height: 40px; }
+  .support-form .field textarea {
+    min-height: 56px;
+    max-height: 56px;
+  }
+  .support-form .btn-primary { min-height: 42px; }
 }
 
 .support-cta:hover {

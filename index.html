@@ -46,7 +46,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560&family=Manrope:wght@500;600;700;800&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=44">
+  <link rel="stylesheet" href="css/styles.css?v=45">
 </head>
 <body>
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -528,7 +528,7 @@
       </button>
       <p class="kicker">Technical support</p>
       <h3 id="supportDialogTitle">Book support</h3>
-      <p class="muted">Share your details — we will email the team and get back to you.</p>
+      <p class="muted support-modal-lead">Verify your number and tell us what you need.</p>
       <form id="supportForm" class="support-form" novalidate>
         <label class="field">
           <span>Name</span>
@@ -555,7 +555,7 @@
         <input type="hidden" id="supportVerifyToken" name="verifyToken" value="">
         <label class="field">
           <span>Describe issue</span>
-          <textarea id="supportIssue" name="issue" maxlength="500" rows="4" required placeholder="What do you need help with?"></textarea>
+          <textarea id="supportIssue" name="issue" maxlength="500" rows="2" required placeholder="What do you need help with?"></textarea>
           <small class="err" hidden>Please describe the issue.</small>
         </label>
         <p class="support-form-note" id="supportFormNote" hidden role="status"></p>
