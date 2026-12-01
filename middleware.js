@@ -1,12 +1,42 @@
 import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
 import { authConfig } from "@/lib/auth.config";
+import { getRequestHost, isAdminLandingHost, SITE_URL } from "@/lib/site";
 
 const { auth } = NextAuth(authConfig);
 
 export default auth((req) => {
-  const { pathname } = req.nextUrl;
+  const { pathname, search } = req.nextUrl;
+  const host = getRequestHost(req);
   const isLoggedIn = !!req.auth;
+
+  // admin.skypc.in → partner landing (NOT the CMS /admin desk)
+  if (isAdminLandingHost(host)) {
+    // Never expose CMS routes on this subdomain.
+    if (pathname.startsWith("/admin") || pathname.startsWith("/api/cms")) {
+      return NextResponse.redirect(new URL("/", SITE_URL));
+    }
+
+    if (
+      pathname.startsWith("/api/") ||
+      pathname.startsWith("/_next") ||
+      pathname === "/favicon.ico" ||
+      pathname.startsWith("/images") ||
+      pathname.startsWith("/partner") ||
+      pathname.startsWith("/favicon")
+    ) {
+      return NextResponse.next();
+    }
+
+    const rewriteUrl = req.nextUrl.clone();
+    if (pathname === "/" || pathname === "") {
+      rewriteUrl.pathname = "/partner";
+    } else {
+      rewriteUrl.pathname = "/partner" + pathname;
+    }
+    rewriteUrl.search = search;
+    return NextResponse.rewrite(rewriteUrl);
+  }
 
   if (pathname.startsWith("/admin/login")) {
     if (isLoggedIn) {
@@ -28,5 +58,12 @@ export default auth((req) => {
 });
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/cms/:path*"]
+  matcher: [
+    "/",
+    "/partner",
+    "/partner/:path*",
+    "/admin/:path*",
+    "/api/cms/:path*",
+    "/((?!_next/static|_next/image|favicon.ico|images/|.*\\..*).*)"
+  ]
 };
