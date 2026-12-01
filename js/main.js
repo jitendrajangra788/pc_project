@@ -749,6 +749,7 @@ document.getElementById("mobile").addEventListener("input", (event) => {
   });
 });
 
+wireLocationMode();
 const useLocationBtn = document.getElementById("useCurrentLocation");
 if (useLocationBtn) {
   useLocationBtn.addEventListener("click", () => {
@@ -1859,40 +1860,89 @@ function placeVisitor() {
   ask(true);
 }
 
+function setLocationMode(mode) {
+  const field = document.querySelector(".location-field");
+  const currentBtn = document.getElementById("locModeCurrent");
+  const manualBtn = document.getElementById("locModeManual");
+  const area = document.getElementById("area");
+  const next = mode === "manual" ? "manual" : "current";
+  if (field) field.classList.toggle("is-manual", next === "manual");
+  if (currentBtn) currentBtn.classList.toggle("is-active", next === "current");
+  if (manualBtn) manualBtn.classList.toggle("is-active", next === "manual");
+  if (area) {
+    area.readOnly = next === "current" && !area.value.trim();
+    area.placeholder = next === "manual" ? "e.g. Durgapura, Jaipur" : "Tap the button above to fill location";
+    if (next === "manual") {
+      area.readOnly = false;
+      area.focus();
+    }
+  }
+}
+
+function wireLocationMode() {
+  const field = document.querySelector(".location-field");
+  if (!field || field.dataset.modeWired === "1") return;
+  field.dataset.modeWired = "1";
+  field.querySelectorAll("[data-loc-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setLocationMode(btn.getAttribute("data-loc-mode"));
+      setLocationStatus("");
+      const area = document.getElementById("area");
+      if (area) setError(area, "");
+    });
+  });
+  setLocationMode("current");
+}
+
 function useCurrentBookingLocation(button) {
   const area = document.getElementById("area");
   if (!area) return;
+  setLocationMode("current");
   if (!window.isSecureContext) {
     setLocationStatus("Location needs HTTPS. Open skypc.vercel.app on your phone.", true);
+    setLocationMode("manual");
     return;
   }
   if (!navigator.geolocation) {
-    setLocationStatus("Location is not supported on this device.", true);
+    setLocationStatus("Location is not supported. Please enter manually.", true);
+    setLocationMode("manual");
     return;
   }
   const btn = button || document.getElementById("useCurrentLocation");
-  const prev = btn ? btn.textContent : "";
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "Locating…";
-  }
+  const label = document.getElementById("useCurrentLocationLabel");
+  const prev = label ? label.textContent : (btn ? btn.textContent : "");
+  if (btn) btn.disabled = true;
+  if (label) label.textContent = "Locating…";
+  else if (btn) btn.textContent = "Locating…";
   setLocationStatus("Getting your current location… Allow location when asked.", false);
   setError(area, "");
   area.dataset.manual = "0";
 
+  let finished = false;
   const finish = () => {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = prev || "Current location";
-    }
+    if (finished) return;
+    finished = true;
+    if (btn) btn.disabled = false;
+    if (label) label.textContent = prev || "Use my current location";
+    else if (btn) btn.textContent = prev || "Use my current location";
   };
 
   // On phones, low-accuracy first is more reliable; then refine.
   const ask = (accurate) => {
     navigator.geolocation.getCurrentPosition((position) => {
       readVisitorPlace(position.coords.latitude, position.coords.longitude, { force: true })
+        .then((result) => {
+          if (result && result.ok) {
+            area.readOnly = false;
+            setLocationStatus("Location filled. You can edit it if needed.", false);
+          } else if (!result || !result.ok) {
+            // Coming soon modal may open; still unlock button.
+            setLocationMode("manual");
+          }
+        })
         .catch(() => {
-          setLocationStatus("Could not read location. Please type your Jaipur area.", true);
+          setLocationStatus("Could not read location. Switch to Enter manually.", true);
+          setLocationMode("manual");
         })
         .finally(finish);
     }, (error) => {
@@ -1903,10 +1953,11 @@ function useCurrentBookingLocation(button) {
       const denied = error && error.code === 1;
       setLocationStatus(
         denied
-          ? "Location permission denied. In phone browser settings allow Location for this site."
-          : "Location unavailable. Please type your Jaipur area.",
+          ? "Location permission denied. Use Enter manually, or allow Location in browser settings."
+          : "Location unavailable. Please use Enter manually.",
         true
       );
+      setLocationMode("manual");
       finish();
     }, {
       enableHighAccuracy: accurate,

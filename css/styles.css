@@ -1478,22 +1478,75 @@ h2 { font-size: clamp(1.7rem, 3vw, 2.35rem); }
   text-transform: none;
 }
 
-.book-panel .location-row {
-  margin-top: 0;
+.location-field {
+  gap: 8px;
 }
 
-.book-panel .location-row .otp-send-btn {
-  min-width: 132px;
+.location-mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
-@media (max-width: 640px) {
-  .book-panel .location-row {
-    grid-template-columns: 1fr;
-  }
-  .book-panel .location-row .otp-send-btn {
-    width: 100%;
-    min-width: 0;
-  }
+.location-mode-btn {
+  min-height: 42px;
+  border-radius: 11px;
+  border: 1px solid #d7e0eb;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+
+.location-mode-btn.is-active {
+  border-color: rgba(15, 90, 212, 0.45);
+  background: #eef5ff;
+  color: #0f5ad4;
+  box-shadow: 0 0 0 3px rgba(15, 90, 212, 0.1);
+}
+
+.location-current-panel {
+  display: grid;
+  gap: 6px;
+}
+
+.location-gps-btn {
+  width: 100%;
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 12px;
+  font-weight: 800;
+}
+
+.location-gps-btn .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.location-help {
+  margin: 0;
+  color: #64748b;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.location-field.is-manual #locationCurrentPanel {
+  display: none;
+}
+
+.location-field.is-manual #locationManualHelp {
+  display: block;
+}
+
+.location-field:not(.is-manual) #area {
+  margin-top: 2px;
 }
 .book-panel .form-success { min-height: 240px; }
 .book-panel .btn-primary {
