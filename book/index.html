@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/styles.css?v=50">
+  <link rel="stylesheet" href="../css/styles.css?v=51">
 </head>
 <body class="book-body">
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -137,18 +137,18 @@
               <div class="field location-field">
                 <span>Location <small class="field-hint">(Jaipur only)</small></span>
                 <div class="location-mode" role="group" aria-label="How to add location">
-                  <button class="location-mode-btn is-active" type="button" id="locModeCurrent" data-loc-mode="current">Current location</button>
-                  <button class="location-mode-btn" type="button" id="locModeManual" data-loc-mode="manual">Enter manually</button>
+                  <button class="location-mode-btn is-active" type="button" id="locModeCurrent" data-loc-mode="current" aria-pressed="true">Current location</button>
+                  <button class="location-mode-btn" type="button" id="locModeManual" data-loc-mode="manual" aria-pressed="false">Enter manually</button>
                 </div>
                 <div class="location-current-panel" id="locationCurrentPanel">
                   <button class="btn btn-ghost location-gps-btn" type="button" id="useCurrentLocation">
                     <svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>
                     <span id="useCurrentLocationLabel">Use my current location</span>
                   </button>
-                  <p class="location-help">Allow location — we fill Jaipur area for you. You can edit it after.</p>
+                  <p class="location-help">Allow GPS once — we fill your Jaipur area. You can still edit the box below.</p>
                 </div>
-                <input id="area" name="area" autocomplete="address-level3" maxlength="120" placeholder="e.g. Durgapura, Jaipur" required>
-                <p class="location-help" id="locationManualHelp" hidden>Type your area name. Must include Jaipur.</p>
+                <input id="area" name="area" autocomplete="address-level3" maxlength="120" placeholder="Or type area — or tap Use my current location" required>
+                <p class="location-help" id="locationManualHelp" hidden>Type your area in Jaipur (e.g. Durgapura, Malviya Nagar).</p>
                 <small class="err" hidden>Enter a Jaipur location, or use Current location.</small>
                 <small class="otp-status" id="locationStatus" hidden></small>
               </div>
@@ -207,6 +207,6 @@
     </div>
   </dialog>
 
-  <script src="../js/main.js?v=36"></script>
+  <script src="../js/main.js?v=37"></script>
 </body>
 </html>

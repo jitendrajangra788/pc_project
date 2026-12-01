@@ -1865,17 +1865,27 @@ function setLocationMode(mode) {
   const currentBtn = document.getElementById("locModeCurrent");
   const manualBtn = document.getElementById("locModeManual");
   const area = document.getElementById("area");
+  const currentHelp = document.querySelector("#locationCurrentPanel .location-help");
+  const manualHelp = document.getElementById("locationManualHelp");
   const next = mode === "manual" ? "manual" : "current";
   if (field) field.classList.toggle("is-manual", next === "manual");
-  if (currentBtn) currentBtn.classList.toggle("is-active", next === "current");
-  if (manualBtn) manualBtn.classList.toggle("is-active", next === "manual");
+  if (currentBtn) {
+    currentBtn.classList.toggle("is-active", next === "current");
+    currentBtn.setAttribute("aria-pressed", next === "current" ? "true" : "false");
+  }
+  if (manualBtn) {
+    manualBtn.classList.toggle("is-active", next === "manual");
+    manualBtn.setAttribute("aria-pressed", next === "manual" ? "true" : "false");
+  }
+  if (currentHelp) currentHelp.hidden = next !== "current";
+  if (manualHelp) manualHelp.hidden = next !== "manual";
   if (area) {
-    area.readOnly = next === "current" && !area.value.trim();
-    area.placeholder = next === "manual" ? "e.g. Durgapura, Jaipur" : "Tap the button above to fill location";
-    if (next === "manual") {
-      area.readOnly = false;
-      area.focus();
-    }
+    // Always allow typing; Current location just fills the same box.
+    area.readOnly = false;
+    area.placeholder = next === "manual"
+      ? "Type area in Jaipur, e.g. Durgapura"
+      : "Or type area — or tap Use my current location";
+    if (next === "manual") area.focus();
   }
 }
 
@@ -1928,6 +1938,7 @@ function useCurrentBookingLocation(button) {
   };
 
   // On phones, low-accuracy first is more reliable; then refine.
+  // Never retry on permission denied — that only prolongs "Locating…".
   const ask = (accurate) => {
     navigator.geolocation.getCurrentPosition((position) => {
       readVisitorPlace(position.coords.latitude, position.coords.longitude, { force: true })
@@ -1946,22 +1957,22 @@ function useCurrentBookingLocation(button) {
         })
         .finally(finish);
     }, (error) => {
-      if (!accurate) {
+      const denied = error && error.code === 1;
+      if (!accurate && !denied) {
         ask(true);
         return;
       }
-      const denied = error && error.code === 1;
       setLocationStatus(
         denied
-          ? "Location permission denied. Use Enter manually, or allow Location in browser settings."
-          : "Location unavailable. Please use Enter manually.",
+          ? "Location permission denied. Tap Enter manually and type your Jaipur area."
+          : "Location unavailable. Tap Enter manually and type your Jaipur area.",
         true
       );
       setLocationMode("manual");
       finish();
     }, {
       enableHighAccuracy: accurate,
-      timeout: accurate ? 20000 : 12000,
+      timeout: accurate ? 16000 : 10000,
       maximumAge: accurate ? 0 : 120000
     });
   };

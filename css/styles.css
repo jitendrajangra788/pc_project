@@ -1542,11 +1542,21 @@ h2 { font-size: clamp(1.7rem, 3vw, 2.35rem); }
 }
 
 .location-field.is-manual #locationManualHelp {
-  display: block;
+  display: block !important;
 }
 
 .location-field:not(.is-manual) #area {
   margin-top: 2px;
+}
+
+.location-field #area {
+  width: 100%;
+}
+
+#locationStatus.is-error,
+.location-field .otp-status.is-error {
+  color: #b42318;
+  font-weight: 700;
 }
 .book-panel .form-success { min-height: 240px; }
 .book-panel .btn-primary {
