@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/styles.css?v=48">
+  <link rel="stylesheet" href="../css/styles.css?v=49">
 </head>
 <body class="book-body">
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -177,6 +177,27 @@
     </div>
   </footer>
   <a class="wa-float" href="https://wa.me/919024683436" target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><svg class="icon" aria-hidden="true"><use href="#i-wa"/></svg></a>
-  <script src="../js/main.js?v=34"></script>
+
+  <dialog class="modal coming-soon-modal" id="comingSoonDialog" aria-labelledby="comingSoonTitle">
+    <div class="modal-card coming-soon-modal-card">
+      <button class="icon-btn" type="button" data-close aria-label="Close">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+      <p class="coming-soon-kicker">Service area</p>
+      <h3 id="comingSoonTitle">Coming soon to your city</h3>
+      <p class="muted" id="comingSoonText">SKYPC doorstep booking is live in Jaipur only right now. Other cities are coming soon.</p>
+      <ul class="coming-soon-points">
+        <li>Jaipur bookings are open today</li>
+        <li>More cities are launching soon</li>
+        <li>Ask us to notify you on WhatsApp</li>
+      </ul>
+      <div class="coming-soon-actions">
+        <button class="btn btn-primary" type="button" id="comingSoonJaipurBtn">Book in Jaipur</button>
+        <a class="btn btn-ghost" id="comingSoonNotify" href="https://wa.me/919024683436?text=Hi%20SKYPC%2C%20please%20notify%20me%20when%20you%20launch%20in%20my%20city." target="_blank" rel="noopener">Notify me</a>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="../js/main.js?v=35"></script>
 </body>
 </html>

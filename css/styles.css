@@ -4757,6 +4757,38 @@ details[open] .plus::after { display: none; }
   #guides .blog-card .linkish { display: none; }
 }
 
+.coming-soon-modal {
+  width: min(420px, calc(100% - 24px));
+}
+
+.coming-soon-modal-card {
+  display: grid;
+  gap: 10px;
+  max-height: none;
+  overflow: hidden;
+  padding: 20px 18px 18px;
+}
+
+.coming-soon-modal-card h3 {
+  margin: 0;
+  padding-right: 34px;
+  font-size: 1.35rem;
+  letter-spacing: -0.03em;
+}
+
+.coming-soon-modal .coming-soon-points {
+  margin: 2px 0;
+}
+
+.coming-soon-modal .coming-soon-actions {
+  margin-top: 4px;
+}
+
+.coming-soon-modal .coming-soon-actions .btn {
+  flex: 1 1 auto;
+  min-width: 140px;
+}
+
 .coming-soon-body {
   min-height: 100dvh;
   background: #0b2144;

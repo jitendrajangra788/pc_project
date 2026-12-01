@@ -551,7 +551,13 @@ export function bootSite() {
   dialogPoints = document.getElementById("dialogPoints");
   syncServiceSelectOptions();
   wireSupportModal();
-  wireDialogBackdropClose(serviceDialog, policyDialog, supportDialog);
+  wireDialogBackdropClose(
+    serviceDialog,
+    policyDialog,
+    supportDialog,
+    document.getElementById("comingSoonDialog")
+  );
+  wireComingSoonModal();
   if (!header || !menuBtn || !nav) return function () {};
 
   const meta = document.querySelector('meta[name="description"]');
@@ -660,11 +666,18 @@ bookForm.addEventListener("submit", (event) => {
 
   setError(name, nameValue.length < 2 ? "Please enter your name." : "");
   setError(mobile, /^[6-9]\d{9}$/.test(mobileValue) ? "" : "Enter a 10-digit mobile number.");
+  setError(issue, issueValue.length < 3 ? "Tell us what's wrong in a few words." : "");
   if (areaValue.length < 2) {
     setError(area, "Enter a Jaipur location, or use Current location.");
   } else if (!isJaipurLocationText(areaValue) && area.dataset.jaipurOk !== "1") {
-    goToComingSoon(areaValue);
-    return;
+    setError(area, "");
+    // Other fields can still be validated, but non-Jaipur opens Coming Soon popup.
+    const otherInvalid = [name, mobile, issue].some((field) => field.closest(".field")?.classList.contains("is-invalid"));
+    if (!otherInvalid) {
+      openComingSoonModal(areaValue);
+      return;
+    }
+    setError(area, "Bookings are available in Jaipur only.");
   } else {
     if (!isJaipurLocationText(areaValue) && area.dataset.jaipurOk === "1") {
       areaValue = (areaValue + ", Jaipur").slice(0, area.maxLength || 120);
@@ -672,7 +685,6 @@ bookForm.addEventListener("submit", (event) => {
     }
     setError(area, "");
   }
-  setError(issue, issueValue.length < 3 ? "Tell us what's wrong in a few words." : "");
 
   const invalid = bookForm.querySelector(".is-invalid");
   if (invalid) {
@@ -1632,13 +1644,49 @@ function isJaipurLocationText(text) {
   return /\bjaipur\b/i.test(String(text || ""));
 }
 
-function goToComingSoon(place) {
+function openComingSoonModal(place) {
+  const dialog = document.getElementById("comingSoonDialog");
+  const text = document.getElementById("comingSoonText");
   const label = String(place || "").trim();
+  if (text) {
+    text.textContent = label && label.toLowerCase() !== "outside jaipur"
+      ? ("We detected “" + label + "”. SKYPC doorstep booking is live in Jaipur only right now. Other cities are coming soon.")
+      : "SKYPC doorstep booking is live in Jaipur only right now. Other cities are coming soon.";
+  }
+  if (dialog) {
+    showDialog(dialog);
+    return;
+  }
   const url = new URL("/coming-soon", window.location.origin);
   if (label && label.toLowerCase() !== "outside jaipur") {
     url.searchParams.set("place", label.slice(0, 80));
   }
   window.location.href = url.pathname + url.search;
+}
+
+function goToComingSoon(place) {
+  openComingSoonModal(place);
+}
+
+function wireComingSoonModal() {
+  const dialog = document.getElementById("comingSoonDialog");
+  if (!dialog || dialog.dataset.wired === "1") return;
+  dialog.dataset.wired = "1";
+  const jaipurBtn = document.getElementById("comingSoonJaipurBtn");
+  if (jaipurBtn) {
+    jaipurBtn.addEventListener("click", () => {
+      dialog.close();
+      const area = document.getElementById("area");
+      if (area) {
+        area.value = "";
+        area.dataset.jaipurOk = "0";
+        area.dataset.manual = "0";
+        setError(area, "");
+        setLocationStatus("Enter a Jaipur area, or use Current location.", false);
+        area.focus();
+      }
+    });
+  }
 }
 
 function hydrateComingSoonPlace() {
