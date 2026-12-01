@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/styles.css?v=52">
+  <link rel="stylesheet" href="../css/styles.css?v=55">
 </head>
 <body class="book-body">
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -134,35 +134,49 @@
                 <input id="mobile" name="mobile" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="10-digit mobile" required>
                 <small class="err" hidden>Enter a 10-digit mobile number.</small>
               </label>
-              <div class="field location-field">
-                <span>Location <small class="field-hint">(Jaipur only)</small></span>
-                <div class="location-mode" role="group" aria-label="How to add location">
-                  <button class="location-mode-btn is-active" type="button" id="locModeCurrent" data-loc-mode="current" aria-pressed="true">Current location</button>
-                  <button class="location-mode-btn" type="button" id="locModeManual" data-loc-mode="manual" aria-pressed="false">Enter manually</button>
-                </div>
-                <div class="location-current-panel" id="locationCurrentPanel">
-                  <button class="btn btn-ghost location-gps-btn" type="button" id="useCurrentLocation">
-                    <svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>
-                    <span id="useCurrentLocationLabel">Detect my location</span>
-                  </button>
-                  <p class="location-help">We use GPS to find your address. Confirm it before booking.</p>
-                </div>
-                <div class="location-confirm" id="locationConfirm" hidden>
-                  <p class="location-confirm-kicker">Detected address</p>
-                  <strong id="locationConfirmAddress">—</strong>
-                  <p class="location-confirm-coords" id="locationConfirmCoords"></p>
-                  <a class="location-confirm-map" id="locationConfirmMap" href="#" target="_blank" rel="noopener">Open in Maps</a>
-                  <div class="location-confirm-actions">
-                    <button class="btn btn-primary" type="button" id="confirmLocationBtn">Confirm location</button>
-                    <button class="btn btn-ghost" type="button" id="editLocationBtn">Edit / manual</button>
+              <div class="field location-field" id="locationField">
+                <span>Service location <small class="field-hint">Jaipur only</small></span>
+
+                <div class="location-picker" id="locationCard">
+                  <div class="location-map" aria-hidden="true">
+                    <span class="location-map-pulse"></span>
+                    <span class="location-map-pin">
+                      <svg class="icon"><use href="#i-pin"/></svg>
+                    </span>
+                  </div>
+
+                  <div class="location-picker-body">
+                    <p class="location-card-kicker" id="locationCardKicker">Current location</p>
+                    <strong id="locationConfirmAddress">Fetching your address…</strong>
+                    <p class="location-confirm-coords" id="locationConfirmCoords" hidden></p>
+
+                    <div class="location-picker-actions" id="locationCardActions">
+                      <button class="btn btn-primary location-gps-btn" type="button" id="useCurrentLocation">
+                        <svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>
+                        <span id="useCurrentLocationLabel">Use my current location</span>
+                      </button>
+                      <button class="btn btn-primary" type="button" id="confirmLocationBtn" hidden>Confirm &amp; continue</button>
+                      <div class="location-picker-links">
+                        <a class="location-link" id="locationConfirmMap" href="#" target="_blank" rel="noopener" hidden>View on map</a>
+                        <button class="location-link" type="button" id="toggleManualLocation">Enter area manually</button>
+                      </div>
+                    </div>
                   </div>
                 </div>
+
                 <input type="hidden" id="bookingLat" name="lat" value="">
                 <input type="hidden" id="bookingLng" name="lng" value="">
                 <input type="hidden" id="locationConfirmed" name="locationConfirmed" value="0">
-                <input id="area" name="area" autocomplete="address-level3" maxlength="120" placeholder="Your Jaipur area appears here" required>
-                <p class="location-help" id="locationManualHelp" hidden>Type your area in Jaipur (e.g. Durgapura, Malviya Nagar).</p>
-                <small class="err" hidden>Enter a Jaipur location, or use Current location.</small>
+
+                <div class="location-manual-panel" id="locationManualPanel" hidden>
+                  <label class="location-search" for="area">
+                    <svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>
+                    <input id="area" name="area" autocomplete="address-level3" maxlength="120" placeholder="Search area in Jaipur">
+                  </label>
+                  <p class="location-help">Example: Durgapura, Malviya Nagar, Vaishali Nagar</p>
+                </div>
+
+                <small class="err" hidden>Allow location, or enter your Jaipur area.</small>
                 <small class="otp-status" id="locationStatus" hidden></small>
               </div>
               <label class="field">
@@ -220,6 +234,6 @@
     </div>
   </dialog>
 
-  <script src="../js/main.js?v=38"></script>
+  <script src="../js/main.js?v=42"></script>
 </body>
 </html>
