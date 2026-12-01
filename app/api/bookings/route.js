@@ -12,6 +12,10 @@ const bookingSchema = z.object({
   plan: z.string().optional()
 });
 
+function isJaipurArea(area) {
+  return /\bjaipur\b/i.test(String(area || ""));
+}
+
 const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || "Sales.skypc@gmail.com";
 
 async function notifyBookingEmail(booking) {
@@ -47,13 +51,20 @@ export async function POST(request) {
     const prisma = getPrisma();
     if (!prisma) return jsonError("Booking inbox is unavailable.", 503);
     const body = bookingSchema.parse(await request.json());
+    const area = String(body.area || "").trim();
+    if (!area || area.length < 2) {
+      return jsonError("Enter a Jaipur location.", 400);
+    }
+    if (!isJaipurArea(area)) {
+      return jsonError("Bookings are available in Jaipur only.", 400);
+    }
     const item = await prisma.booking.create({
       data: {
         name: body.name.trim(),
         mobile: body.mobile.replace(/\D/g, "").slice(-10),
         service: body.service,
         device: body.device || null,
-        area: body.area || null,
+        area,
         issue: body.issue || null,
         plan: body.plan || null,
         status: "NEW"

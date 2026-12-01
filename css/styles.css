@@ -1469,6 +1469,32 @@ h2 { font-size: clamp(1.7rem, 3vw, 2.35rem); }
 }
 
 .book-panel .form-grid { align-items: start; }
+
+.field-hint {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.book-panel .location-row {
+  margin-top: 0;
+}
+
+.book-panel .location-row .otp-send-btn {
+  min-width: 132px;
+}
+
+@media (max-width: 640px) {
+  .book-panel .location-row {
+    grid-template-columns: 1fr;
+  }
+  .book-panel .location-row .otp-send-btn {
+    width: 100%;
+    min-width: 0;
+  }
+}
 .book-panel .form-success { min-height: 240px; }
 .book-panel .btn-primary {
   min-height: 50px;
@@ -3468,6 +3494,20 @@ details[open] .plus::after { display: none; }
     box-shadow:
       0 16px 34px rgba(18, 91, 212, 0.38),
       inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    pointer-events: auto;
+    transition:
+      transform 220ms ease,
+      opacity 180ms ease,
+      visibility 180ms ease;
+    will-change: transform, opacity;
+  }
+  .book-bar.is-scroll-hidden {
+    transform: translate3d(0, calc(100% + 28px), 0);
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
   }
   .book-bar-label { line-height: 1; }
   .book-bar-go {
@@ -3486,6 +3526,12 @@ details[open] .plus::after { display: none; }
   }
 
   body.has-book-bar { padding-bottom: 84px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-bar {
+    transition: none !important;
+  }
 }
 
 @media (max-width: 380px) {

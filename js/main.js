@@ -646,12 +646,22 @@ bookForm.addEventListener("submit", (event) => {
   const issue = document.getElementById("issue");
   const nameValue = name.value.trim();
   const mobileValue = mobile.value.replace(/\D/g, "");
-  const areaValue = area.value.trim();
+  let areaValue = area.value.trim();
   const issueValue = issue.value.trim();
 
   setError(name, nameValue.length < 2 ? "Please enter your name." : "");
   setError(mobile, /^[6-9]\d{9}$/.test(mobileValue) ? "" : "Enter a 10-digit mobile number.");
-  setError(area, areaValue.length < 2 ? "Tell us the area in Jaipur." : "");
+  if (areaValue.length < 2) {
+    setError(area, "Enter a Jaipur location, or use Current location.");
+  } else if (!isJaipurLocationText(areaValue) && area.dataset.jaipurOk !== "1") {
+    setError(area, "Bookings are available in Jaipur only.");
+  } else {
+    if (!isJaipurLocationText(areaValue) && area.dataset.jaipurOk === "1") {
+      areaValue = (areaValue + ", Jaipur").slice(0, area.maxLength || 120);
+      area.value = areaValue;
+    }
+    setError(area, "");
+  }
   setError(issue, issueValue.length < 3 ? "Tell us what's wrong in a few words." : "");
 
   const invalid = bookForm.querySelector(".is-invalid");
@@ -705,10 +715,20 @@ document.getElementById("mobile").addEventListener("input", (event) => {
 
 ["custName", "area", "issue"].forEach((id) => {
   document.getElementById(id).addEventListener("input", (event) => {
-    if (id === "area") event.target.dataset.manual = "1";
+    if (id === "area") {
+      event.target.dataset.manual = "1";
+      event.target.dataset.jaipurOk = isJaipurLocationText(event.target.value) ? "1" : "0";
+    }
     setError(event.target, "");
   });
 });
+
+const useLocationBtn = document.getElementById("useCurrentLocation");
+if (useLocationBtn) {
+  useLocationBtn.addEventListener("click", () => {
+    useCurrentBookingLocation(useLocationBtn);
+  });
+}
 
 }
 
@@ -803,11 +823,44 @@ navLinks.forEach((link) => {
   document.body.classList.add("has-book-bar");
   const bookingSection = document.getElementById("booking");
   let bookBarObserver;
+  let bookingFormVisible = false;
+  let bookBarScrollTimer = 0;
+  let lastBookBarY = window.scrollY || 0;
+
+  function syncBookBarVisibility() {
+    if (bookingFormVisible) {
+      bookBar.hidden = true;
+      bookBar.classList.add("is-scroll-hidden");
+      document.body.classList.remove("has-book-bar");
+      return;
+    }
+    bookBar.hidden = false;
+    document.body.classList.add("has-book-bar");
+  }
+
+  function onBookBarScroll() {
+    if (bookingFormVisible) return;
+    if (window.matchMedia && !window.matchMedia("(max-width: 900px)").matches) {
+      bookBar.classList.remove("is-scroll-hidden");
+      return;
+    }
+    const y = window.scrollY || 0;
+    if (Math.abs(y - lastBookBarY) < 2) return;
+    lastBookBarY = y;
+    bookBar.classList.add("is-scroll-hidden");
+    window.clearTimeout(bookBarScrollTimer);
+    bookBarScrollTimer = window.setTimeout(() => {
+      if (!bookingFormVisible) bookBar.classList.remove("is-scroll-hidden");
+    }, 160);
+  }
+
+  window.addEventListener("scroll", onBookBarScroll, { passive: true });
+
   if (onBookPage && bookingSection) {
     bookBarObserver = new IntersectionObserver((entries) => {
-      const seen = entries.some((entry) => entry.isIntersecting);
-      bookBar.hidden = seen;
-      document.body.classList.toggle("has-book-bar", !seen);
+      bookingFormVisible = entries.some((entry) => entry.isIntersecting);
+      syncBookBarVisibility();
+      if (!bookingFormVisible) bookBar.classList.remove("is-scroll-hidden");
     }, { threshold: 0.25 });
     bookBarObserver.observe(bookingSection);
   }
@@ -845,6 +898,8 @@ navLinks.forEach((link) => {
     document.removeEventListener("click", onTrackedClick, true);
     if (spy) spy.disconnect();
     if (bookBarObserver) bookBarObserver.disconnect();
+    window.clearTimeout(bookBarScrollTimer);
+    window.removeEventListener("scroll", onBookBarScroll);
     bookBar.remove();
     document.body.classList.remove("has-book-bar");
     stopServiceRail();
@@ -1562,6 +1617,32 @@ function cleanPlace(text) {
   return String(text || "").replace(/\s+(Tehsil|District|Division)$/i, "").trim();
 }
 
+function isJaipurLocationText(text) {
+  return /\bjaipur\b/i.test(String(text || ""));
+}
+
+function isJaipurCoords(lat, lng) {
+  const latitude = Number(lat);
+  const longitude = Number(lng);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return false;
+  return latitude >= 26.7 && latitude <= 27.15 && longitude >= 75.5 && longitude <= 76.2;
+}
+
+function isJaipurAddress(address) {
+  if (!address) return false;
+  const blob = [
+    address.city,
+    address.town,
+    address.county,
+    address.state_district,
+    address.suburb,
+    address.neighbourhood,
+    address.municipality,
+    address.state
+  ].filter(Boolean).join(" ");
+  return isJaipurLocationText(blob);
+}
+
 function placeLabel(address) {
   if (!address) return "";
   const area = address.neighbourhood || address.suburb || address.quarter || address.city_district || address.residential || address.hamlet || address.village;
@@ -1577,6 +1658,9 @@ function placeLabel(address) {
     const state = cleanPlace(address.state);
     if (state) parts.push(state);
   }
+  if (parts.length && !parts.some((part) => isJaipurLocationText(part))) {
+    parts.push("Jaipur");
+  }
   return parts.join(", ");
 }
 
@@ -1587,7 +1671,22 @@ function shortPlaceLabel(label) {
   return (first || full).slice(0, 16);
 }
 
-function setVisitorPlace(label, href) {
+function setLocationStatus(message, isError) {
+  const status = document.getElementById("locationStatus");
+  if (!status) return;
+  if (!message) {
+    status.hidden = true;
+    status.textContent = "";
+    status.classList.remove("is-error");
+    return;
+  }
+  status.hidden = false;
+  status.textContent = message;
+  status.classList.toggle("is-error", Boolean(isError));
+}
+
+function setVisitorPlace(label, href, options) {
+  const opts = options || {};
   const full = String(label || "").trim() || "Jaipur";
   const short = shortPlaceLabel(full);
   document.querySelectorAll("a.visitor-place").forEach((link) => {
@@ -1598,22 +1697,61 @@ function setVisitorPlace(label, href) {
     link.setAttribute("aria-label", "Location: " + full);
   });
   const area = document.getElementById("area");
-  if (!area || !full || full === "Your location" || area.dataset.manual === "1") return;
+  if (!area || !full || full === "Your location") return;
+  if (!opts.force && area.dataset.manual === "1") return;
   area.value = full.slice(0, area.maxLength || 120);
+  if (opts.force) {
+    area.dataset.manual = "0";
+    area.dataset.jaipurOk = opts.jaipurOk ? "1" : "0";
+    setError(area, opts.jaipurOk ? "" : "Bookings are available in Jaipur only.");
+  } else if (opts.jaipurOk) {
+    area.dataset.jaipurOk = "1";
+  }
 }
 
-function readVisitorPlace(lat, lng) {
+function readVisitorPlace(lat, lng, options) {
+  const opts = options || {};
   const href = "https://www.google.com/maps/search/?api=1&query=" + lat + "," + lng;
   const url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=16&lat=" + lat + "&lon=" + lng;
+  const inBounds = isJaipurCoords(lat, lng);
   return fetch(url, { headers: { Accept: "application/json" } })
     .then((response) => (response.ok ? response.json() : null))
     .then((data) => {
-      if (!document.querySelector("a.visitor-place")) return;
-      const label = data ? placeLabel(data.address) : "";
-      setVisitorPlace(label || "Jaipur", href);
+      const address = data && data.address ? data.address : null;
+      const jaipurOk = inBounds || isJaipurAddress(address);
+      let label = data ? placeLabel(address) : "";
+      if (jaipurOk && label && !isJaipurLocationText(label)) label += ", Jaipur";
+      if (!jaipurOk && opts.force) {
+        setLocationStatus("We currently serve Jaipur only.", true);
+        const area = document.getElementById("area");
+        if (area) {
+          area.dataset.jaipurOk = "0";
+          setError(area, "Bookings are available in Jaipur only.");
+        }
+        if (document.querySelector("a.visitor-place")) setVisitorPlace(label || "Outside Jaipur", href, { force: false });
+        return { ok: false, label };
+      }
+      if (document.querySelector("a.visitor-place") || opts.force) {
+        setVisitorPlace(label || (jaipurOk ? "Jaipur" : ""), href, {
+          force: Boolean(opts.force),
+          jaipurOk
+        });
+      }
+      if (opts.force && jaipurOk) setLocationStatus("Location set from GPS.", false);
+      return { ok: jaipurOk, label };
     })
     .catch(() => {
+      if (opts.force) {
+        if (inBounds) {
+          setVisitorPlace("Jaipur", href, { force: true, jaipurOk: true });
+          setLocationStatus("Location set from GPS.", false);
+          return { ok: true, label: "Jaipur" };
+        }
+        setLocationStatus("Could not read location. Try again in Jaipur.", true);
+        return { ok: false, label: "" };
+      }
       if (document.querySelector("a.visitor-place")) setVisitorPlace("Jaipur", href);
+      return { ok: inBounds, label: "Jaipur" };
     });
 }
 
@@ -1624,6 +1762,45 @@ function placeVisitor() {
       readVisitorPlace(position.coords.latitude, position.coords.longitude);
     }, () => {
       if (accurate) ask(false);
+    }, { enableHighAccuracy: accurate, timeout: accurate ? 12000 : 8000, maximumAge: 0 });
+  };
+  ask(true);
+}
+
+function useCurrentBookingLocation(button) {
+  const area = document.getElementById("area");
+  if (!area) return;
+  if (!navigator.geolocation) {
+    setLocationStatus("Location is not supported on this device.", true);
+    return;
+  }
+  const btn = button || document.getElementById("useCurrentLocation");
+  const prev = btn ? btn.textContent : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Locating…";
+  }
+  setLocationStatus("Getting your current location…", false);
+  setError(area, "");
+
+  const finish = () => {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = prev || "Current location";
+    }
+  };
+
+  const ask = (accurate) => {
+    navigator.geolocation.getCurrentPosition((position) => {
+      readVisitorPlace(position.coords.latitude, position.coords.longitude, { force: true })
+        .finally(finish);
+    }, () => {
+      if (accurate) {
+        ask(false);
+        return;
+      }
+      setLocationStatus("Location permission denied or unavailable.", true);
+      finish();
     }, { enableHighAccuracy: accurate, timeout: accurate ? 12000 : 8000, maximumAge: 0 });
   };
   ask(true);
