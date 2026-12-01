@@ -8,6 +8,8 @@ const bookingSchema = z.object({
   service: z.string().min(2),
   device: z.string().optional(),
   area: z.string().optional(),
+  lat: z.number().min(-90).max(90).optional().nullable(),
+  lng: z.number().min(-180).max(180).optional().nullable(),
   issue: z.string().optional(),
   plan: z.string().optional()
 });
@@ -31,6 +33,12 @@ async function notifyBookingEmail(booking) {
       service: booking.service,
       device: booking.device || "",
       area: booking.area || "",
+      latitude: booking.latitude != null ? String(booking.latitude) : "",
+      longitude: booking.longitude != null ? String(booking.longitude) : "",
+      maps:
+        booking.latitude != null && booking.longitude != null
+          ? `https://www.google.com/maps/search/?api=1&query=${booking.latitude},${booking.longitude}`
+          : "",
       issue: booking.issue || "",
       plan: booking.plan || "",
       _subject: `SKYPC Booking — ${booking.name} — ${booking.service}`,
@@ -58,18 +66,32 @@ export async function POST(request) {
     if (!isJaipurArea(area)) {
       return jsonError("Bookings are available in Jaipur only.", 400);
     }
-    const item = await prisma.booking.create({
-      data: {
-        name: body.name.trim(),
-        mobile: body.mobile.replace(/\D/g, "").slice(-10),
-        service: body.service,
-        device: body.device || null,
-        area,
-        issue: body.issue || null,
-        plan: body.plan || null,
-        status: "NEW"
+    const lat = body.lat == null || body.lat === "" ? null : Number(body.lat);
+    const lng = body.lng == null || body.lng === "" ? null : Number(body.lng);
+    const hasCoords = Number.isFinite(lat) && Number.isFinite(lng);
+    const baseData = {
+      name: body.name.trim(),
+      mobile: body.mobile.replace(/\D/g, "").slice(-10),
+      service: body.service,
+      device: body.device || null,
+      area,
+      issue: body.issue || null,
+      plan: body.plan || null,
+      status: "NEW"
+    };
+    let item;
+    try {
+      item = await prisma.booking.create({
+        data: hasCoords ? { ...baseData, latitude: lat, longitude: lng } : baseData
+      });
+    } catch (error) {
+      // Older DB without lat/lng columns — still save the booking.
+      console.error("booking create with coords failed, retrying without", error);
+      item = await prisma.booking.create({ data: baseData });
+      if (hasCoords) {
+        item = { ...item, latitude: lat, longitude: lng };
       }
-    });
+    }
 
     let emailed = false;
     try {

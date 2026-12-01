@@ -671,6 +671,12 @@ bookForm.addEventListener("submit", (event) => {
   setError(name, nameValue.length < 2 ? "Please enter your name." : "");
   setError(mobile, /^[6-9]\d{9}$/.test(mobileValue) ? "" : "Enter a 10-digit mobile number.");
   setError(issue, issueValue.length < 3 ? "Tell us what's wrong in a few words." : "");
+  const confirmCard = document.getElementById("locationConfirm");
+  if (confirmCard && !confirmCard.hidden) {
+    setError(area, "Confirm your detected location, or tap Edit / manual.");
+    confirmCard.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
   if (areaValue.length < 2) {
     setError(area, "Enter a Jaipur location, or use Current location.");
   } else if (!isJaipurLocationText(areaValue) && area.dataset.jaipurOk !== "1") {
@@ -696,6 +702,7 @@ bookForm.addEventListener("submit", (event) => {
     return;
   }
 
+  const coords = getBookingCoords();
   const lines = [
     "Hello SKYPC, I would like to book a service.",
     "",
@@ -703,9 +710,13 @@ bookForm.addEventListener("submit", (event) => {
     "Mobile: " + mobileValue,
     "Service: " + serviceSelect.value,
     "Device: " + deviceSelect.value,
-    "Location: " + areaValue,
-    "What's wrong: " + issueValue
+    "Location: " + areaValue
   ];
+  if (coords) {
+    lines.push("GPS: " + coords.lat.toFixed(6) + ", " + coords.lng.toFixed(6));
+    lines.push("Maps: https://www.google.com/maps/search/?api=1&query=" + coords.lat + "," + coords.lng);
+  }
+  lines.push("What's wrong: " + issueValue);
   if (planInput.value) lines.push("Plan: " + planInput.value);
 
   const url = new URL("https://wa.me/" + PHONE);
@@ -720,6 +731,8 @@ bookForm.addEventListener("submit", (event) => {
     service: serviceSelect.value,
     device: deviceSelect.value,
     area: areaValue,
+    lat: coords ? coords.lat : null,
+    lng: coords ? coords.lng : null,
     issue: issueValue,
     plan: planInput.value || "",
     status: "new",
@@ -744,12 +757,18 @@ document.getElementById("mobile").addEventListener("input", (event) => {
     if (id === "area") {
       event.target.dataset.manual = "1";
       event.target.dataset.jaipurOk = isJaipurLocationText(event.target.value) ? "1" : "0";
+      // Manual edits clear GPS confirm until they confirm again.
+      const confirmed = document.getElementById("locationConfirmed");
+      if (confirmed) confirmed.value = "0";
+      const field = document.querySelector(".location-field");
+      if (field) field.classList.remove("is-confirmed");
     }
     setError(event.target, "");
   });
 });
 
 wireLocationMode();
+wireLocationConfirm();
 const useLocationBtn = document.getElementById("useCurrentLocation");
 if (useLocationBtn) {
   useLocationBtn.addEventListener("click", () => {
@@ -999,18 +1018,23 @@ function saveBooking(entry) {
   const rows = Array.isArray(list) ? list : [];
   rows.unshift(entry);
   writeStore(BOOK_KEY, rows.slice(0, 40));
+  const payload = {
+    name: entry.name,
+    mobile: entry.mobile,
+    service: entry.service,
+    device: entry.device,
+    area: entry.area,
+    issue: entry.issue,
+    plan: entry.plan
+  };
+  if (Number.isFinite(Number(entry.lat)) && Number.isFinite(Number(entry.lng))) {
+    payload.lat = Number(entry.lat);
+    payload.lng = Number(entry.lng);
+  }
   fetch("/api/bookings", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      name: entry.name,
-      mobile: entry.mobile,
-      service: entry.service,
-      device: entry.device,
-      area: entry.area,
-      issue: entry.issue,
-      plan: entry.plan
-    })
+    body: JSON.stringify(payload)
   }).catch(() => {});
 }
 
@@ -1771,6 +1795,105 @@ function setLocationStatus(message, isError) {
   status.classList.toggle("is-error", Boolean(isError));
 }
 
+function getBookingCoords() {
+  const latEl = document.getElementById("bookingLat");
+  const lngEl = document.getElementById("bookingLng");
+  const lat = Number(latEl && latEl.value);
+  const lng = Number(lngEl && lngEl.value);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return { lat, lng };
+}
+
+function setBookingCoords(lat, lng) {
+  const latInput = document.getElementById("bookingLat");
+  const lngInput = document.getElementById("bookingLng");
+  if (latInput) latInput.value = Number.isFinite(Number(lat)) ? String(lat) : "";
+  if (lngInput) lngInput.value = Number.isFinite(Number(lng)) ? String(lng) : "";
+}
+
+function clearBookingCoords() {
+  setBookingCoords("", "");
+  const confirmed = document.getElementById("locationConfirmed");
+  if (confirmed) confirmed.value = "0";
+  const field = document.querySelector(".location-field");
+  if (field) field.classList.remove("is-confirmed");
+  hideLocationConfirm();
+}
+
+function hideLocationConfirm() {
+  const card = document.getElementById("locationConfirm");
+  if (card) card.hidden = true;
+}
+
+function showLocationConfirm(label, lat, lng, href) {
+  const card = document.getElementById("locationConfirm");
+  const address = document.getElementById("locationConfirmAddress");
+  const coords = document.getElementById("locationConfirmCoords");
+  const map = document.getElementById("locationConfirmMap");
+  const confirmed = document.getElementById("locationConfirmed");
+  if (!card) return;
+  if (address) address.textContent = label || "Jaipur";
+  if (coords) {
+    coords.textContent = Number.isFinite(lat) && Number.isFinite(lng)
+      ? ("Latitude " + Number(lat).toFixed(6) + " · Longitude " + Number(lng).toFixed(6))
+      : "";
+  }
+  if (map) {
+    map.href = href || ("https://www.google.com/maps/search/?api=1&query=" + lat + "," + lng);
+    map.hidden = !(Number.isFinite(lat) && Number.isFinite(lng));
+  }
+  if (confirmed) confirmed.value = "0";
+  const field = document.querySelector(".location-field");
+  if (field) field.classList.remove("is-confirmed");
+  card.hidden = false;
+}
+
+function confirmDetectedLocation() {
+  const area = document.getElementById("area");
+  const address = document.getElementById("locationConfirmAddress");
+  const confirmed = document.getElementById("locationConfirmed");
+  const field = document.querySelector(".location-field");
+  const label = ((address && address.textContent) || (area && area.value) || "").trim();
+  if (area && label) {
+    area.value = label.slice(0, area.maxLength || 120);
+    area.dataset.manual = "0";
+    area.dataset.jaipurOk = isJaipurLocationText(label) || area.dataset.jaipurOk === "1" ? "1" : "0";
+    setError(area, "");
+  }
+  if (confirmed) confirmed.value = "1";
+  if (field) field.classList.add("is-confirmed");
+  hideLocationConfirm();
+  setLocationStatus("Location confirmed. You can still edit the area if needed.", false);
+}
+
+function editDetectedLocation() {
+  hideLocationConfirm();
+  const confirmed = document.getElementById("locationConfirmed");
+  if (confirmed) confirmed.value = "0";
+  const field = document.querySelector(".location-field");
+  if (field) field.classList.remove("is-confirmed");
+  setLocationMode("manual", { skipAuto: true });
+  const area = document.getElementById("area");
+  if (area) {
+    area.focus();
+    if (area.select) area.select();
+  }
+  setLocationStatus("Edit the area, or switch back to Current location.", false);
+}
+
+function wireLocationConfirm() {
+  const confirmBtn = document.getElementById("confirmLocationBtn");
+  const editBtn = document.getElementById("editLocationBtn");
+  if (confirmBtn && confirmBtn.dataset.wired !== "1") {
+    confirmBtn.dataset.wired = "1";
+    confirmBtn.addEventListener("click", confirmDetectedLocation);
+  }
+  if (editBtn && editBtn.dataset.wired !== "1") {
+    editBtn.dataset.wired = "1";
+    editBtn.addEventListener("click", editDetectedLocation);
+  }
+}
+
 function setVisitorPlace(label, href, options) {
   const opts = options || {};
   const full = String(label || "").trim() || "Jaipur";
@@ -1800,6 +1923,7 @@ function readVisitorPlace(lat, lng, options) {
   const href = "https://www.google.com/maps/search/?api=1&query=" + lat + "," + lng;
   const url = "/api/geo/reverse?lat=" + encodeURIComponent(String(lat)) + "&lng=" + encodeURIComponent(String(lng));
   const inBounds = isJaipurCoords(lat, lng);
+  if (opts.force) setBookingCoords(lat, lng);
   return fetch(url, { headers: { Accept: "application/json" } })
     .then((response) => (response.ok ? response.json() : null))
     .then((data) => {
@@ -1813,8 +1937,9 @@ function readVisitorPlace(lat, lng, options) {
       if (!label && jaipurOk) label = "Jaipur";
 
       if (!jaipurOk && opts.force) {
+        clearBookingCoords();
         goToComingSoon(label || "Outside Jaipur");
-        return { ok: false, label };
+        return { ok: false, label, lat, lng };
       }
 
       if (document.querySelector("a.visitor-place") || opts.force) {
@@ -1824,24 +1949,25 @@ function readVisitorPlace(lat, lng, options) {
         });
       }
       if (opts.force && jaipurOk) {
-        setLocationStatus("Location set from GPS.", false);
-        const area = document.getElementById("area");
-        if (area) area.focus();
+        showLocationConfirm(label || "Jaipur", lat, lng, href);
+        setLocationStatus("Address detected. Please confirm your location.", false);
       }
-      return { ok: jaipurOk, label };
+      return { ok: jaipurOk, label, lat, lng };
     })
     .catch(() => {
       if (opts.force) {
         if (inBounds) {
           setVisitorPlace("Jaipur", href, { force: true, jaipurOk: true });
-          setLocationStatus("Approximate Jaipur location set. You can edit the area.", false);
-          return { ok: true, label: "Jaipur" };
+          showLocationConfirm("Jaipur", lat, lng, href);
+          setLocationStatus("Approximate Jaipur location found. Please confirm.", false);
+          return { ok: true, label: "Jaipur", lat, lng };
         }
+        clearBookingCoords();
         setLocationStatus("Could not read your area. Please type your Jaipur location.", true);
-        return { ok: false, label: "" };
+        return { ok: false, label: "", lat, lng };
       }
       if (document.querySelector("a.visitor-place")) setVisitorPlace(inBounds ? "Jaipur" : "Jaipur", href);
-      return { ok: inBounds, label: "Jaipur" };
+      return { ok: inBounds, label: "Jaipur", lat, lng };
     });
 }
 
@@ -1860,7 +1986,8 @@ function placeVisitor() {
   ask(true);
 }
 
-function setLocationMode(mode) {
+function setLocationMode(mode, options) {
+  const opts = options || {};
   const field = document.querySelector(".location-field");
   const currentBtn = document.getElementById("locModeCurrent");
   const manualBtn = document.getElementById("locModeManual");
@@ -1880,12 +2007,15 @@ function setLocationMode(mode) {
   if (currentHelp) currentHelp.hidden = next !== "current";
   if (manualHelp) manualHelp.hidden = next !== "manual";
   if (area) {
-    // Always allow typing; Current location just fills the same box.
     area.readOnly = false;
     area.placeholder = next === "manual"
       ? "Type area in Jaipur, e.g. Durgapura"
-      : "Or type area — or tap Use my current location";
+      : "Your Jaipur area appears here after GPS";
     if (next === "manual") area.focus();
+  }
+  if (next === "manual") hideLocationConfirm();
+  if (next === "current" && !opts.skipAuto && !opts.fromGps) {
+    useCurrentBookingLocation();
   }
 }
 
@@ -1895,27 +2025,30 @@ function wireLocationMode() {
   field.dataset.modeWired = "1";
   field.querySelectorAll("[data-loc-mode]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      setLocationMode(btn.getAttribute("data-loc-mode"));
+      const mode = btn.getAttribute("data-loc-mode");
       setLocationStatus("");
       const area = document.getElementById("area");
       if (area) setError(area, "");
+      if (mode === "manual") clearBookingCoords();
+      setLocationMode(mode);
     });
   });
-  setLocationMode("current");
+  // Skip auto GPS on first paint — phones need a user gesture.
+  setLocationMode("current", { skipAuto: true });
 }
 
 function useCurrentBookingLocation(button) {
   const area = document.getElementById("area");
   if (!area) return;
-  setLocationMode("current");
+  setLocationMode("current", { fromGps: true, skipAuto: true });
   if (!window.isSecureContext) {
     setLocationStatus("Location needs HTTPS. Open skypc.vercel.app on your phone.", true);
-    setLocationMode("manual");
+    setLocationMode("manual", { skipAuto: true });
     return;
   }
   if (!navigator.geolocation) {
     setLocationStatus("Location is not supported. Please enter manually.", true);
-    setLocationMode("manual");
+    setLocationMode("manual", { skipAuto: true });
     return;
   }
   const btn = button || document.getElementById("useCurrentLocation");
@@ -1924,7 +2057,8 @@ function useCurrentBookingLocation(button) {
   if (btn) btn.disabled = true;
   if (label) label.textContent = "Locating…";
   else if (btn) btn.textContent = "Locating…";
-  setLocationStatus("Getting your current location… Allow location when asked.", false);
+  hideLocationConfirm();
+  setLocationStatus("Getting GPS… Allow location when asked.", false);
   setError(area, "");
   area.dataset.manual = "0";
 
@@ -1933,27 +2067,26 @@ function useCurrentBookingLocation(button) {
     if (finished) return;
     finished = true;
     if (btn) btn.disabled = false;
-    if (label) label.textContent = prev || "Use my current location";
-    else if (btn) btn.textContent = prev || "Use my current location";
+    if (label) label.textContent = prev || "Detect my location";
+    else if (btn) btn.textContent = prev || "Detect my location";
   };
 
-  // On phones, low-accuracy first is more reliable; then refine.
-  // Never retry on permission denied — that only prolongs "Locating…".
   const ask = (accurate) => {
     navigator.geolocation.getCurrentPosition((position) => {
-      readVisitorPlace(position.coords.latitude, position.coords.longitude, { force: true })
+      const lat = position.coords.latitude;
+      const lng = position.coords.longitude;
+      setBookingCoords(lat, lng);
+      readVisitorPlace(lat, lng, { force: true })
         .then((result) => {
           if (result && result.ok) {
             area.readOnly = false;
-            setLocationStatus("Location filled. You can edit it if needed.", false);
           } else if (!result || !result.ok) {
-            // Coming soon modal may open; still unlock button.
-            setLocationMode("manual");
+            setLocationMode("manual", { skipAuto: true });
           }
         })
         .catch(() => {
           setLocationStatus("Could not read location. Switch to Enter manually.", true);
-          setLocationMode("manual");
+          setLocationMode("manual", { skipAuto: true });
         })
         .finally(finish);
     }, (error) => {
@@ -1962,18 +2095,19 @@ function useCurrentBookingLocation(button) {
         ask(true);
         return;
       }
+      clearBookingCoords();
       setLocationStatus(
         denied
           ? "Location permission denied. Tap Enter manually and type your Jaipur area."
           : "Location unavailable. Tap Enter manually and type your Jaipur area.",
         true
       );
-      setLocationMode("manual");
+      setLocationMode("manual", { skipAuto: true });
       finish();
     }, {
       enableHighAccuracy: accurate,
       timeout: accurate ? 16000 : 10000,
-      maximumAge: accurate ? 0 : 120000
+      maximumAge: accurate ? 0 : 60000
     });
   };
   ask(false);

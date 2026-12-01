@@ -1558,6 +1558,78 @@ h2 { font-size: clamp(1.7rem, 3vw, 2.35rem); }
   color: #b42318;
   font-weight: 700;
 }
+
+.location-confirm {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 90, 212, 0.28);
+  background: linear-gradient(180deg, #f5f9ff 0%, #eef5ff 100%);
+}
+
+.location-confirm[hidden] {
+  display: none !important;
+}
+
+.location-confirm-kicker {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.location-confirm strong {
+  font-size: 1.02rem;
+  color: #0f172a;
+  line-height: 1.35;
+}
+
+.location-confirm-coords {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+}
+
+.location-confirm-map {
+  width: fit-content;
+  font-size: 13px;
+  font-weight: 800;
+  color: #0f5ad4;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.location-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.location-confirm-actions .btn {
+  min-height: 44px;
+  font-size: 13.5px;
+}
+
+.location-field.is-confirmed #locationCurrentPanel {
+  display: none;
+}
+
+.location-field.is-confirmed #area {
+  border-color: rgba(15, 90, 212, 0.35);
+  background: #f8fbff;
+}
+
+@media (max-width: 520px) {
+  .location-confirm-actions {
+    grid-template-columns: 1fr;
+  }
+}
 .book-panel .form-success { min-height: 240px; }
 .book-panel .btn-primary {
   min-height: 50px;

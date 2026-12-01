@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/styles.css?v=51">
+  <link rel="stylesheet" href="../css/styles.css?v=52">
 </head>
 <body class="book-body">
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -143,11 +143,24 @@
                 <div class="location-current-panel" id="locationCurrentPanel">
                   <button class="btn btn-ghost location-gps-btn" type="button" id="useCurrentLocation">
                     <svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>
-                    <span id="useCurrentLocationLabel">Use my current location</span>
+                    <span id="useCurrentLocationLabel">Detect my location</span>
                   </button>
-                  <p class="location-help">Allow GPS once — we fill your Jaipur area. You can still edit the box below.</p>
+                  <p class="location-help">We use GPS to find your address. Confirm it before booking.</p>
                 </div>
-                <input id="area" name="area" autocomplete="address-level3" maxlength="120" placeholder="Or type area — or tap Use my current location" required>
+                <div class="location-confirm" id="locationConfirm" hidden>
+                  <p class="location-confirm-kicker">Detected address</p>
+                  <strong id="locationConfirmAddress">—</strong>
+                  <p class="location-confirm-coords" id="locationConfirmCoords"></p>
+                  <a class="location-confirm-map" id="locationConfirmMap" href="#" target="_blank" rel="noopener">Open in Maps</a>
+                  <div class="location-confirm-actions">
+                    <button class="btn btn-primary" type="button" id="confirmLocationBtn">Confirm location</button>
+                    <button class="btn btn-ghost" type="button" id="editLocationBtn">Edit / manual</button>
+                  </div>
+                </div>
+                <input type="hidden" id="bookingLat" name="lat" value="">
+                <input type="hidden" id="bookingLng" name="lng" value="">
+                <input type="hidden" id="locationConfirmed" name="locationConfirmed" value="0">
+                <input id="area" name="area" autocomplete="address-level3" maxlength="120" placeholder="Your Jaipur area appears here" required>
                 <p class="location-help" id="locationManualHelp" hidden>Type your area in Jaipur (e.g. Durgapura, Malviya Nagar).</p>
                 <small class="err" hidden>Enter a Jaipur location, or use Current location.</small>
                 <small class="otp-status" id="locationStatus" hidden></small>
@@ -207,6 +220,6 @@
     </div>
   </dialog>
 
-  <script src="../js/main.js?v=37"></script>
+  <script src="../js/main.js?v=38"></script>
 </body>
 </html>

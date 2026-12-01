@@ -70,6 +70,8 @@ model Booking {
   service   String
   device    String?
   area      String?
+  latitude  Float?
+  longitude Float?
   issue     String?
   plan      String?
   status    String   @default("NEW")
