@@ -425,13 +425,17 @@ function wireSupportModal() {
       if (!response.ok) throw new Error(data.error || "Could not send request.");
 
       if (!data.emailed) {
-        const mailto = new URL("mailto:Sales.skypc@gmail.com");
-        mailto.searchParams.set("subject", "SKYPC Support Request — " + name);
-        mailto.searchParams.set(
-          "body",
-          ["Name: " + name, "Phone: " + phone, "Issue: " + issue].join("\n")
-        );
-        window.location.href = mailto.toString();
+        const wa =
+          data.whatsappUrl ||
+          (() => {
+            const url = new URL("https://wa.me/919024683436");
+            url.searchParams.set(
+              "text",
+              ["SKYPC Support Request", "", "Name: " + name, "Phone: " + phone, "Issue: " + issue].join("\n")
+            );
+            return url.toString();
+          })();
+        window.open(wa, "_blank", "noopener");
       }
 
       supportForm.hidden = true;

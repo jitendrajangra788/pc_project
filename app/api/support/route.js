@@ -7,10 +7,11 @@ const supportSchema = z.object({
   name: z.string().trim().min(2).max(60),
   phone: z.string().trim().min(10).max(15),
   issue: z.string().trim().min(3).max(500),
-  verifyToken: z.string().trim().min(10).optional()
+  verifyToken: z.string().trim().optional()
 });
 
 const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || "Sales.skypc@gmail.com";
+const SUPPORT_WHATSAPP = (process.env.SUPPORT_WHATSAPP || "919024683436").replace(/\D/g, "");
 
 async function sendViaResend({ name, phone, issue }) {
   const key = process.env.RESEND_API_KEY;
@@ -55,12 +56,20 @@ async function sendViaFormSubmit({ name, phone, issue }) {
       issue,
       _subject: `SKYPC Support Request — ${name}`,
       _template: "table",
-      _captcha: "false"
+      _captcha: "false",
+      _honey: ""
     })
   });
-  if (!response.ok) {
-    const detail = await response.text();
-    throw new Error(detail || "Form email failed");
+  const text = await response.text();
+  let data = {};
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    data = { message: text };
+  }
+  // FormSubmit may return HTTP 200 with success:false until the inbox is activated.
+  if (!response.ok || data.success === "false" || data.success === false) {
+    throw new Error(data.message || data.error || "Form email failed");
   }
   return true;
 }
@@ -89,6 +98,19 @@ async function saveSupportBooking({ name, phone, issue }) {
   });
 }
 
+function buildWhatsAppUrl({ name, phone, issue }) {
+  const text = [
+    "SKYPC Support Request",
+    "",
+    `Name: ${name}`,
+    `Phone: ${phone}`,
+    `Issue: ${issue}`
+  ].join("\n");
+  const url = new URL(`https://wa.me/${SUPPORT_WHATSAPP}`);
+  url.searchParams.set("text", text);
+  return url.toString();
+}
+
 export async function POST(request) {
   try {
     const body = supportSchema.parse(await request.json());
@@ -108,10 +130,12 @@ export async function POST(request) {
 
     let emailed = false;
     let provider = null;
+    let emailError = null;
     try {
       provider = await sendSupportEmail({ name, phone, issue });
       emailed = true;
     } catch (error) {
+      emailError = error?.message || "email failed";
       console.error("support email failed", error);
     }
 
@@ -122,15 +146,16 @@ export async function POST(request) {
       console.error("support booking save failed", error);
     }
 
-    if (!emailed && !booking) {
-      return jsonError("Could not send the support request. Please try WhatsApp or call.", 502);
-    }
-
+    // On Vercel there may be no DB and FormSubmit may be unactivated.
+    // Still accept the verified request and return WhatsApp fallback for the client.
     return Response.json({
       ok: true,
       emailed,
       provider,
-      saved: Boolean(booking)
+      saved: Boolean(booking),
+      fallback: emailed ? null : "whatsapp",
+      whatsappUrl: emailed ? null : buildWhatsAppUrl({ name, phone, issue }),
+      emailError: emailed ? null : emailError
     }, { status: 201 });
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Please fill name, phone and issue.", 400);
