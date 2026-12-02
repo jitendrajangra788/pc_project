@@ -13,6 +13,32 @@ const serviceSchema = z.object({
   startingPrice: z.string().optional().nullable(),
   duration: z.string().optional().nullable(),
   features: z.array(z.string()).optional(),
+  flow: z
+    .object({
+      title: z.string().optional(),
+      brandLabel: z.string().optional(),
+      brands: z.array(z.string()).optional(),
+      sections: z
+        .array(
+          z.object({
+            title: z.string().optional(),
+            items: z.array(
+              z.object({
+                id: z.string().min(1),
+                name: z.string().min(1),
+                icon: z.string().optional(),
+                image: z.string().optional().nullable(),
+                issues: z
+                  .array(z.object({ id: z.string().optional(), name: z.string().min(1) }))
+                  .optional()
+              })
+            )
+          })
+        )
+        .optional()
+    })
+    .nullable()
+    .optional(),
   available: z.boolean().optional(),
   status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).optional(),
   categoryId: z.string().optional().nullable(),
@@ -32,6 +58,7 @@ function toData(body, { forCreate = false } = {}) {
     startingPrice: body.startingPrice || null,
     duration: body.duration || null,
     featuresJson: JSON.stringify(body.features || []),
+    flowJson: body.flow ? JSON.stringify(body.flow) : "",
     available: body.available ?? true,
     status: body.status || (forCreate ? "DRAFT" : undefined),
     categoryId: body.categoryId || null,

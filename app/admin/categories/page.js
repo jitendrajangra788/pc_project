@@ -22,7 +22,7 @@ export default async function AdminCategoriesPage() {
   return (
     <CmsShell
       title="Categories"
-      lead="Add, update or delete service categories used by the catalogue."
+      lead="Add categories with photos. Published + Show in All appear in the Urban All services picker."
       actions={
         <>
           <Link className="cms-btn cms-btn-ghost" href="/admin/services">
@@ -40,6 +40,8 @@ export default async function AdminCategoriesPage() {
           name: row.name,
           slug: row.slug,
           imageUrl: row.imageUrl || "",
+          pickerLabel: row.pickerLabel || "",
+          showInAll: row.showInAll !== false,
           sortOrder: row.sortOrder,
           status: row.status,
           _count: row._count

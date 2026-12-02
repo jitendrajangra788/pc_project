@@ -3,7 +3,12 @@ import { safeReadLegacy } from "../lib/legacy";
 import { isCmsDatabaseReady } from "../lib/prisma";
 import { applyHomepageToHtml } from "../lib/homepage";
 import { parseJson } from "../lib/cms";
-import { applyServicesToHtml, listPublishedServices } from "../lib/services";
+import {
+  applyServicesToHtml,
+  injectCategoriesData,
+  listPublishedCategories,
+  listPublishedServices
+} from "../lib/services";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -53,13 +58,17 @@ export async function generateMetadata() {
 export default async function HomePage() {
   const legacy = safeReadLegacy("index.html");
   try {
-    const [home, services] = await Promise.all([
+    const [home, services, categories] = await Promise.all([
       loadPublishedHome(),
-      isCmsDatabaseReady() ? listPublishedServices() : Promise.resolve([])
+      isCmsDatabaseReady() ? listPublishedServices() : Promise.resolve([]),
+      isCmsDatabaseReady() ? listPublishedCategories() : Promise.resolve([])
     ]);
     let html = home ? applyHomepageToHtml(legacy.html, home) : legacy.html;
     if (services.length) {
       html = applyServicesToHtml(html, services, { withImage: true });
+    }
+    if (categories.length) {
+      html = injectCategoriesData(html, categories);
     }
     return <SiteFrame html={html} kind="site" />;
   } catch (error) {

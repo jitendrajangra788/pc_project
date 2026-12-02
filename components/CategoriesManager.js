@@ -10,6 +10,8 @@ function blankCategory() {
     name: "",
     slug: "",
     imageUrl: "",
+    pickerLabel: "",
+    showInAll: true,
     sortOrder: 0,
     status: "DRAFT"
   };
@@ -98,7 +100,7 @@ export default function CategoriesManager({ initialItems = [] }) {
       <article className="cms-card">
         <div className="cms-media-toolbar">
           <p className="cms-muted" style={{ margin: 0, flex: 1 }}>
-            Categories group services in the CMS catalogue.
+            Add a category with photo, publish it, and turn on Show in All — it appears in the site All services popup.
           </p>
           <button type="button" className="cms-btn cms-btn-primary" onClick={startCreate}>
             Add category
@@ -159,6 +161,14 @@ export default function CategoriesManager({ initialItems = [] }) {
                 />
               </label>
               <label className="cms-field">
+                Picker label
+                <input
+                  value={editing.pickerLabel || ""}
+                  onChange={(event) => setEditing((prev) => ({ ...prev, pickerLabel: event.target.value }))}
+                  placeholder="Short label in All services (optional)"
+                />
+              </label>
+              <label className="cms-field">
                 Image URL
                 <input
                   value={editing.imageUrl || ""}
@@ -170,6 +180,13 @@ export default function CategoriesManager({ initialItems = [] }) {
                   Choose from library
                 </button>
               </div>
+              {editing.imageUrl ? (
+                <img
+                  src={editing.imageUrl}
+                  alt=""
+                  style={{ width: 96, height: 96, borderRadius: 14, objectFit: "cover", marginBottom: 12 }}
+                />
+              ) : null}
               <div className="cms-split-3">
                 <label className="cms-field">
                   Sort
@@ -190,7 +207,18 @@ export default function CategoriesManager({ initialItems = [] }) {
                     <option value="ARCHIVED">ARCHIVED</option>
                   </select>
                 </label>
-                <div />
+                <label className="cms-field">
+                  Show in All
+                  <select
+                    value={editing.showInAll === false ? "no" : "yes"}
+                    onChange={(event) =>
+                      setEditing((prev) => ({ ...prev, showInAll: event.target.value === "yes" }))
+                    }
+                  >
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                  </select>
+                </label>
               </div>
               <div className="cms-actions">
                 <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={save}>

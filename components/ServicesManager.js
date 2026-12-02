@@ -4,6 +4,15 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import MediaPicker from "@/components/MediaPicker";
 
+function blankFlowItem() {
+  return {
+    id: "",
+    name: "",
+    image: "",
+    issuesText: ""
+  };
+}
+
 function blankService() {
   return {
     id: "",
@@ -13,10 +22,79 @@ function blankService() {
     fullDescription: "",
     imageUrl: "",
     features: [],
+    flowTitle: "",
+    brandLabel: "",
+    brandsText: "",
+    flowItems: [],
     available: true,
     status: "DRAFT",
     sortOrder: 0,
     categoryId: ""
+  };
+}
+
+function flowEditorState(flow) {
+  const section = flow?.sections?.[0];
+  const items = Array.isArray(section?.items) ? section.items : Array.isArray(flow?.items) ? flow.items : [];
+  return {
+    flowTitle: flow?.title || "",
+    brandLabel: flow?.brandLabel || "",
+    brandsText: Array.isArray(flow?.brands) ? flow.brands.join(", ") : "",
+    flowItems: items.map((item, index) => ({
+      id: item.id || `item-${index + 1}`,
+      name: item.name || "",
+      image: item.image || "",
+      issuesText: Array.isArray(item.issues)
+        ? item.issues.map((issue) => issue.name || issue).join("\n")
+        : ""
+    }))
+  };
+}
+
+function buildFlowPayload(editing) {
+  const items = (editing.flowItems || [])
+    .map((item, index) => {
+      const name = String(item.name || "").trim();
+      if (!name) return null;
+      const id =
+        String(item.id || name)
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/(^-|-$)/g, "") || `item-${index + 1}`;
+      const issues = String(item.issuesText || "")
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((issueName, issueIndex) => ({
+          id:
+            issueName
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, "-")
+              .replace(/(^-|-$)/g, "") || `issue-${issueIndex + 1}`,
+          name: issueName
+        }));
+      return {
+        id,
+        name,
+        icon: id,
+        image: item.image || "",
+        issues
+      };
+    })
+    .filter(Boolean);
+
+  if (!items.length && !editing.flowTitle && !editing.brandLabel && !editing.brandsText) {
+    return null;
+  }
+
+  return {
+    title: editing.flowTitle || editing.name,
+    brandLabel: editing.brandLabel || "Select option",
+    brands: String(editing.brandsText || "")
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean),
+    sections: [{ title: "Popular issues", items }]
   };
 }
 
@@ -25,6 +103,7 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
   const [items, setItems] = useState(initialItems);
   const [editing, setEditing] = useState(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerTarget, setPickerTarget] = useState("service");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -45,6 +124,7 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
   function startCreate() {
     setEditing({
       ...blankService(),
+      flowItems: [blankFlowItem()],
       sortOrder: (items[items.length - 1]?.sortOrder || 0) + 1
     });
     setMessage("");
@@ -56,10 +136,41 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
       ...item,
       features: Array.isArray(item.features) ? item.features : [],
       featuresText: undefined,
-      categoryId: item.categoryId || ""
+      categoryId: item.categoryId || "",
+      ...flowEditorState(item.flow)
     });
     setMessage("");
     setError("");
+  }
+
+  function updateFlowItem(index, patch) {
+    setEditing((prev) => {
+      if (!prev) return prev;
+      const flowItems = [...(prev.flowItems || [])];
+      flowItems[index] = { ...flowItems[index], ...patch };
+      return { ...prev, flowItems };
+    });
+  }
+
+  function addFlowItem() {
+    setEditing((prev) =>
+      prev
+        ? {
+            ...prev,
+            flowItems: [...(prev.flowItems || []), blankFlowItem()]
+          }
+        : prev
+    );
+  }
+
+  function removeFlowItem(index) {
+    setEditing((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        flowItems: (prev.flowItems || []).filter((_, itemIndex) => itemIndex !== index)
+      };
+    });
   }
 
   async function save() {
@@ -77,10 +188,15 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
         .map((line) => line.trim())
         .filter(Boolean),
       categoryId: editing.categoryId || null,
-      imageUrl: editing.imageUrl || null
+      imageUrl: editing.imageUrl || null,
+      flow: buildFlowPayload(editing)
     };
     delete payload.featuresText;
     delete payload.category;
+    delete payload.flowTitle;
+    delete payload.brandLabel;
+    delete payload.brandsText;
+    delete payload.flowItems;
 
     const isNew = !editing.id;
     const response = await fetch("/api/cms/services", {
@@ -98,7 +214,12 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
       if (isNew) return [...prev, data.item].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
       return prev.map((row) => (row.id === data.item.id ? data.item : row));
     });
-    setEditing(data.item);
+    setEditing({
+      ...data.item,
+      features: Array.isArray(data.item.features) ? data.item.features : [],
+      categoryId: data.item.categoryId || "",
+      ...flowEditorState(data.item.flow)
+    });
     setMessage(isNew ? "Service created" : "Service saved");
     router.refresh();
   }
@@ -136,7 +257,7 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
           </button>
         </div>
         <p className="cms-muted" style={{ margin: "10px 0 0" }}>
-          Published + available services appear on the public homepage and `/services` page.
+          Published services show on the site. Use Popular issues below to add photo tiles for the Urban booking flow.
         </p>
         {message ? <p className="cms-success" style={{ marginTop: 12 }}>{message}</p> : null}
         {error ? <p className="cms-error" style={{ marginTop: 12 }}>{error}</p> : null}
@@ -218,7 +339,14 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
                 />
               </label>
               <div className="cms-actions" style={{ marginBottom: 12 }}>
-                <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setPickerOpen(true)}>
+                <button
+                  type="button"
+                  className="cms-btn cms-btn-ghost"
+                  onClick={() => {
+                    setPickerTarget("service");
+                    setPickerOpen(true);
+                  }}
+                >
                   Choose from library
                 </button>
               </div>
@@ -278,6 +406,112 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
                   </select>
                 </label>
               </div>
+
+              <div style={{ marginTop: 10, paddingTop: 12, borderTop: "1px solid #e5edf7" }}>
+                <h3 style={{ margin: "0 0 8px", fontSize: 15 }}>Urban flow / Popular issues</h3>
+                <p className="cms-muted" style={{ margin: "0 0 10px" }}>
+                  Add photo tiles customers see after opening this service. Leave empty to keep the default flow.
+                </p>
+                <label className="cms-field">
+                  Flow title
+                  <input
+                    value={editing.flowTitle || ""}
+                    onChange={(event) => setEditing((prev) => ({ ...prev, flowTitle: event.target.value }))}
+                    placeholder={editing.name || "Laptop Repair"}
+                  />
+                </label>
+                <label className="cms-field">
+                  Brand step label
+                  <input
+                    value={editing.brandLabel || ""}
+                    onChange={(event) => setEditing((prev) => ({ ...prev, brandLabel: event.target.value }))}
+                    placeholder="Select brand"
+                  />
+                </label>
+                <label className="cms-field">
+                  Brands (comma separated)
+                  <input
+                    value={editing.brandsText || ""}
+                    onChange={(event) => setEditing((prev) => ({ ...prev, brandsText: event.target.value }))}
+                    placeholder="Dell, HP, Lenovo, Other"
+                  />
+                </label>
+
+                {(editing.flowItems || []).map((item, index) => (
+                  <div
+                    key={`flow-item-${index}`}
+                    style={{
+                      display: "grid",
+                      gap: 8,
+                      padding: 12,
+                      marginTop: 10,
+                      borderRadius: 14,
+                      border: "1px solid #e5edf7",
+                      background: "#f8fbff"
+                    }}
+                  >
+                    <label className="cms-field">
+                      Issue category name
+                      <input
+                        value={item.name || ""}
+                        onChange={(event) => updateFlowItem(index, { name: event.target.value })}
+                        placeholder="Screen"
+                      />
+                    </label>
+                    <label className="cms-field">
+                      Photo URL
+                      <input
+                        value={item.image || ""}
+                        onChange={(event) => updateFlowItem(index, { image: event.target.value })}
+                        placeholder="/images/flow-screen.jpg"
+                      />
+                    </label>
+                    <div className="cms-actions">
+                      <button
+                        type="button"
+                        className="cms-btn cms-btn-ghost"
+                        onClick={() => {
+                          setPickerTarget(`flow:${index}`);
+                          setPickerOpen(true);
+                        }}
+                      >
+                        Choose photo
+                      </button>
+                      <button
+                        type="button"
+                        className="cms-btn cms-btn-danger"
+                        style={{ minHeight: 34, padding: "0 10px" }}
+                        onClick={() => removeFlowItem(index)}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    {item.image ? (
+                      <img
+                        src={item.image}
+                        alt=""
+                        style={{ width: 72, height: 72, borderRadius: 12, objectFit: "cover" }}
+                      />
+                    ) : null}
+                    <label className="cms-field">
+                      Exact issues (one per line)
+                      <textarea
+                        rows={3}
+                        value={item.issuesText || ""}
+                        onChange={(event) => updateFlowItem(index, { issuesText: event.target.value })}
+                        placeholder={"Cracked / broken screen\nNo display"}
+                      />
+                    </label>
+                  </div>
+                ))}
+
+                <div className="cms-actions" style={{ marginTop: 12 }}>
+                  <button type="button" className="cms-btn cms-btn-ghost" onClick={addFlowItem}>
+                    Add issue category
+                  </button>
+                </div>
+              </div>
+
               <div className="cms-actions">
                 <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={save}>
                   {busy ? "Saving…" : editing.id ? "Update" : "Create"}
@@ -298,9 +532,18 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
 
       <MediaPicker
         open={pickerOpen}
-        title="Choose service image"
+        title={pickerTarget === "service" ? "Choose service image" : "Choose issue photo"}
         onClose={() => setPickerOpen(false)}
-        onSelect={(asset) => setEditing((prev) => (prev ? { ...prev, imageUrl: asset.url } : prev))}
+        onSelect={(asset) => {
+          if (pickerTarget === "service") {
+            setEditing((prev) => (prev ? { ...prev, imageUrl: asset.url } : prev));
+            return;
+          }
+          if (String(pickerTarget).startsWith("flow:")) {
+            const index = Number(String(pickerTarget).split(":")[1]);
+            if (Number.isFinite(index)) updateFlowItem(index, { image: asset.url });
+          }
+        }}
       />
     </div>
   );

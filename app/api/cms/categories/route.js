@@ -8,6 +8,8 @@ function serializeCategory(row) {
     name: row.name,
     slug: row.slug,
     imageUrl: row.imageUrl || "",
+    pickerLabel: row.pickerLabel || "",
+    showInAll: row.showInAll !== false,
     sortOrder: row.sortOrder || 0,
     status: row.status,
     createdAt: row.createdAt,
@@ -21,6 +23,8 @@ const categorySchema = z.object({
   name: z.string().min(2),
   slug: z.string().min(2).optional(),
   imageUrl: z.string().optional().nullable(),
+  pickerLabel: z.string().optional().nullable(),
+  showInAll: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
   status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).optional()
 });
@@ -47,6 +51,8 @@ export async function POST(request) {
         name: body.name.trim(),
         slug: slugify(body.slug || body.name),
         imageUrl: body.imageUrl || null,
+        pickerLabel: body.pickerLabel || null,
+        showInAll: body.showInAll !== false,
         sortOrder: body.sortOrder ?? 0,
         status: body.status || "DRAFT"
       },
@@ -75,6 +81,8 @@ export async function PUT(request) {
         name: body.name.trim(),
         slug: slugify(body.slug || body.name),
         imageUrl: body.imageUrl || null,
+        pickerLabel: body.pickerLabel || null,
+        showInAll: body.showInAll !== false,
         sortOrder: body.sortOrder ?? 0,
         status: body.status || "DRAFT"
       },

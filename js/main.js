@@ -79,6 +79,410 @@ const deviceByService = {
   "Custom PC Build": "Desktop"
 };
 
+const LAPTOP_BRANDS = ["Dell", "HP", "Lenovo", "Apple", "Asus", "Acer", "Other"];
+const DESKTOP_BRANDS = ["Dell", "HP", "Lenovo", "Custom PC", "Apple", "Other"];
+const PRINTER_BRANDS = ["HP", "Canon", "Epson", "Brother", "Other"];
+const PLACE_TYPES = ["Home", "Shop", "Office", "Other"];
+
+const FLOW_ICONS = {
+  screen:
+    '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="6" y="10" width="36" height="24" rx="3" stroke="currentColor" stroke-width="2.4"/><path d="M16 38h16M24 34v4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M14 18h12M14 24h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  battery:
+    '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="8" y="14" width="28" height="20" rx="4" stroke="currentColor" stroke-width="2.4"/><path d="M36 20h3a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><rect x="12" y="18" width="14" height="12" rx="2" fill="currentColor" opacity=".18"/><path d="M15 24h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  heating:
+    '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 8c-3.3 0-6 2.9-6 6.5 0 2.2 1 4.1 2.5 5.7V34a3.5 3.5 0 0 0 7 0V20.2c1.5-1.6 2.5-3.5 2.5-5.7C30 10.9 27.3 8 24 8z" stroke="currentColor" stroke-width="2.4"/><path d="M24 28v4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  keyboard:
+    '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="6" y="14" width="36" height="20" rx="4" stroke="currentColor" stroke-width="2.4"/><path d="M12 20h4M20 20h4M28 20h4M36 20h2M12 26h8M24 26h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  charging:
+    '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M20 8v8M28 8v8M16 16h16v6c0 6.6-4.5 12-10 14-5.5-2-10-7.4-10-14v-6z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 36v4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  performance:
+    '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><circle cx="24" cy="24" r="14" stroke="currentColor" stroke-width="2.4"/><path d="M24 24l8-6M24 14v4M24 30v4M14 24h4M30 24h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  audio:
+    '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M12 22v6a6 6 0 0 0 6 6h2M36 22v6a6 6 0 0 1-6 6h-2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M14 22a10 10 0 0 1 20 0" stroke="currentColor" stroke-width="2.4"/><circle cx="14" cy="26" r="3.5" stroke="currentColor" stroke-width="2.2"/><circle cx="34" cy="26" r="3.5" stroke="currentColor" stroke-width="2.2"/></svg>',
+  other:
+    '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M18 30 8 40M30 18l4-4 4 4-4 4M20 28l10-10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 12l8 8M14 34l4 4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="34" cy="14" r="3" stroke="currentColor" stroke-width="2.2"/></svg>',
+  ports:
+    '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="10" y="16" width="28" height="16" rx="4" stroke="currentColor" stroke-width="2.4"/><path d="M16 22h4M22 22h4M28 22h4M18 28h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  software:
+    '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="8" y="12" width="32" height="24" rx="3" stroke="currentColor" stroke-width="2.4"/><path d="M16 20l4 4-4 4M24 28h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  camera:
+    '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><circle cx="24" cy="22" r="8" stroke="currentColor" stroke-width="2.4"/><circle cx="24" cy="22" r="3.2" stroke="currentColor" stroke-width="2.2"/><path d="M16 34h16M24 30v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  wiring:
+    '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M12 18c6 0 6 12 12 12s6-12 12-12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M12 30c6 0 6-12 12-12s6 12 12 12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  wifi:
+    '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M8 20a22 22 0 0 1 32 0M14 26a14 14 0 0 1 20 0M20 32a6 6 0 0 1 8 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="36" r="2.2" fill="currentColor"/></svg>',
+  print:
+    '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M14 18V10h20v8" stroke="currentColor" stroke-width="2.4"/><rect x="10" y="18" width="28" height="14" rx="3" stroke="currentColor" stroke-width="2.4"/><path d="M16 32v6h16v-6M16 24h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  build:
+    '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="12" y="8" width="24" height="32" rx="3" stroke="currentColor" stroke-width="2.4"/><path d="M18 14h12M18 20h8M18 28h4M18 34h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  amc:
+    '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="10" y="12" width="28" height="28" rx="4" stroke="currentColor" stroke-width="2.4"/><path d="M16 8h16M18 22h12M18 28h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
+};
+
+const FLOW_IMAGES = {
+  screen: "images/flow-screen.jpg",
+  battery: "images/flow-battery.jpg",
+  heating: "images/flow-heating.jpg",
+  keyboard: "images/flow-keyboard.jpg",
+  charging: "images/flow-charging.jpg",
+  performance: "images/flow-performance.jpg",
+  audio: "images/flow-audio.jpg",
+  other: "images/flow-other.jpg",
+  ports: "images/flow-ports.jpg",
+  software: "images/flow-software.jpg",
+  camera: "images/flow-camera.jpg",
+  wiring: "images/flow-wiring.jpg",
+  wifi: "images/flow-wifi.jpg",
+  print: "images/flow-print.jpg",
+  build: "images/flow-build.jpg",
+  amc: "images/flow-amc.jpg",
+  install: "images/flow-camera.jpg",
+  viewing: "images/flow-wifi.jpg",
+  repair: "images/flow-other.jpg",
+  add: "images/flow-camera.jpg",
+  gaming: "images/flow-build.jpg",
+  office: "images/flow-software.jpg",
+  edit: "images/flow-performance.jpg",
+  upgrade: "images/flow-ports.jpg",
+  assemble: "images/flow-other.jpg",
+  advice: "images/flow-amc.jpg",
+  setup: "images/flow-print.jpg",
+  quality: "images/flow-other.jpg",
+  jam: "images/flow-wiring.jpg",
+  ink: "images/flow-battery.jpg",
+  error: "images/flow-software.jpg",
+  service: "images/flow-amc.jpg",
+  slow: "images/flow-wifi.jpg",
+  extend: "images/flow-wiring.jpg",
+  devices: "images/flow-ports.jpg",
+  secure: "images/flow-other.jpg",
+  home: "images/flow-amc.jpg",
+  laptop: "images/flow-screen.jpg",
+  printer: "images/flow-print.jpg",
+  cctv: "images/flow-camera.jpg",
+  custom: "images/flow-other.jpg"
+};
+
+function flowItem(id, name, icon, issues, image) {
+  return {
+    id: id,
+    name: name,
+    icon: icon,
+    image: image || FLOW_IMAGES[icon] || FLOW_IMAGES[id] || FLOW_IMAGES.other,
+    issues: issues
+  };
+}
+
+const serviceFlows = {
+  "Laptop Services": {
+    title: "Laptop Repair",
+    brandLabel: "Select brand",
+    brands: LAPTOP_BRANDS,
+    sections: [{
+      title: "Popular issues",
+      items: [
+        flowItem("screen", "Screen", "screen", [
+          { id: "lines", name: "Screen lines / lining" },
+          { id: "crack", name: "Cracked / broken screen" },
+          { id: "dim", name: "Dim or flickering" },
+          { id: "blank", name: "No display" }
+        ]),
+        flowItem("battery", "Battery", "battery", [
+          { id: "not-charge", name: "Not charging" },
+          { id: "drain", name: "Drains fast" },
+          { id: "swollen", name: "Swollen battery" },
+          { id: "replace", name: "Battery replacement" }
+        ]),
+        flowItem("heating", "Heating", "heating", [
+          { id: "overheat", name: "Overheating" },
+          { id: "fan-noise", name: "Loud fan" },
+          { id: "shutdown", name: "Shuts down when hot" },
+          { id: "cleaning", name: "Cleaning + paste" }
+        ]),
+        flowItem("keyboard", "Keyboard", "keyboard", [
+          { id: "keys", name: "Keys not working" },
+          { id: "spill", name: "Liquid spill" },
+          { id: "replace-kb", name: "Keyboard replacement" }
+        ]),
+        flowItem("charging", "Charging", "charging", [
+          { id: "port", name: "Port damaged" },
+          { id: "adapter", name: "Adapter issue" },
+          { id: "intermittent", name: "Charges at an angle" }
+        ]),
+        flowItem("performance", "Slow PC", "performance", [
+          { id: "slow", name: "Very slow / hanging" },
+          { id: "virus", name: "Virus cleanup" },
+          { id: "upgrade", name: "SSD / RAM upgrade" },
+          { id: "os", name: "OS install" }
+        ])
+      ]
+    }]
+  },
+  "Apple Services": {
+    title: "MacBook Repair",
+    brandLabel: "Select device",
+    brands: ["MacBook Air", "MacBook Pro", "iMac", "Mac mini", "Other"],
+    sections: [{
+      title: "Popular issues",
+      items: [
+        flowItem("screen", "Screen", "screen", [
+          { id: "lines", name: "Screen lines / lining" },
+          { id: "crack", name: "Cracked screen" },
+          { id: "flexgate", name: "Stage light / flexgate" },
+          { id: "blank", name: "No display" }
+        ]),
+        flowItem("battery", "Battery", "battery", [
+          { id: "drain", name: "Drains fast" },
+          { id: "not-charge", name: "Not charging" },
+          { id: "service", name: "Battery service" }
+        ]),
+        flowItem("heating", "Heating", "heating", [
+          { id: "overheat", name: "Overheating" },
+          { id: "fan", name: "Fan always loud" },
+          { id: "throttle", name: "Slows when warm" }
+        ]),
+        flowItem("keyboard", "Keyboard", "keyboard", [
+          { id: "keys", name: "Sticky / dead keys" },
+          { id: "butterfly", name: "Keyboard replacement" }
+        ]),
+        flowItem("ports", "Ports", "ports", [
+          { id: "usb-c", name: "USB-C / MagSafe" },
+          { id: "audio", name: "Audio port" }
+        ]),
+        flowItem("software", "Software", "software", [
+          { id: "slow", name: "macOS slow" },
+          { id: "update", name: "Update / setup" },
+          { id: "data", name: "Backup / transfer" }
+        ])
+      ]
+    }]
+  },
+  "Computer Services": {
+    title: "Computer Services",
+    brandLabel: "Select brand",
+    brands: DESKTOP_BRANDS,
+    sections: [{
+      title: "Popular issues",
+      items: [
+        flowItem("performance", "Slow PC", "performance", [
+          { id: "slow", name: "Very slow / hanging" },
+          { id: "boot", name: "Slow startup" },
+          { id: "upgrade", name: "SSD / RAM upgrade" }
+        ]),
+        flowItem("software", "Software", "software", [
+          { id: "os", name: "Windows install" },
+          { id: "virus", name: "Virus cleanup" },
+          { id: "drivers", name: "Drivers / updates" }
+        ]),
+        flowItem("heating", "Heating", "heating", [
+          { id: "overheat", name: "Overheating" },
+          { id: "fan", name: "Fan noise" },
+          { id: "cleaning", name: "Dust cleaning" }
+        ]),
+        flowItem("ports", "Ports", "ports", [
+          { id: "usb", name: "USB not working" },
+          { id: "display", name: "Display port / HDMI" }
+        ]),
+        flowItem("audio", "Audio", "audio", [
+          { id: "speaker", name: "No sound" },
+          { id: "mic", name: "Mic issue" }
+        ]),
+        flowItem("other", "Other", "other", [
+          { id: "power", name: "No power" },
+          { id: "data", name: "Data recovery" },
+          { id: "general", name: "General diagnosis" }
+        ])
+      ]
+    }]
+  },
+  "CCTV Services": {
+    title: "CCTV Installation",
+    brandLabel: "Where is it for?",
+    brands: PLACE_TYPES,
+    sections: [{
+      title: "Choose service",
+      items: [
+        flowItem("install", "New install", "camera", [
+          { id: "home", name: "Home cameras" },
+          { id: "shop", name: "Shop / office" },
+          { id: "multi", name: "Multi-camera setup" }
+        ]),
+        flowItem("viewing", "Phone viewing", "wifi", [
+          { id: "setup", name: "App / remote viewing" },
+          { id: "not-work", name: "Not connecting" }
+        ]),
+        flowItem("repair", "Repair", "other", [
+          { id: "no-video", name: "No video / blank" },
+          { id: "night", name: "Night vision issue" },
+          { id: "dvr", name: "DVR / NVR problem" }
+        ]),
+        flowItem("wiring", "Wiring", "wiring", [
+          { id: "cable", name: "Cable / power issue" },
+          { id: "shift", name: "Camera shift / re-aim" }
+        ]),
+        flowItem("add", "Add camera", "camera", [
+          { id: "extra", name: "Add extra camera" },
+          { id: "upgrade", name: "Upgrade system" }
+        ]),
+        flowItem("amc", "AMC check", "amc", [
+          { id: "health", name: "Health check visit" },
+          { id: "clean", name: "Cleaning + tune-up" }
+        ])
+      ]
+    }]
+  },
+  "Custom PC Build": {
+    title: "Custom PC Build",
+    brandLabel: "Budget range",
+    brands: ["Under ₹40k", "₹40k–70k", "₹70k–1L", "Above ₹1L"],
+    sections: [{
+      title: "What do you need?",
+      items: [
+        flowItem("gaming", "Gaming PC", "build", [
+          { id: "esports", name: "Esports / 1080p" },
+          { id: "aaa", name: "High settings / 1440p" },
+          { id: "stream", name: "Gaming + streaming" }
+        ]),
+        flowItem("office", "Office PC", "software", [
+          { id: "basic", name: "Office / browsing" },
+          { id: "accounts", name: "Accounts / billing" }
+        ]),
+        flowItem("edit", "Editing PC", "performance", [
+          { id: "video", name: "Video editing" },
+          { id: "design", name: "Design / CAD" }
+        ]),
+        flowItem("upgrade", "Upgrade", "ports", [
+          { id: "gpu", name: "GPU upgrade" },
+          { id: "storage", name: "SSD / RAM" }
+        ]),
+        flowItem("assemble", "Assemble", "other", [
+          { id: "parts", name: "I have parts" },
+          { id: "full", name: "Full build for me" }
+        ]),
+        flowItem("advice", "Advice", "amc", [
+          { id: "list", name: "Parts list help" },
+          { id: "budget", name: "Best for budget" }
+        ])
+      ]
+    }]
+  },
+  "Printer Services": {
+    title: "Printer Services",
+    brandLabel: "Select brand",
+    brands: PRINTER_BRANDS,
+    sections: [{
+      title: "Popular issues",
+      items: [
+        flowItem("setup", "Setup", "print", [
+          { id: "wifi", name: "Wi-Fi setup" },
+          { id: "cable", name: "USB / network setup" },
+          { id: "share", name: "Share on network" }
+        ]),
+        flowItem("quality", "Print quality", "other", [
+          { id: "lines", name: "Lines / faded print" },
+          { id: "color", name: "Colour issue" },
+          { id: "blank", name: "Blank pages" }
+        ]),
+        flowItem("jam", "Paper jam", "wiring", [
+          { id: "jam", name: "Paper jam" },
+          { id: "feed", name: "Not picking paper" }
+        ]),
+        flowItem("ink", "Ink / toner", "battery", [
+          { id: "refill", name: "Refill / replace" },
+          { id: "chip", name: "Cartridge not detected" }
+        ]),
+        flowItem("error", "Error", "software", [
+          { id: "offline", name: "Shows offline" },
+          { id: "driver", name: "Driver problem" }
+        ]),
+        flowItem("service", "Service", "amc", [
+          { id: "clean", name: "Deep clean" },
+          { id: "repair", name: "Repair visit" }
+        ])
+      ]
+    }]
+  },
+  "Wifi Services": {
+    title: "Wi-Fi Services",
+    brandLabel: "Where is it for?",
+    brands: PLACE_TYPES,
+    sections: [{
+      title: "Choose issue",
+      items: [
+        flowItem("slow", "Slow Wi-Fi", "wifi", [
+          { id: "speed", name: "Slow speed" },
+          { id: "drop", name: "Keeps dropping" },
+          { id: "range", name: "Weak in rooms" }
+        ]),
+        flowItem("setup", "Router setup", "software", [
+          { id: "new", name: "New router setup" },
+          { id: "isp", name: "ISP / fibre setup" }
+        ]),
+        flowItem("extend", "Extend", "wiring", [
+          { id: "mesh", name: "Mesh / extender" },
+          { id: "ap", name: "Access point" }
+        ]),
+        flowItem("devices", "Devices", "ports", [
+          { id: "printer", name: "Printer on Wi-Fi" },
+          { id: "tv", name: "TV / CCTV connect" }
+        ]),
+        flowItem("secure", "Security", "other", [
+          { id: "password", name: "Password / guests" },
+          { id: "unknown", name: "Unknown devices" }
+        ]),
+        flowItem("repair", "Repair", "heating", [
+          { id: "reboot", name: "Router keeps restarting" },
+          { id: "dead", name: "No internet light" }
+        ])
+      ]
+    }]
+  },
+  "AMC Services": {
+    title: "AMC Plans",
+    brandLabel: "How many devices?",
+    brands: ["1–3 devices", "4–8 devices", "9+ devices", "Not sure"],
+    sections: [{
+      title: "Choose plan type",
+      items: [
+        flowItem("home", "Home AMC", "amc", [
+          { id: "basic", name: "Basic yearly care" },
+          { id: "priority", name: "Priority visits" }
+        ]),
+        flowItem("office", "Office AMC", "software", [
+          { id: "small", name: "Small office" },
+          { id: "multi", name: "Multi-desk setup" }
+        ]),
+        flowItem("laptop", "Laptop AMC", "screen", [
+          { id: "single", name: "One laptop" },
+          { id: "family", name: "Family laptops" }
+        ]),
+        flowItem("printer", "Printer AMC", "print", [
+          { id: "one", name: "Single printer" },
+          { id: "fleet", name: "Office printers" }
+        ]),
+        flowItem("cctv", "CCTV AMC", "camera", [
+          { id: "check", name: "Quarterly check" },
+          { id: "full", name: "Full maintenance" }
+        ]),
+        flowItem("custom", "Custom", "other", [
+          { id: "mix", name: "Mixed devices" },
+          { id: "call", name: "Talk to us first" }
+        ])
+      ]
+    }]
+  }
+};
+
+function flowCategories(flow) {
+  if (!flow) return [];
+  if (flow.categories) return flow.categories;
+  return (flow.sections || []).reduce((list, section) => list.concat(section.items || []), []);
+}
+
+function flowIconSvg(key) {
+  return FLOW_ICONS[key] || FLOW_ICONS.other;
+}
+
 const policies = {
   privacy: {
     title: "Privacy policy",
@@ -453,6 +857,46 @@ function wireSupportModal() {
   });
 }
 
+function normalizeFlowFromCms(flow, fallbackName) {
+  if (!flow || typeof flow !== "object") return null;
+  const sections = Array.isArray(flow.sections) && flow.sections.length
+    ? flow.sections
+    : Array.isArray(flow.items)
+      ? [{ title: "Popular issues", items: flow.items }]
+      : [];
+  if (!sections.length) return null;
+  return {
+    title: flow.title || fallbackName || "Service",
+    brandLabel: flow.brandLabel || "Select option",
+    brands: Array.isArray(flow.brands) ? flow.brands.filter(Boolean) : [],
+    sections: sections.map((section) => ({
+      title: section.title || "Popular issues",
+      items: (section.items || []).map((item, index) => {
+        const id = String(item.id || item.name || "item-" + index)
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/(^-|-$)/g, "");
+        const issues = Array.isArray(item.issues)
+          ? item.issues.map((issue, issueIndex) => ({
+              id: String(issue.id || issue.name || "issue-" + issueIndex)
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/(^-|-$)/g, ""),
+              name: issue.name || String(issue)
+            }))
+          : [];
+        return {
+          id: id || "item-" + index,
+          name: item.name || "Category",
+          icon: item.icon || id || "other",
+          image: item.image || FLOW_IMAGES[item.icon] || FLOW_IMAGES[id] || FLOW_IMAGES.other,
+          issues: issues
+        };
+      }).filter((item) => item.name)
+    })).filter((section) => section.items.length)
+  };
+}
+
 function hydrateCmsServices() {
   const node = document.getElementById("cms-services-data");
   if (!node) return;
@@ -466,13 +910,38 @@ function hydrateCmsServices() {
         points: Array.isArray(item.features) ? item.features : [],
         imageUrl: item.imageUrl || ""
       };
+      const flow = normalizeFlowFromCms(item.flow, item.name);
+      if (flow) serviceFlows[item.name] = flow;
     });
   } catch (error) {
     console.warn("cms services hydrate failed", error);
   }
 }
 
+function hydrateCmsCategories() {
+  const node = document.getElementById("cms-categories-data");
+  if (!node) return;
+  try {
+    const list = JSON.parse(node.textContent || "[]");
+    if (!Array.isArray(list) || !list.length) return;
+    const mapped = list.map((item) => ({
+      key: item.name,
+      label: item.pickerLabel || item.name,
+      icon: "other",
+      image: item.imageUrl || ""
+    })).filter((item) => item.key);
+    if (!mapped.length) return;
+    ALL_SERVICE_PICKS.splice(0, ALL_SERVICE_PICKS.length, ...mapped);
+  } catch (error) {
+    console.warn("cms categories hydrate failed", error);
+  }
+}
+
 function openService(name) {
+  if (serviceFlows[name]) {
+    openServiceFlow(name);
+    return;
+  }
   const service = services[name];
   let card = null;
   document.querySelectorAll(".svc [data-service]").forEach((button) => {
@@ -499,6 +968,443 @@ function openService(name) {
     dialogPoints.append(li);
   });
   showDialog(serviceDialog);
+}
+
+let serviceFlowDialog;
+let serviceFlowState = {
+  serviceKey: "",
+  step: "categories",
+  category: null,
+  issue: null,
+  brand: null,
+  cart: []
+};
+let serviceFlowWired = false;
+
+function ensureServiceFlowDialog() {
+  let dialog = document.getElementById("serviceFlowDialog");
+  if (dialog && !dialog.querySelector(".flow-frame")) {
+    dialog.remove();
+    dialog = null;
+    serviceFlowWired = false;
+  }
+  if (dialog) return dialog;
+
+  dialog = document.createElement("dialog");
+  dialog.id = "serviceFlowDialog";
+  dialog.className = "modal flow-modal";
+  dialog.setAttribute("aria-labelledby", "flowTitle");
+  dialog.innerHTML =
+    '<div class="flow-frame">' +
+      '<button class="flow-close" type="button" data-close aria-label="Close">' +
+        '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>' +
+      "</button>" +
+      '<div class="flow-sheet">' +
+        '<div class="flow-top">' +
+          '<button class="flow-back" type="button" data-flow-back hidden aria-label="Back">' +
+            '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6 9 12l6 6"/></svg>' +
+          "</button>" +
+          '<div class="flow-top-copy">' +
+            '<h3 id="flowTitle">Service</h3>' +
+            '<p class="flow-lead" id="flowLead" hidden></p>' +
+          "</div>" +
+        "</div>" +
+        '<div class="flow-body" id="flowBody"></div>' +
+        '<div class="flow-foot" id="flowFoot" hidden>' +
+          '<div class="flow-foot-copy">' +
+            '<strong id="flowCartCount">0 added</strong>' +
+            '<span id="flowCartSummary"></span>' +
+          "</div>" +
+          '<button class="btn btn-primary" type="button" data-flow-continue>Continue</button>' +
+        "</div>" +
+      "</div>" +
+    "</div>";
+  document.body.append(dialog);
+  return dialog;
+}
+
+const ALL_SERVICE_PICKS = [
+  { key: "Laptop Services", label: "Laptop", icon: "screen", image: "images/cat-laptop.jpg" },
+  { key: "Apple Services", label: "MacBook", icon: "software", image: "images/cat-macbook.jpg" },
+  { key: "Computer Services", label: "Computer", icon: "performance", image: "images/cat-computer.jpg" },
+  { key: "CCTV Services", label: "CCTV", icon: "camera", image: "images/cat-cctv.jpg" },
+  { key: "Custom PC Build", label: "PC Build", icon: "build", image: "images/cat-pc.jpg" },
+  { key: "Printer Services", label: "Printer", icon: "print", image: "images/cat-printer.jpg" },
+  { key: "Wifi Services", label: "Wi‑Fi", icon: "wifi", image: "images/cat-wifi.jpg" },
+  { key: "AMC Services", label: "AMC", icon: "amc", image: "images/cat-amc.jpg" }
+];
+
+function openServiceFlow(serviceKey) {
+  const flow = serviceFlows[serviceKey];
+  if (!flow) return;
+  serviceFlowDialog = ensureServiceFlowDialog();
+  wireServiceFlowDialog();
+  serviceFlowState = {
+    serviceKey: serviceKey,
+    step: "categories",
+    category: null,
+    issue: null,
+    brand: null,
+    cart: [],
+    fromAll: false
+  };
+  renderServiceFlow();
+  showDialog(serviceFlowDialog);
+}
+
+function openAllServicesPicker() {
+  serviceFlowDialog = ensureServiceFlowDialog();
+  wireServiceFlowDialog();
+  serviceFlowState = {
+    serviceKey: "",
+    step: "all",
+    category: null,
+    issue: null,
+    brand: null,
+    cart: [],
+    fromAll: true
+  };
+  renderServiceFlow();
+  showDialog(serviceFlowDialog);
+}
+
+function flowHasBrands(flow) {
+  return Boolean(flow && flow.brands && flow.brands.length);
+}
+
+function nextStepAfterIssue(flow) {
+  return flowHasBrands(flow) ? "brands" : "confirm";
+}
+
+function flowBack() {
+  const state = serviceFlowState;
+  const flow = serviceFlows[state.serviceKey];
+  if (state.step === "brands") {
+    state.brand = null;
+    state.step = state.category && state.category.issues && state.category.issues.length
+      ? "issues"
+      : "categories";
+    if (state.step === "categories") state.category = null;
+    if (state.step === "issues") state.issue = null;
+  } else if (state.step === "issues") {
+    state.issue = null;
+    state.category = null;
+    state.step = "categories";
+  } else if (state.step === "confirm") {
+    state.brand = null;
+    state.step = flowHasBrands(flow) ? "brands" : (
+      state.category && state.category.issues && state.category.issues.length ? "issues" : "categories"
+    );
+    if (state.step === "categories") {
+      state.category = null;
+      state.issue = null;
+    }
+    if (state.step === "issues") state.issue = null;
+  } else if (state.step === "categories" && state.fromAll) {
+    state.serviceKey = "";
+    state.category = null;
+    state.issue = null;
+    state.brand = null;
+    state.step = "all";
+  }
+  renderServiceFlow();
+}
+
+function setFlowLead(leadEl, text) {
+  if (!leadEl) return;
+  const value = String(text || "").trim();
+  leadEl.hidden = !value;
+  leadEl.textContent = value;
+}
+
+function renderFlowTile(cat) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "flow-tile";
+  btn.dataset.flowCategory = cat.id;
+  const media = cat.image
+    ? '<img src="' + cat.image + '" alt="" width="96" height="96" loading="lazy">'
+    : flowIconSvg(cat.icon || cat.id);
+  btn.innerHTML =
+    '<span class="flow-tile-ico has-photo" aria-hidden="true">' + media + "</span>" +
+    (cat.mins ? '<span class="flow-tile-mins">' + cat.mins + "</span>" : "") +
+    '<span class="flow-tile-label">' + cat.name + "</span>";
+  return btn;
+}
+
+function renderAllServicePick(pick) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "flow-tile";
+  btn.dataset.flowService = pick.key;
+  const media = pick.image
+    ? '<img src="' + pick.image + '" alt="" width="96" height="96" loading="lazy">'
+    : flowIconSvg(pick.icon);
+  btn.innerHTML =
+    '<span class="flow-tile-ico" aria-hidden="true">' + media + "</span>" +
+    '<span class="flow-tile-label">' + pick.label + "</span>";
+  return btn;
+}
+
+function renderServiceFlow() {
+  const dialog = ensureServiceFlowDialog();
+  const flow = serviceFlows[serviceFlowState.serviceKey];
+  if (serviceFlowState.step !== "all" && !flow) return;
+
+  const title = dialog.querySelector("#flowTitle");
+  const lead = dialog.querySelector("#flowLead");
+  const body = dialog.querySelector("#flowBody");
+  const backBtn = dialog.querySelector("[data-flow-back]");
+  const foot = dialog.querySelector("#flowFoot");
+  const cartCount = dialog.querySelector("#flowCartCount");
+  const cartSummary = dialog.querySelector("#flowCartSummary");
+
+  const showBack = serviceFlowState.step !== "all" && (
+    serviceFlowState.step !== "categories" || serviceFlowState.fromAll
+  );
+  backBtn.hidden = !showBack;
+  dialog.classList.toggle("has-back", showBack);
+
+  if (serviceFlowState.step === "all") {
+    title.textContent = "All services";
+    setFlowLead(lead, "Choose a service to continue");
+    body.replaceChildren();
+    const block = document.createElement("section");
+    block.className = "flow-section";
+    const grid = document.createElement("div");
+    grid.className = "flow-grid";
+    ALL_SERVICE_PICKS.forEach((pick) => grid.append(renderAllServicePick(pick)));
+    block.append(grid);
+    body.append(block);
+  } else if (serviceFlowState.step === "categories") {
+    title.textContent = flow.title;
+    setFlowLead(lead, flow.lead || "");
+    body.replaceChildren();
+    const sections = flow.sections && flow.sections.length
+      ? flow.sections
+      : [{ title: "", items: flowCategories(flow) }];
+    sections.forEach((section) => {
+      const block = document.createElement("section");
+      block.className = "flow-section";
+      if (section.title) {
+        const heading = document.createElement("h4");
+        heading.className = "flow-section-title";
+        heading.textContent = section.title;
+        block.append(heading);
+      }
+      const grid = document.createElement("div");
+      grid.className = "flow-grid";
+      (section.items || []).forEach((cat) => grid.append(renderFlowTile(cat)));
+      block.append(grid);
+      body.append(block);
+    });
+  } else if (serviceFlowState.step === "issues") {
+    const cat = serviceFlowState.category;
+    title.textContent = cat ? cat.name : "Issue";
+    setFlowLead(lead, "Select the exact problem");
+    body.replaceChildren();
+    const list = document.createElement("div");
+    list.className = "flow-list";
+    (cat && cat.issues ? cat.issues : []).forEach((issue) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "flow-list-item";
+      btn.dataset.flowIssue = issue.id;
+      btn.innerHTML =
+        '<span class="flow-list-copy"><strong>' + issue.name + "</strong></span>" +
+        '<span class="flow-list-go" aria-hidden="true">›</span>';
+      list.append(btn);
+    });
+    body.append(list);
+  } else if (serviceFlowState.step === "brands") {
+    title.textContent = flow.brandLabel || "Select option";
+    setFlowLead(lead, serviceFlowState.issue ? serviceFlowState.issue.name : "");
+    body.replaceChildren();
+    const grid = document.createElement("div");
+    grid.className = "flow-brand-grid";
+    (flow.brands || []).forEach((brand) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "flow-brand";
+      btn.dataset.flowBrand = brand;
+      btn.innerHTML = "<strong>" + brand + "</strong>";
+      grid.append(btn);
+    });
+    body.append(grid);
+  } else if (serviceFlowState.step === "confirm") {
+    title.textContent = "Add to booking";
+    setFlowLead(lead, "");
+    body.replaceChildren();
+    const card = document.createElement("div");
+    card.className = "flow-confirm";
+    const issueName = serviceFlowState.issue
+      ? serviceFlowState.issue.name
+      : serviceFlowState.category.name;
+    const meta = [serviceFlowState.brand, "Doorstep in Jaipur"].filter(Boolean).join(" · ");
+    card.innerHTML =
+      '<div class="flow-confirm-row">' +
+        '<span class="flow-confirm-ico" aria-hidden="true">' + flowIconSvg(serviceFlowState.category.icon || serviceFlowState.category.id) + "</span>" +
+        "<div>" +
+          "<strong>" + issueName + "</strong>" +
+          '<p class="muted">' + meta + "</p>" +
+        "</div>" +
+      "</div>" +
+      '<div class="flow-confirm-actions">' +
+        '<button class="btn btn-primary" type="button" data-flow-add>Add</button>' +
+        '<button class="btn btn-ghost" type="button" data-flow-book-one>Book now</button>' +
+      "</div>";
+    body.append(card);
+  }
+
+  const cart = serviceFlowState.cart;
+  if (cart.length) {
+    foot.hidden = false;
+    cartCount.textContent = cart.length + (cart.length === 1 ? " service added" : " services added");
+    cartSummary.textContent = cart
+      .map((item) => item.brand ? item.issue + " · " + item.brand : item.issue)
+      .join(" · ");
+  } else {
+    foot.hidden = true;
+    cartCount.textContent = "0 added";
+    cartSummary.textContent = "";
+  }
+}
+
+function addFlowItemToCart() {
+  const state = serviceFlowState;
+  const flow = serviceFlows[state.serviceKey];
+  if (!state.issue && !state.category) return;
+  if (flowHasBrands(flow) && !state.brand) return;
+  const item = {
+    service: state.serviceKey,
+    category: state.category ? state.category.name : "",
+    issue: state.issue ? state.issue.name : state.category.name,
+    brand: state.brand || ""
+  };
+  state.cart.push(item);
+  state.step = "categories";
+  state.category = null;
+  state.issue = null;
+  state.brand = null;
+  renderServiceFlow();
+}
+
+function continueFlowBooking() {
+  const cart = serviceFlowState.cart;
+  const canUseCurrent = serviceFlowState.step === "confirm" && (serviceFlowState.issue || serviceFlowState.category);
+  const single = !cart.length && canUseCurrent
+    ? [{
+        service: serviceFlowState.serviceKey,
+        category: serviceFlowState.category ? serviceFlowState.category.name : "",
+        issue: serviceFlowState.issue ? serviceFlowState.issue.name : (serviceFlowState.category ? serviceFlowState.category.name : ""),
+        brand: serviceFlowState.brand || ""
+      }]
+    : cart;
+  if (!single.length) return;
+
+  const primary = single[0];
+  const issueText = single
+    .map((item) => item.brand ? item.issue + " (" + item.brand + ")" : item.issue)
+    .join("; ");
+  const params = new URLSearchParams({
+    service: primary.service,
+    issue: issueText
+  });
+  if (primary.brand) params.set("brand", primary.brand);
+  if (serviceFlowDialog && serviceFlowDialog.open) serviceFlowDialog.close();
+  location.href = "/book?" + params.toString();
+}
+
+function wireServiceFlowDialog() {
+  serviceFlowDialog = ensureServiceFlowDialog();
+  if (serviceFlowWired) return;
+  serviceFlowWired = true;
+  serviceFlowDialog.addEventListener("click", (event) => {
+    const target = event.target;
+    if (target.closest("[data-flow-back]")) {
+      flowBack();
+      return;
+    }
+    const servicePick = target.closest("[data-flow-service]");
+    if (servicePick) {
+      const key = servicePick.dataset.flowService;
+      if (!serviceFlows[key]) {
+        serviceFlows[key] = {
+          title: key,
+          brandLabel: "Select option",
+          brands: [],
+          sections: [{
+            title: "Popular issues",
+            items: [{
+              id: "general",
+              name: "General",
+              icon: "other",
+              image: FLOW_IMAGES.other,
+              issues: [{ id: "help", name: "Need help with this service" }]
+            }]
+          }]
+        };
+      }
+      serviceFlowState.serviceKey = key;
+      serviceFlowState.step = "categories";
+      serviceFlowState.category = null;
+      serviceFlowState.issue = null;
+      serviceFlowState.brand = null;
+      serviceFlowState.fromAll = true;
+      renderServiceFlow();
+      return;
+    }
+    const catBtn = target.closest("[data-flow-category]");
+    if (catBtn) {
+      const flow = serviceFlows[serviceFlowState.serviceKey];
+      const cat = flowCategories(flow).find((item) => item.id === catBtn.dataset.flowCategory);
+      if (!cat) return;
+      serviceFlowState.category = cat;
+      serviceFlowState.issue = null;
+      serviceFlowState.brand = null;
+      if (cat.issues && cat.issues.length) {
+        serviceFlowState.step = "issues";
+      } else {
+        serviceFlowState.step = nextStepAfterIssue(flow);
+        if (serviceFlowState.step === "confirm" && !flowHasBrands(flow)) {
+          serviceFlowState.brand = "";
+        }
+      }
+      renderServiceFlow();
+      return;
+    }
+    const issueBtn = target.closest("[data-flow-issue]");
+    if (issueBtn) {
+      const flow = serviceFlows[serviceFlowState.serviceKey];
+      const cat = serviceFlowState.category;
+      const issue = (cat && cat.issues ? cat.issues : []).find((item) => item.id === issueBtn.dataset.flowIssue);
+      if (!issue) return;
+      serviceFlowState.issue = issue;
+      serviceFlowState.brand = flowHasBrands(flow) ? null : "";
+      serviceFlowState.step = nextStepAfterIssue(flow);
+      renderServiceFlow();
+      return;
+    }
+    const brandBtn = target.closest("[data-flow-brand]");
+    if (brandBtn) {
+      serviceFlowState.brand = brandBtn.dataset.flowBrand;
+      serviceFlowState.step = "confirm";
+      renderServiceFlow();
+      return;
+    }
+    if (target.closest("[data-flow-add]")) {
+      addFlowItemToCart();
+      return;
+    }
+    if (target.closest("[data-flow-book-one]")) {
+      if (!serviceFlowState.cart.length) addFlowItemToCart();
+      continueFlowBooking();
+      return;
+    }
+    if (target.closest("[data-flow-continue]")) {
+      continueFlowBooking();
+    }
+  });
 }
 
 function selectPlan(name) {
@@ -535,6 +1441,7 @@ function syncServiceSelectOptions() {
 export function bootSite() {
   if (typeof document === "undefined") return function () {};
   hydrateCmsServices();
+  hydrateCmsCategories();
   header = document.querySelector(".site-header");
   menuBtn = document.getElementById("menuBtn");
   nav = document.getElementById("siteNav");
@@ -555,11 +1462,13 @@ export function bootSite() {
   dialogPoints = document.getElementById("dialogPoints");
   syncServiceSelectOptions();
   wireSupportModal();
+  wireServiceFlowDialog();
   wireDialogBackdropClose(
     serviceDialog,
     policyDialog,
     supportDialog,
-    document.getElementById("comingSoonDialog")
+    document.getElementById("comingSoonDialog"),
+    document.getElementById("serviceFlowDialog")
   );
   wireComingSoonModal();
   if (!header || !menuBtn || !nav) return function () {};
@@ -593,6 +1502,12 @@ nav.addEventListener("click", (event) => {
   const onBodyClick = (event) => {
     const closer = event.target.closest("[data-close]");
     if (closer) closer.closest("dialog").close();
+
+    if (event.target.closest("[data-open-all-services]")) {
+      event.preventDefault();
+      openAllServicesPicker();
+      return;
+    }
 
     const serviceBtn = event.target.closest("[data-service]");
     const serviceCard = serviceBtn ? null : event.target.closest(".svc");
@@ -924,12 +1839,25 @@ navLinks.forEach((link) => {
   const params = new URLSearchParams(location.search);
   const requestedService = params.get("service");
   const requestedPlan = params.get("plan");
+  const requestedIssue = params.get("issue");
+  const requestedBrand = params.get("brand");
   if (requestedService && serviceSelect) {
     const match = Array.prototype.find.call(serviceSelect.options, (option) => option.value === requestedService);
     if (match) {
       serviceSelect.value = requestedService;
       serviceSelect.dispatchEvent(new Event("change"));
     }
+  }
+  if (requestedBrand && deviceSelect) {
+    const wantLaptop = /apple|mac/i.test(requestedService || "") || /apple|mac/i.test(requestedBrand);
+    const brandDevice = Array.prototype.find.call(deviceSelect.options, (option) =>
+      wantLaptop ? /laptop|mac/i.test(option.value) : option.value.toLowerCase() === "laptop"
+    );
+    if (brandDevice) deviceSelect.value = brandDevice.value;
+  }
+  if (requestedIssue) {
+    const issueField = document.getElementById("issue");
+    if (issueField) issueField.value = requestedIssue;
   }
   if (requestedPlan && bookForm) selectPlan(requestedPlan);
   placeVisitor();
