@@ -137,23 +137,23 @@ const FLOW_IMAGES = {
   build: "images/flow-build.jpg",
   amc: "images/flow-amc.jpg",
   install: "images/flow-camera.jpg",
-  viewing: "images/flow-wifi.jpg",
+  viewing: "images/flow-camera.jpg",
   repair: "images/flow-other.jpg",
   add: "images/flow-camera.jpg",
   gaming: "images/flow-build.jpg",
   office: "images/flow-software.jpg",
   edit: "images/flow-performance.jpg",
   upgrade: "images/flow-ports.jpg",
-  assemble: "images/flow-other.jpg",
+  assemble: "images/flow-build.jpg",
   advice: "images/flow-amc.jpg",
   setup: "images/flow-print.jpg",
-  quality: "images/flow-other.jpg",
+  quality: "images/flow-print.jpg",
   jam: "images/flow-wiring.jpg",
   ink: "images/flow-battery.jpg",
   error: "images/flow-software.jpg",
   service: "images/flow-amc.jpg",
   slow: "images/flow-wifi.jpg",
-  extend: "images/flow-wiring.jpg",
+  extend: "images/flow-wifi.jpg",
   devices: "images/flow-ports.jpg",
   secure: "images/flow-other.jpg",
   home: "images/flow-amc.jpg",
@@ -176,6 +176,7 @@ function flowItem(id, name, icon, issues, image) {
 const serviceFlows = {
   "Laptop Services": {
     title: "Laptop Repair",
+    lead: "Popular fixes near you",
     brandLabel: "Select brand",
     brands: LAPTOP_BRANDS,
     sections: [{
@@ -220,6 +221,7 @@ const serviceFlows = {
   },
   "Apple Services": {
     title: "MacBook Repair",
+    lead: "Popular fixes near you",
     brandLabel: "Select device",
     brands: ["MacBook Air", "MacBook Pro", "iMac", "Mac mini", "Other"],
     sections: [{
@@ -259,6 +261,7 @@ const serviceFlows = {
   },
   "Computer Services": {
     title: "Computer Services",
+    lead: "Popular fixes near you",
     brandLabel: "Select brand",
     brands: DESKTOP_BRANDS,
     sections: [{
@@ -297,6 +300,7 @@ const serviceFlows = {
   },
   "CCTV Services": {
     title: "CCTV Installation",
+    lead: "Popular fixes near you",
     brandLabel: "Where is it for?",
     brands: PLACE_TYPES,
     sections: [{
@@ -307,7 +311,7 @@ const serviceFlows = {
           { id: "shop", name: "Shop / office" },
           { id: "multi", name: "Multi-camera setup" }
         ]),
-        flowItem("viewing", "Phone viewing", "wifi", [
+        flowItem("viewing", "Phone viewing", "camera", [
           { id: "setup", name: "App / remote viewing" },
           { id: "not-work", name: "Not connecting" }
         ]),
@@ -333,6 +337,7 @@ const serviceFlows = {
   },
   "Custom PC Build": {
     title: "Custom PC Build",
+    lead: "Tell us what you need",
     brandLabel: "Budget range",
     brands: ["Under ₹40k", "₹40k–70k", "₹70k–1L", "Above ₹1L"],
     sections: [{
@@ -368,6 +373,7 @@ const serviceFlows = {
   },
   "Printer Services": {
     title: "Printer Services",
+    lead: "Popular fixes near you",
     brandLabel: "Select brand",
     brands: PRINTER_BRANDS,
     sections: [{
@@ -404,6 +410,7 @@ const serviceFlows = {
   },
   "Wifi Services": {
     title: "Wi-Fi Services",
+    lead: "Popular fixes near you",
     brandLabel: "Where is it for?",
     brands: PLACE_TYPES,
     sections: [{
@@ -439,6 +446,7 @@ const serviceFlows = {
   },
   "AMC Services": {
     title: "AMC Plans",
+    lead: "Choose a plan type",
     brandLabel: "How many devices?",
     brands: ["1–3 devices", "4–8 devices", "9+ devices", "Not sure"],
     sections: [{
@@ -1215,16 +1223,23 @@ function setFlowLead(leadEl, text) {
   leadEl.textContent = value;
 }
 
+function flowMediaHtml(image, icon, size) {
+  if (image) {
+    return '<img src="' + image + '" alt="" width="' + (size || 96) + '" height="' + (size || 96) + '" loading="lazy">';
+  }
+  return flowIconSvg(icon || "other");
+}
+
 function renderFlowTile(cat) {
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "flow-tile";
   btn.dataset.flowCategory = cat.id;
-  const media = cat.image
-    ? '<img src="' + cat.image + '" alt="" width="96" height="96" loading="lazy">'
-    : flowIconSvg(cat.icon || cat.id);
+  const hasPhoto = Boolean(cat.image);
   btn.innerHTML =
-    '<span class="flow-tile-ico has-photo" aria-hidden="true">' + media + "</span>" +
+    '<span class="flow-tile-ico' + (hasPhoto ? " has-photo" : "") + '" aria-hidden="true">' +
+      flowMediaHtml(cat.image, cat.icon || cat.id) +
+    "</span>" +
     (cat.mins ? '<span class="flow-tile-mins">' + cat.mins + "</span>" : "") +
     '<span class="flow-tile-label">' + cat.name + "</span>";
   return btn;
@@ -1235,11 +1250,11 @@ function renderAllServicePick(pick) {
   btn.type = "button";
   btn.className = "flow-tile";
   btn.dataset.flowService = pick.key;
-  const media = pick.image
-    ? '<img src="' + pick.image + '" alt="" width="96" height="96" loading="lazy">'
-    : flowIconSvg(pick.icon);
+  const hasPhoto = Boolean(pick.image);
   btn.innerHTML =
-    '<span class="flow-tile-ico" aria-hidden="true">' + media + "</span>" +
+    '<span class="flow-tile-ico' + (hasPhoto ? " has-photo" : "") + '" aria-hidden="true">' +
+      flowMediaHtml(pick.image, pick.icon) +
+    "</span>" +
     '<span class="flow-tile-label">' + pick.label + "</span>";
   return btn;
 }
@@ -1263,9 +1278,14 @@ function renderServiceFlow() {
   backBtn.hidden = !showBack;
   dialog.classList.toggle("has-back", showBack);
 
+  body.classList.remove("is-animating");
+  // Force reflow so step changes replay the enter animation.
+  void body.offsetWidth;
+  body.classList.add("is-animating");
+
   if (serviceFlowState.step === "all") {
     title.textContent = "All services";
-    setFlowLead(lead, "Choose a service to continue");
+    setFlowLead(lead, "Pick a service to continue");
     body.replaceChildren();
     const block = document.createElement("section");
     block.className = "flow-section";
@@ -1276,7 +1296,7 @@ function renderServiceFlow() {
     body.append(block);
   } else if (serviceFlowState.step === "categories") {
     title.textContent = flow.title;
-    setFlowLead(lead, flow.lead || "");
+    setFlowLead(lead, flow.lead || "Popular fixes near you");
     body.replaceChildren();
     const sections = flow.sections && flow.sections.length
       ? flow.sections
@@ -1299,7 +1319,7 @@ function renderServiceFlow() {
   } else if (serviceFlowState.step === "issues") {
     const cat = serviceFlowState.category;
     title.textContent = cat ? cat.name : "Issue";
-    setFlowLead(lead, "Select the exact problem");
+    setFlowLead(lead, "What exactly is wrong?");
     body.replaceChildren();
     const list = document.createElement("div");
     list.className = "flow-list";
@@ -1309,14 +1329,20 @@ function renderServiceFlow() {
       btn.className = "flow-list-item";
       btn.dataset.flowIssue = issue.id;
       btn.innerHTML =
-        '<span class="flow-list-copy"><strong>' + issue.name + "</strong></span>" +
+        '<span class="flow-list-thumb" aria-hidden="true">' +
+          flowMediaHtml(cat.image, cat.icon || cat.id, 44) +
+        "</span>" +
+        '<span class="flow-list-copy">' +
+          "<strong>" + issue.name + "</strong>" +
+          "<span>Doorstep visit in Jaipur</span>" +
+        "</span>" +
         '<span class="flow-list-go" aria-hidden="true">›</span>';
       list.append(btn);
     });
     body.append(list);
   } else if (serviceFlowState.step === "brands") {
     title.textContent = flow.brandLabel || "Select option";
-    setFlowLead(lead, serviceFlowState.issue ? serviceFlowState.issue.name : "");
+    setFlowLead(lead, serviceFlowState.issue ? serviceFlowState.issue.name : "Choose one to continue");
     body.replaceChildren();
     const grid = document.createElement("div");
     grid.className = "flow-brand-grid";
@@ -1330,18 +1356,22 @@ function renderServiceFlow() {
     });
     body.append(grid);
   } else if (serviceFlowState.step === "confirm") {
-    title.textContent = "Add to booking";
-    setFlowLead(lead, "");
+    title.textContent = "Ready to book";
+    setFlowLead(lead, "Add more later or book this now");
     body.replaceChildren();
     const card = document.createElement("div");
     card.className = "flow-confirm";
+    const cat = serviceFlowState.category || {};
     const issueName = serviceFlowState.issue
       ? serviceFlowState.issue.name
-      : serviceFlowState.category.name;
-    const meta = [serviceFlowState.brand, "Doorstep in Jaipur"].filter(Boolean).join(" · ");
+      : cat.name;
+    const meta = [serviceFlowState.brand, cat.name, "Doorstep in Jaipur"].filter(Boolean).join(" · ");
+    const media = cat.image
+      ? '<img src="' + cat.image + '" alt="" width="64" height="64" loading="lazy">'
+      : flowIconSvg(cat.icon || cat.id);
     card.innerHTML =
       '<div class="flow-confirm-row">' +
-        '<span class="flow-confirm-ico" aria-hidden="true">' + flowIconSvg(serviceFlowState.category.icon || serviceFlowState.category.id) + "</span>" +
+        '<span class="flow-confirm-ico" aria-hidden="true">' + media + "</span>" +
         "<div>" +
           "<strong>" + issueName + "</strong>" +
           '<p class="muted">' + meta + "</p>" +
