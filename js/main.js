@@ -1612,6 +1612,13 @@ nav.addEventListener("click", (event) => {
     if (window.innerWidth > 1080) closeMenu();
   };
   const onBodyClick = (event) => {
+    if (
+      document.body.classList.contains("nav-open") &&
+      !event.target.closest("#siteNav, #menuBtn")
+    ) {
+      closeMenu();
+    }
+
     const closer = event.target.closest("[data-close]");
     if (closer) closer.closest("dialog").close();
 
