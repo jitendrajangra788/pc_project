@@ -173,11 +173,210 @@ function flowItem(id, name, icon, issues, image) {
   };
 }
 
+function escapeFlowText(value) {
+  return String(value || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+const FLOW_CAT_PRICE = {
+  screen: "₹1,999",
+  battery: "₹1,499",
+  heating: "₹699",
+  keyboard: "₹1,299",
+  charging: "₹799",
+  performance: "₹599",
+  software: "₹499",
+  ports: "₹699",
+  audio: "₹599",
+  other: "₹499",
+  camera: "₹999",
+  install: "₹1,999",
+  viewing: "₹699",
+  repair: "₹799",
+  wiring: "₹699",
+  add: "₹1,499",
+  amc: "₹1,999",
+  gaming: "₹4,999",
+  office: "₹2,999",
+  edit: "₹5,999",
+  upgrade: "₹1,499",
+  assemble: "₹999",
+  advice: "₹299",
+  setup: "₹399",
+  quality: "₹499",
+  jam: "₹399",
+  ink: "₹349",
+  error: "₹399",
+  service: "₹599",
+  slow: "₹499",
+  extend: "₹799",
+  devices: "₹399",
+  secure: "₹299",
+  home: "₹2,499",
+  laptop: "₹1,999",
+  printer: "₹1,499",
+  cctv: "₹2,999",
+  custom: "₹999",
+  build: "₹4,999",
+  print: "₹399",
+  wifi: "₹499"
+};
+
+const FLOW_ISSUE_META = {
+  lines: { description: "Lines or banding on the panel. We check the display before recommending parts.", price: "₹1,999" },
+  crack: { description: "Cracked glass or LCD. Model-matched panel fitted at your place.", price: "₹2,999" },
+  flexgate: { description: "Stage-light / flex cable wear on MacBook. Confirmed before replacement.", price: "₹4,999" },
+  dim: { description: "Dim, flicker or backlight issues. Diagnosed on-site first.", price: "₹1,499" },
+  blank: { description: "No image on screen. We isolate panel vs board before any part change.", price: "₹999" },
+  "not-charge": { description: "Won't charge or charge drops. Port, board and adapter checked.", price: "₹799" },
+  drain: { description: "Battery drains fast. Health test, then service or replace.", price: "₹1,499" },
+  swollen: { description: "Puffy battery is unsafe — careful removal and genuine replacement.", price: "₹1,999" },
+  replace: { description: "Battery replacement with capacity check after fitment.", price: "₹1,799" },
+  service: { description: "Battery service and health report for your Mac.", price: "₹1,999" },
+  overheat: { description: "Runs hot under load. Cleaning, paste and airflow check.", price: "₹699" },
+  "fan-noise": { description: "Loud or grinding fan. Clean, lubricate or replace as needed.", price: "₹699" },
+  fan: { description: "Fan stays loud. Dust, paste and sensor check included.", price: "₹699" },
+  shutdown: { description: "Shuts down when warm. Thermal path and power path checked.", price: "₹899" },
+  cleaning: { description: "Full dust clean with fresh thermal paste where needed.", price: "₹599" },
+  throttle: { description: "Slows when warm. Cooling and power limits reviewed.", price: "₹799" },
+  keys: { description: "Sticky or dead keys. Keycap, membrane or full keyboard options.", price: "₹899" },
+  spill: { description: "Liquid spill. Urgent clean to limit corrosion, then quote parts.", price: "₹999" },
+  "replace-kb": { description: "Full keyboard replacement with fitment check.", price: "₹1,799" },
+  butterfly: { description: "Butterfly / Magic Keyboard style replacement on supported Macs.", price: "₹3,999" },
+  port: { description: "Damaged charge port. Repair or board-level work after diagnosis.", price: "₹999" },
+  adapter: { description: "Adapter or cable fault. Tested against a known-good supply.", price: "₹399" },
+  intermittent: { description: "Charges only at an angle — usually port wear.", price: "₹899" },
+  "usb-c": { description: "USB-C / MagSafe not stable. Port and power path checked.", price: "₹1,299" },
+  audio: { description: "Headphone or speaker port issues, tested before parts.", price: "₹699" },
+  slow: { description: "Slow or hanging system. Cleanup, storage and RAM check.", price: "₹599" },
+  virus: { description: "Malware scan, cleanup and basic hardening.", price: "₹699" },
+  upgrade: { description: "SSD / RAM upgrade for snappier everyday use.", price: "₹499" },
+  os: { description: "Fresh OS install with drivers and data care options.", price: "₹799" },
+  update: { description: "macOS update, setup and account handoff help.", price: "₹599" },
+  data: { description: "Backup or transfer between devices, done carefully.", price: "₹799" },
+  boot: { description: "Slow startup. Disk, startup apps and OS health checked.", price: "₹499" },
+  drivers: { description: "Missing drivers and updates fixed for stable use.", price: "₹399" },
+  usb: { description: "USB ports not detecting devices reliably.", price: "₹599" },
+  display: { description: "HDMI / DisplayPort output issues to monitor or TV.", price: "₹599" },
+  speaker: { description: "No sound from speakers or wrong output selected.", price: "₹399" },
+  mic: { description: "Mic not working in calls or apps.", price: "₹399" },
+  power: { description: "No power / no boot. PSU and board checks first.", price: "₹699" },
+  general: { description: "General diagnosis with a clear next-step quote.", price: "₹399" },
+  home: { description: "Home camera layout, cabling and phone app setup.", price: "₹1,999" },
+  shop: { description: "Shop or office CCTV with recording and remote view.", price: "₹2,999" },
+  "install:multi": { description: "Multi-camera plan with DVR/NVR and wiring.", price: "₹3,999" },
+  "viewing:setup": { description: "App / remote viewing setup on your phone.", price: "₹699" },
+  "not-work": { description: "Cameras not reaching the phone app — network fix.", price: "₹799" },
+  "no-video": { description: "Blank feed or no recording. Camera and recorder checked.", price: "₹799" },
+  night: { description: "Night vision weak or washed out — lens and IR check.", price: "₹699" },
+  dvr: { description: "DVR / NVR faults, disk and power diagnosis.", price: "₹899" },
+  "wiring:cable": { description: "Cable or power fault along the camera run.", price: "₹699" },
+  shift: { description: "Re-aim / reposition cameras for better coverage.", price: "₹499" },
+  extra: { description: "Add another camera to an existing system.", price: "₹1,499" },
+  health: { description: "Health check visit for your CCTV system.", price: "₹999" },
+  "amc:clean": { description: "Cleaning and tune-up for clearer recordings.", price: "₹799" },
+  esports: { description: "Esports / 1080p gaming build around your budget.", price: "₹4,999" },
+  aaa: { description: "High settings / 1440p ready parts list and build.", price: "₹7,999" },
+  stream: { description: "Gaming plus streaming — CPU/GPU balanced build.", price: "₹8,999" },
+  "office:basic": { description: "Office and browsing PC, quiet and reliable.", price: "₹2,999" },
+  accounts: { description: "Accounts / billing workstation setup.", price: "₹3,499" },
+  video: { description: "Video editing PC with fast storage advice.", price: "₹6,999" },
+  design: { description: "Design / CAD oriented build recommendations.", price: "₹7,499" },
+  gpu: { description: "GPU upgrade with power and case fit check.", price: "₹999" },
+  storage: { description: "SSD / RAM upgrade and OS migration help.", price: "₹699" },
+  parts: { description: "You have parts — we assemble and cable-manage.", price: "₹999" },
+  "assemble:full": { description: "Full custom build from parts list to first boot.", price: "₹1,499" },
+  list: { description: "Parts list help matched to budget and use.", price: "₹299" },
+  budget: { description: "Best value picks for your budget range.", price: "₹299" },
+  "setup:wifi": { description: "Wi-Fi printer setup on your home or office network.", price: "₹399" },
+  "setup:cable": { description: "USB or network printer setup and sharing.", price: "₹349" },
+  share: { description: "Share one printer across multiple PCs.", price: "₹399" },
+  color: { description: "Colour shift or wrong tones — nozzles and drivers.", price: "₹499" },
+  feed: { description: "Paper not picking — rollers and path cleaned.", price: "₹449" },
+  refill: { description: "Ink / toner refill or cartridge replace guidance.", price: "₹349" },
+  chip: { description: "Cartridge not detected — chip and contacts checked.", price: "₹399" },
+  offline: { description: "Printer shows offline — queue and network reset.", price: "₹399" },
+  driver: { description: "Driver reinstall for stable printing.", price: "₹349" },
+  speed: { description: "Slow Wi-Fi speeds — channel, band and placement.", price: "₹499" },
+  drop: { description: "Connection keeps dropping. Stability tune-up.", price: "₹599" },
+  range: { description: "Weak signal in rooms — extender / mesh advice.", price: "₹699" },
+  new: { description: "New router setup with secure Wi-Fi names.", price: "₹499" },
+  isp: { description: "ISP / fibre ONU and Wi-Fi handoff setup.", price: "₹599" },
+  mesh: { description: "Mesh or extender for whole-home coverage.", price: "₹799" },
+  ap: { description: "Access point for office floors or longer runs.", price: "₹899" },
+  tv: { description: "TV or CCTV joined to your Wi-Fi cleanly.", price: "₹399" },
+  password: { description: "Password, guest Wi-Fi and basic security.", price: "₹299" },
+  unknown: { description: "Unknown devices on Wi-Fi — review and lock down.", price: "₹399" },
+  reboot: { description: "Router keeps restarting — power and firmware check.", price: "₹599" },
+  dead: { description: "No internet light — ISP and WAN diagnosis.", price: "₹499" },
+  "home:basic": { description: "Basic yearly care visits for home devices.", price: "₹2,499" },
+  priority: { description: "Priority visits through the year for home devices.", price: "₹3,999" },
+  small: { description: "Small office AMC with scheduled check visits.", price: "₹7,999" },
+  "office:multi": { description: "Multi-desk office cover with faster response.", price: "₹12,999" },
+  single: { description: "Yearly care for one primary laptop.", price: "₹1,999" },
+  family: { description: "Family laptops under one simple plan.", price: "₹3,499" },
+  one: { description: "Single printer AMC with service visits.", price: "₹1,499" },
+  fleet: { description: "Office printer fleet maintenance plan.", price: "₹4,999" },
+  check: { description: "Quarterly CCTV health checks.", price: "₹2,999" },
+  "cctv:full": { description: "Full CCTV maintenance through the year.", price: "₹5,999" },
+  mix: { description: "Mixed devices — we tailor a plan with you.", price: "₹999" },
+  call: { description: "Quick call first so we scope the right AMC.", price: "Talk to us" }
+};
+
+const FLOW_BRAND_HINTS = {
+  "MacBook Air": "Air / M-series everyday models",
+  "MacBook Pro": "Pro, Touch Bar and newer",
+  iMac: "All-in-one desktop Macs",
+  "Mac mini": "Compact desktop Macs",
+  Other: "Another Apple or unsure",
+  Dell: "Inspiron, Vostro, Latitude…",
+  HP: "Pavilion, EliteBook, 15s…",
+  Lenovo: "IdeaPad, ThinkPad, Legion…",
+  Asus: "VivoBook, TUF, ROG…",
+  Acer: "Aspire, Swift, Nitro…",
+  "Custom PC": "Assembled / gaming tower",
+  Apple: "Mac desktop or laptop",
+  Home: "House or flat",
+  Shop: "Retail / clinic / counter",
+  Office: "Desk or cabin setup",
+  "Not sure": "We'll help you decide",
+  "Under ₹40k": "Value builds",
+  "₹40k–70k": "Balanced gaming / work",
+  "₹70k–1L": "High settings ready",
+  "Above ₹1L": "Creator / premium",
+  "1–3 devices": "Home starter cover",
+  "4–8 devices": "Family or small team",
+  "9+ devices": "Growing office set"
+};
+
+function enrichFlowIssue(issue, category) {
+  const base = issue || {};
+  const catId = category ? category.id : "";
+  const meta = FLOW_ISSUE_META[catId + ":" + base.id] || FLOW_ISSUE_META[base.id] || {};
+  const catKey = category ? (category.icon || category.id || "") : "";
+  const price = base.price || meta.price || FLOW_CAT_PRICE[catKey] || FLOW_CAT_PRICE[base.id] || "₹499";
+  const description = base.description || meta.description ||
+    ("Doorstep visit in Jaipur for " + (base.name || "this issue") + ". Final amount after on-site check.");
+  return {
+    id: base.id,
+    name: base.name,
+    price: price,
+    description: description
+  };
+}
+
+function brandHintFor(brand) {
+  return FLOW_BRAND_HINTS[brand] || "Tap to continue";
+}
+
 const serviceFlows = {
   "Laptop Services": {
     title: "Laptop Repair",
-    lead: "Popular fixes near you",
-    brandLabel: "Select brand",
+    lead: "Pick an issue — clear starting price for Jaipur visits",
+    brandLabel: "Choose your laptop brand",
     brands: LAPTOP_BRANDS,
     sections: [{
       title: "Popular issues",
@@ -221,8 +420,8 @@ const serviceFlows = {
   },
   "Apple Services": {
     title: "MacBook Repair",
-    lead: "Popular fixes near you",
-    brandLabel: "Select device",
+    lead: "Pick an issue — clear starting price for Jaipur visits",
+    brandLabel: "Choose your Apple device",
     brands: ["MacBook Air", "MacBook Pro", "iMac", "Mac mini", "Other"],
     sections: [{
       title: "Popular issues",
@@ -260,9 +459,9 @@ const serviceFlows = {
     }]
   },
   "Computer Services": {
-    title: "Computer Services",
-    lead: "Popular fixes near you",
-    brandLabel: "Select brand",
+    title: "Computer Repair",
+    lead: "Pick an issue — clear starting price for Jaipur visits",
+    brandLabel: "Choose your PC brand",
     brands: DESKTOP_BRANDS,
     sections: [{
       title: "Popular issues",
@@ -300,8 +499,8 @@ const serviceFlows = {
   },
   "CCTV Services": {
     title: "CCTV Installation",
-    lead: "Popular fixes near you",
-    brandLabel: "Where is it for?",
+    lead: "Install, repair or AMC — starting prices shown up front",
+    brandLabel: "Where do you need it?",
     brands: PLACE_TYPES,
     sections: [{
       title: "Choose service",
@@ -337,8 +536,8 @@ const serviceFlows = {
   },
   "Custom PC Build": {
     title: "Custom PC Build",
-    lead: "Tell us what you need",
-    brandLabel: "Budget range",
+    lead: "Tell us the use — budget and build help with clear starting fees",
+    brandLabel: "What's your budget?",
     brands: ["Under ₹40k", "₹40k–70k", "₹70k–1L", "Above ₹1L"],
     sections: [{
       title: "What do you need?",
@@ -372,9 +571,9 @@ const serviceFlows = {
     }]
   },
   "Printer Services": {
-    title: "Printer Services",
-    lead: "Popular fixes near you",
-    brandLabel: "Select brand",
+    title: "Printer Repair",
+    lead: "Setup, jams, ink and quality — starting prices for Jaipur",
+    brandLabel: "Choose printer brand",
     brands: PRINTER_BRANDS,
     sections: [{
       title: "Popular issues",
@@ -409,9 +608,9 @@ const serviceFlows = {
     }]
   },
   "Wifi Services": {
-    title: "Wi-Fi Services",
-    lead: "Popular fixes near you",
-    brandLabel: "Where is it for?",
+    title: "Wi-Fi & Network",
+    lead: "Slow Wi-Fi, router setup and coverage — priced for doorstep visits",
+    brandLabel: "Where is the network?",
     brands: PLACE_TYPES,
     sections: [{
       title: "Choose issue",
@@ -446,7 +645,7 @@ const serviceFlows = {
   },
   "AMC Services": {
     title: "AMC Plans",
-    lead: "Choose a plan type",
+    lead: "Year-round care with clear starting plan prices",
     brandLabel: "How many devices?",
     brands: ["1–3 devices", "4–8 devices", "9+ devices", "Not sure"],
     sections: [{
@@ -1583,31 +1782,42 @@ function renderServiceFlow() {
     });
   } else if (serviceFlowState.step === "issues") {
     const cat = serviceFlowState.category;
-    title.textContent = cat ? cat.name : "Issue";
-    setFlowLead(lead, "What exactly is wrong?");
+    title.textContent = cat ? (cat.name + " issues") : "Choose issue";
+    setFlowLead(lead, "Starting prices shown — final amount after on-site check");
     body.replaceChildren();
     const list = document.createElement("div");
     list.className = "flow-list";
-    (cat && cat.issues ? cat.issues : []).forEach((issue) => {
+    (cat && cat.issues ? cat.issues : []).forEach((rawIssue) => {
+      const issue = enrichFlowIssue(rawIssue, cat);
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "flow-list-item";
       btn.dataset.flowIssue = issue.id;
       btn.innerHTML =
         '<span class="flow-list-thumb" aria-hidden="true">' +
-          flowMediaHtml(cat.image, cat.icon || cat.id, 44) +
+          flowMediaHtml(cat.image, cat.icon || cat.id, 52) +
         "</span>" +
         '<span class="flow-list-copy">' +
-          "<strong>" + issue.name + "</strong>" +
-          "<span>Doorstep visit in Jaipur</span>" +
+          "<strong>" + escapeFlowText(issue.name) + "</strong>" +
+          '<span class="flow-list-desc">' + escapeFlowText(issue.description) + "</span>" +
+          '<span class="flow-list-meta">' +
+            '<em class="flow-list-price">' + escapeFlowText(issue.price) + "</em>" +
+            "<span>Doorstep in Jaipur</span>" +
+          "</span>" +
         "</span>" +
         '<span class="flow-list-go" aria-hidden="true">›</span>';
       list.append(btn);
     });
     body.append(list);
   } else if (serviceFlowState.step === "brands") {
-    title.textContent = flow.brandLabel || "Select option";
-    setFlowLead(lead, serviceFlowState.issue ? serviceFlowState.issue.name : "Choose one to continue");
+    const issue = enrichFlowIssue(serviceFlowState.issue, serviceFlowState.category);
+    title.textContent = flow.brandLabel || "Choose your device";
+    setFlowLead(
+      lead,
+      issue.name
+        ? (issue.name + " · from " + issue.price)
+        : "Pick the matching option to continue"
+    );
     body.replaceChildren();
     const grid = document.createElement("div");
     grid.className = "flow-brand-grid";
@@ -1616,30 +1826,37 @@ function renderServiceFlow() {
       btn.type = "button";
       btn.className = "flow-brand";
       btn.dataset.flowBrand = brand;
-      btn.innerHTML = "<strong>" + brand + "</strong>";
+      btn.innerHTML =
+        "<strong>" + escapeFlowText(brand) + "</strong>" +
+        '<span class="flow-brand-hint">' + escapeFlowText(brandHintFor(brand)) + "</span>";
       grid.append(btn);
     });
     body.append(grid);
   } else if (serviceFlowState.step === "confirm") {
-    title.textContent = "Ready to book";
-    setFlowLead(lead, "Add more later or book this now");
+    const cat = serviceFlowState.category || {};
+    const issue = enrichFlowIssue(
+      serviceFlowState.issue || { id: cat.id, name: cat.name },
+      cat
+    );
+    title.textContent = "Confirm visit";
+    setFlowLead(lead, "Review details, then add more or book this visit");
     body.replaceChildren();
     const card = document.createElement("div");
     card.className = "flow-confirm";
-    const cat = serviceFlowState.category || {};
-    const issueName = serviceFlowState.issue
-      ? serviceFlowState.issue.name
-      : cat.name;
     const meta = [serviceFlowState.brand, cat.name, "Doorstep in Jaipur"].filter(Boolean).join(" · ");
     const media = cat.image
-      ? '<img src="' + mediaUrl(cat.image) + '" alt="" width="64" height="64" loading="eager" decoding="async">'
+      ? '<img src="' + mediaUrl(cat.image) + '" alt="" width="72" height="72" loading="eager" decoding="async">'
       : flowIconSvg(cat.icon || cat.id);
     card.innerHTML =
       '<div class="flow-confirm-row">' +
         '<span class="flow-confirm-ico" aria-hidden="true">' + media + "</span>" +
         "<div>" +
-          "<strong>" + issueName + "</strong>" +
-          '<p class="muted">' + meta + "</p>" +
+          "<strong>" + escapeFlowText(issue.name) + "</strong>" +
+          '<p class="muted">' + escapeFlowText(meta) + "</p>" +
+          '<p class="flow-confirm-desc">' + escapeFlowText(issue.description) + "</p>" +
+          '<p class="flow-confirm-price"><span>Starting from</span> <strong>' +
+            escapeFlowText(issue.price) +
+          "</strong></p>" +
         "</div>" +
       "</div>" +
       '<div class="flow-confirm-actions">' +
@@ -1654,7 +1871,10 @@ function renderServiceFlow() {
     foot.hidden = false;
     cartCount.textContent = cart.length + (cart.length === 1 ? " service added" : " services added");
     cartSummary.textContent = cart
-      .map((item) => item.brand ? item.issue + " · " + item.brand : item.issue)
+      .map((item) => {
+        const label = item.brand ? item.issue + " · " + item.brand : item.issue;
+        return item.price ? label + " (" + item.price + ")" : label;
+      })
       .join(" · ");
   } else {
     foot.hidden = true;
@@ -1670,11 +1890,17 @@ function addFlowItemToCart() {
   const flow = serviceFlows[state.serviceKey];
   if (!state.issue && !state.category) return;
   if (flowHasBrands(flow) && !state.brand) return;
+  const enriched = enrichFlowIssue(
+    state.issue || { id: state.category.id, name: state.category.name },
+    state.category
+  );
   const item = {
     service: state.serviceKey,
     category: state.category ? state.category.name : "",
-    issue: state.issue ? state.issue.name : state.category.name,
-    brand: state.brand || ""
+    issue: enriched.name,
+    brand: state.brand || "",
+    price: enriched.price || "",
+    description: enriched.description || ""
   };
   state.cart.push(item);
   state.step = "categories";
@@ -1687,25 +1913,40 @@ function addFlowItemToCart() {
 function continueFlowBooking() {
   const cart = serviceFlowState.cart;
   const canUseCurrent = serviceFlowState.step === "confirm" && (serviceFlowState.issue || serviceFlowState.category);
+  const liveIssue = canUseCurrent
+    ? enrichFlowIssue(
+      serviceFlowState.issue || {
+        id: serviceFlowState.category ? serviceFlowState.category.id : "",
+        name: serviceFlowState.category ? serviceFlowState.category.name : ""
+      },
+      serviceFlowState.category
+    )
+    : null;
   const single = !cart.length && canUseCurrent
     ? [{
         service: serviceFlowState.serviceKey,
         category: serviceFlowState.category ? serviceFlowState.category.name : "",
-        issue: serviceFlowState.issue ? serviceFlowState.issue.name : (serviceFlowState.category ? serviceFlowState.category.name : ""),
-        brand: serviceFlowState.brand || ""
+        issue: liveIssue.name,
+        brand: serviceFlowState.brand || "",
+        price: liveIssue.price || "",
+        description: liveIssue.description || ""
       }]
     : cart;
   if (!single.length) return;
 
   const primary = single[0];
   const issueText = single
-    .map((item) => item.brand ? item.issue + " (" + item.brand + ")" : item.issue)
+    .map((item) => {
+      const bit = item.brand ? item.issue + " (" + item.brand + ")" : item.issue;
+      return item.price ? bit + " · from " + item.price : bit;
+    })
     .join("; ");
   const params = new URLSearchParams({
     service: primary.service,
     issue: issueText
   });
   if (primary.brand) params.set("brand", primary.brand);
+  if (primary.price) params.set("price", primary.price);
   if (serviceFlowDialog && serviceFlowDialog.open) serviceFlowDialog.close();
   location.href = "/book?" + params.toString();
 }
