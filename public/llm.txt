@@ -29,7 +29,7 @@ Contact: +91 90246 83436 · info.skypc@gmail.com · WhatsApp via wa.me/919024683
 ## Apps and related
 
 - [Android customer app](https://play.google.com/store/apps/details?id=com.skypc.skypcUser&hl=en_IN): Book and track service from mobile
-- [Partner landing](https://admin.skypc.in/): Marketing page for SKYPC partners and providers (not the CMS login)
+- [Partner landing](https://admin.skypc.in/): Opens at the subdomain root (not /partner); marketing page for partners/providers, not the CMS
 
 ## Optional
 

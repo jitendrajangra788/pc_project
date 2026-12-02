@@ -1,7 +1,12 @@
 import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
 import { authConfig } from "@/lib/auth.config";
-import { getRequestHost, isAdminLandingHost, SITE_URL } from "@/lib/site";
+import {
+  ADMIN_LANDING_URL,
+  getRequestHost,
+  isAdminLandingHost,
+  SITE_URL
+} from "@/lib/site";
 
 const { auth } = NextAuth(authConfig);
 
@@ -10,11 +15,20 @@ export default auth((req) => {
   const host = getRequestHost(req);
   const isLoggedIn = !!req.auth;
 
-  // admin.skypc.in → partner landing (NOT the CMS /admin desk)
+  // admin.skypc.in → partner landing at "/" (browser URL never shows /partner)
   if (isAdminLandingHost(host)) {
     // Never expose CMS routes on this subdomain.
     if (pathname.startsWith("/admin") || pathname.startsWith("/api/cms")) {
-      return NextResponse.redirect(new URL("/", SITE_URL));
+      const toMain = new URL("/", SITE_URL);
+      toMain.search = search;
+      return NextResponse.redirect(toMain);
+    }
+
+    // Clean URL: /partner → /
+    if (pathname === "/partner" || pathname === "/partner/") {
+      const home = req.nextUrl.clone();
+      home.pathname = "/";
+      return NextResponse.redirect(home);
     }
 
     if (
@@ -22,12 +36,12 @@ export default auth((req) => {
       pathname.startsWith("/_next") ||
       pathname === "/favicon.ico" ||
       pathname.startsWith("/images") ||
-      pathname.startsWith("/partner") ||
       pathname.startsWith("/favicon")
     ) {
       return NextResponse.next();
     }
 
+    // Internally serve partner page; keep public URL as admin.skypc.in/
     const rewriteUrl = req.nextUrl.clone();
     if (pathname === "/" || pathname === "") {
       rewriteUrl.pathname = "/partner";
@@ -36,6 +50,13 @@ export default auth((req) => {
     }
     rewriteUrl.search = search;
     return NextResponse.rewrite(rewriteUrl);
+  }
+
+  // Main domain: /partner → admin.skypc.in/
+  if (pathname === "/partner" || pathname === "/partner/") {
+    const toAdmin = new URL("/", ADMIN_LANDING_URL);
+    toAdmin.search = search;
+    return NextResponse.redirect(toAdmin);
   }
 
   if (pathname.startsWith("/admin/login")) {
