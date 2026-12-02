@@ -1,18 +1,78 @@
 export default function sitemap() {
-  const lastModified = "2026-11-24";
-  return [
-    { url: "https://skypc.in/", lastModified },
-    { url: "https://skypc.in/services", lastModified },
-    { url: "https://skypc.in/book", lastModified },
-    { url: "https://skypc.in/about", lastModified },
-    { url: "https://skypc.in/amc", lastModified },
-    { url: "https://skypc.in/faqs", lastModified },
-    { url: "https://skypc.in/contact", lastModified },
+  const lastModified = new Date("2026-12-02");
 
-    { url: "https://skypc.in/blog", lastModified },
-    { url: "https://skypc.in/blog/laptop-repair-jaipur", lastModified },
-    { url: "https://skypc.in/blog/cctv-installation-jaipur", lastModified },
-    { url: "https://skypc.in/blog/computer-amc-jaipur", lastModified },
-    { url: "https://skypc.in/blog/slow-wifi-jaipur", lastModified }
+  return [
+    {
+      url: "https://skypc.in/",
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 1
+    },
+    {
+      url: "https://skypc.in/services",
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 0.9
+    },
+    {
+      url: "https://skypc.in/book",
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 0.9
+    },
+    {
+      url: "https://skypc.in/about",
+      lastModified,
+      changeFrequency: "monthly",
+      priority: 0.7
+    },
+    {
+      url: "https://skypc.in/amc",
+      lastModified,
+      changeFrequency: "monthly",
+      priority: 0.8
+    },
+    {
+      url: "https://skypc.in/faqs",
+      lastModified,
+      changeFrequency: "monthly",
+      priority: 0.6
+    },
+    {
+      url: "https://skypc.in/contact",
+      lastModified,
+      changeFrequency: "monthly",
+      priority: 0.7
+    },
+    {
+      url: "https://skypc.in/blog",
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 0.8
+    },
+    {
+      url: "https://skypc.in/blog/laptop-repair-jaipur",
+      lastModified,
+      changeFrequency: "monthly",
+      priority: 0.7
+    },
+    {
+      url: "https://skypc.in/blog/cctv-installation-jaipur",
+      lastModified,
+      changeFrequency: "monthly",
+      priority: 0.7
+    },
+    {
+      url: "https://skypc.in/blog/computer-amc-jaipur",
+      lastModified,
+      changeFrequency: "monthly",
+      priority: 0.7
+    },
+    {
+      url: "https://skypc.in/blog/slow-wifi-jaipur",
+      lastModified,
+      changeFrequency: "monthly",
+      priority: 0.7
+    }
   ];
 }
