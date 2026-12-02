@@ -1,7 +1,12 @@
 import SiteFrame from "../../components/SiteFrame";
 import { safeReadLegacy } from "../../lib/legacy";
 import { isCmsDatabaseReady } from "../../lib/prisma";
-import { applyServicesToHtml, listPublishedServices } from "../../lib/services";
+import {
+  applyServicesToHtml,
+  injectCategoriesData,
+  listPublishedCategories,
+  listPublishedServices
+} from "../../lib/services";
 
 export const dynamic = "force-dynamic";
 
@@ -16,9 +21,15 @@ export async function generateMetadata() {
 
 export default async function ServicesPage() {
   const page = safeReadLegacy("services/index.html");
-  const services = isCmsDatabaseReady() ? await listPublishedServices() : [];
-  const html = services.length
+  const [services, categories] = await Promise.all([
+    isCmsDatabaseReady() ? listPublishedServices() : Promise.resolve([]),
+    isCmsDatabaseReady() ? listPublishedCategories() : Promise.resolve([])
+  ]);
+  let html = services.length
     ? applyServicesToHtml(page.html, services, { withImage: true })
     : page.html;
+  if (categories.length) {
+    html = injectCategoriesData(html, categories);
+  }
   return <SiteFrame html={html} kind="site" />;
 }

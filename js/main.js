@@ -120,47 +120,47 @@ const FLOW_ICONS = {
 };
 
 const FLOW_IMAGES = {
-  screen: "images/flow-screen.jpg",
-  battery: "images/flow-battery.jpg",
-  heating: "images/flow-heating.jpg",
-  keyboard: "images/flow-keyboard.jpg",
-  charging: "images/flow-charging.jpg",
-  performance: "images/flow-performance.jpg",
-  audio: "images/flow-audio.jpg",
-  other: "images/flow-other.jpg",
-  ports: "images/flow-ports.jpg",
-  software: "images/flow-software.jpg",
-  camera: "images/flow-camera.jpg",
-  wiring: "images/flow-wiring.jpg",
-  wifi: "images/flow-wifi.jpg",
-  print: "images/flow-print.jpg",
-  build: "images/flow-build.jpg",
-  amc: "images/flow-amc.jpg",
-  install: "images/flow-camera.jpg",
-  viewing: "images/flow-camera.jpg",
-  repair: "images/flow-other.jpg",
-  add: "images/flow-camera.jpg",
-  gaming: "images/flow-build.jpg",
-  office: "images/flow-software.jpg",
-  edit: "images/flow-performance.jpg",
-  upgrade: "images/flow-ports.jpg",
-  assemble: "images/flow-build.jpg",
-  advice: "images/flow-amc.jpg",
-  setup: "images/flow-print.jpg",
-  quality: "images/flow-print.jpg",
-  jam: "images/flow-wiring.jpg",
-  ink: "images/flow-battery.jpg",
-  error: "images/flow-software.jpg",
-  service: "images/flow-amc.jpg",
-  slow: "images/flow-wifi.jpg",
-  extend: "images/flow-wifi.jpg",
-  devices: "images/flow-ports.jpg",
-  secure: "images/flow-other.jpg",
-  home: "images/flow-amc.jpg",
-  laptop: "images/flow-screen.jpg",
-  printer: "images/flow-print.jpg",
-  cctv: "images/flow-camera.jpg",
-  custom: "images/flow-other.jpg"
+  screen: "/images/tiles/flow-screen.jpg",
+  battery: "/images/tiles/flow-battery.jpg",
+  heating: "/images/tiles/flow-heating.jpg",
+  keyboard: "/images/tiles/flow-keyboard.jpg",
+  charging: "/images/tiles/flow-charging.jpg",
+  performance: "/images/tiles/flow-performance.jpg",
+  audio: "/images/tiles/flow-audio.jpg",
+  other: "/images/tiles/flow-other.jpg",
+  ports: "/images/tiles/flow-ports.jpg",
+  software: "/images/tiles/flow-software.jpg",
+  camera: "/images/tiles/flow-camera.jpg",
+  wiring: "/images/tiles/flow-wiring.jpg",
+  wifi: "/images/tiles/flow-wifi.jpg",
+  print: "/images/tiles/flow-print.jpg",
+  build: "/images/tiles/flow-build.jpg",
+  amc: "/images/tiles/flow-amc.jpg",
+  install: "/images/tiles/flow-camera.jpg",
+  viewing: "/images/tiles/flow-camera.jpg",
+  repair: "/images/tiles/flow-other.jpg",
+  add: "/images/tiles/flow-camera.jpg",
+  gaming: "/images/tiles/flow-build.jpg",
+  office: "/images/tiles/flow-software.jpg",
+  edit: "/images/tiles/flow-performance.jpg",
+  upgrade: "/images/tiles/flow-ports.jpg",
+  assemble: "/images/tiles/flow-build.jpg",
+  advice: "/images/tiles/flow-amc.jpg",
+  setup: "/images/tiles/flow-print.jpg",
+  quality: "/images/tiles/flow-print.jpg",
+  jam: "/images/tiles/flow-wiring.jpg",
+  ink: "/images/tiles/flow-battery.jpg",
+  error: "/images/tiles/flow-software.jpg",
+  service: "/images/tiles/flow-amc.jpg",
+  slow: "/images/tiles/flow-wifi.jpg",
+  extend: "/images/tiles/flow-wifi.jpg",
+  devices: "/images/tiles/flow-ports.jpg",
+  secure: "/images/tiles/flow-other.jpg",
+  home: "/images/tiles/flow-amc.jpg",
+  laptop: "/images/tiles/flow-screen.jpg",
+  printer: "/images/tiles/flow-print.jpg",
+  cctv: "/images/tiles/flow-camera.jpg",
+  custom: "/images/tiles/flow-other.jpg"
 };
 
 function flowItem(id, name, icon, issues, image) {
@@ -530,8 +530,8 @@ function onScroll() {
 }
 
 function closeMenu() {
-  nav.classList.remove("open");
-  menuBtn.setAttribute("aria-expanded", "false");
+  if (nav) nav.classList.remove("open");
+  if (menuBtn) menuBtn.setAttribute("aria-expanded", "false");
   document.body.classList.remove("nav-open");
 }
 
@@ -1042,7 +1042,7 @@ Object.keys(serviceFlows).forEach((key) => {
 });
 
 function openService(name) {
-  const flowKey = resolveServiceFlowKey(name);
+  const flowKey = ensureServiceFlow(resolveServiceFlowKey(name) || name);
   if (flowKey && serviceFlows[flowKey]) {
     openServiceFlow(flowKey);
     return;
@@ -1052,7 +1052,14 @@ function openService(name) {
   document.querySelectorAll(".svc [data-service]").forEach((button) => {
     if (button.dataset.service === name) card = button.closest(".svc");
   });
-  if (!service && !card) return;
+  if (!service && !card) {
+    location.href = "/" + slugifyFlowPart(name) + "/";
+    return;
+  }
+  if (!serviceDialog || !dialogTitle || !dialogText || !dialogPoints) {
+    openServiceFlow(ensureServiceFlow(name));
+    return;
+  }
   dialogTitle.textContent = name || (card ? card.querySelector("h3").textContent : "");
   dialogText.textContent = (service && service.text) || (card ? card.querySelector("p").textContent : "");
   dialogPoints.replaceChildren();
@@ -1129,15 +1136,267 @@ function ensureServiceFlowDialog() {
 }
 
 const ALL_SERVICE_PICKS = [
-  { key: "Laptop Services", label: "Laptop", icon: "screen", image: "images/cat-laptop.jpg" },
-  { key: "Apple Services", label: "MacBook", icon: "software", image: "images/cat-macbook.jpg" },
-  { key: "Computer Services", label: "Computer", icon: "performance", image: "images/cat-computer.jpg" },
-  { key: "CCTV Services", label: "CCTV", icon: "camera", image: "images/cat-cctv.jpg" },
-  { key: "Custom PC Build", label: "PC Build", icon: "build", image: "images/cat-pc.jpg" },
-  { key: "Printer Services", label: "Printer", icon: "print", image: "images/cat-printer.jpg" },
-  { key: "Wifi Services", label: "Wi‑Fi", icon: "wifi", image: "images/cat-wifi.jpg" },
-  { key: "AMC Services", label: "AMC", icon: "amc", image: "images/cat-amc.jpg" }
+  { key: "Laptop Services", label: "Laptop", icon: "screen", image: "/images/cat-laptop.jpg" },
+  { key: "Apple Services", label: "MacBook", icon: "software", image: "/images/cat-macbook.jpg" },
+  { key: "Computer Services", label: "Computer", icon: "performance", image: "/images/cat-computer.jpg" },
+  { key: "CCTV Services", label: "CCTV", icon: "camera", image: "/images/cat-cctv.jpg" },
+  { key: "Custom PC Build", label: "PC Build", icon: "build", image: "/images/cat-pc.jpg" },
+  { key: "Printer Services", label: "Printer", icon: "print", image: "/images/cat-printer.jpg" },
+  { key: "Wifi Services", label: "Wi‑Fi", icon: "wifi", image: "/images/cat-wifi.jpg" },
+  { key: "AMC Services", label: "AMC", icon: "amc", image: "/images/cat-amc.jpg" }
 ];
+
+const FLOW_SERVICE_SLUGS = {
+  "Laptop Services": "laptop-repair",
+  "Apple Services": "macbook-repair",
+  "Computer Services": "computer-repair",
+  "CCTV Services": "cctv-installation",
+  "Custom PC Build": "custom-pc-build",
+  "Printer Services": "printer-repair",
+  "Wifi Services": "wifi-repair",
+  "AMC Services": "amc-plans"
+};
+
+const FLOW_SLUG_TO_SERVICE = Object.fromEntries(
+  Object.entries(FLOW_SERVICE_SLUGS).map(([key, slug]) => [slug, key])
+);
+
+const FLOW_RESERVED_SEGMENTS = new Set([
+  "admin", "api", "book", "services", "about", "contact", "faqs", "amc", "blog",
+  "partner", "coming-soon", "login", "images", "favicon.ico", "robots.txt",
+  "sitemap.xml", "_next", "media"
+]);
+
+let flowEntryUrl = "";
+let flowUrlSilent = false;
+let flowUrlWired = false;
+let flowPageTitle = "";
+
+function slugifyFlowPart(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/-{2,}/g, "-")
+    .replace(/^-+|-+$/g, "") || "item";
+}
+
+function serviceSlugForKey(key) {
+  return FLOW_SERVICE_SLUGS[key] || slugifyFlowPart(key);
+}
+
+function resolveServiceKeyFromSlug(slug) {
+  const clean = String(slug || "").toLowerCase();
+  if (!clean) return "";
+  if (FLOW_SLUG_TO_SERVICE[clean]) return FLOW_SLUG_TO_SERVICE[clean];
+  const compact = clean.replace(/-/g, "");
+  const fromMap = Object.keys(FLOW_SERVICE_SLUGS).find((key) =>
+    serviceSlugForKey(key) === clean || serviceSlugForKey(key).replace(/-/g, "") === compact
+  );
+  if (fromMap) return fromMap;
+  const fromFlows = Object.keys(serviceFlows).find((key) =>
+    serviceSlugForKey(key) === clean || slugifyFlowPart(key) === clean
+  );
+  if (fromFlows) return fromFlows;
+  return resolveServiceFlowKey(clean.replace(/-/g, " ")) || "";
+}
+
+function buildServiceFlowPath(state) {
+  if (!state) return "";
+  if (state.step === "all") return "/all-services";
+  if (!state.serviceKey) return "";
+  const parts = [serviceSlugForKey(state.serviceKey)];
+  if (state.category && state.step !== "categories") {
+    parts.push(slugifyFlowPart(state.category.name || state.category.id));
+  }
+  if (state.issue && (state.step === "brands" || state.step === "confirm")) {
+    parts.push(slugifyFlowPart(state.issue.name || state.issue.id));
+  }
+  if (state.brand && state.step === "confirm") {
+    parts.push(slugifyFlowPart(state.brand));
+  }
+  return "/" + parts.join("/");
+}
+
+function flowTitleFromState(state) {
+  if (!state) return "";
+  if (state.step === "all") return "All services";
+  const flow = serviceFlows[state.serviceKey];
+  const bits = [];
+  if (state.brand) bits.push(state.brand);
+  if (state.issue) bits.push(state.issue.name);
+  else if (state.category && state.step !== "categories") bits.push(state.category.name);
+  if (flow?.title) bits.push(flow.title);
+  return bits.filter(Boolean).join(" · ");
+}
+
+function rememberFlowEntryUrl() {
+  const dialogOpen = Boolean(serviceFlowDialog && serviceFlowDialog.open);
+  if (dialogOpen || flowEntryUrl) return;
+  flowEntryUrl = location.pathname + location.search + location.hash;
+}
+
+function syncServiceFlowUrl() {
+  if (typeof history === "undefined" || flowUrlSilent) return;
+  const dialogOpen = Boolean(serviceFlowDialog && serviceFlowDialog.open);
+  if (!dialogOpen && serviceFlowState.step !== "all" && !serviceFlowState.serviceKey) return;
+  const nextPath = buildServiceFlowPath(serviceFlowState);
+  if (!nextPath) return;
+  const current = location.pathname.replace(/\/$/, "") || "/";
+  const normalizedNext = nextPath.replace(/\/$/, "") || "/";
+  if (current === normalizedNext && !location.search) {
+    const label = flowTitleFromState(serviceFlowState);
+    if (label) document.title = label + " | SKYPC";
+    return;
+  }
+  history.pushState({ skypcFlow: true, path: normalizedNext }, "", normalizedNext);
+  const label = flowTitleFromState(serviceFlowState);
+  if (label) document.title = label + " | SKYPC";
+}
+
+function restoreFlowEntryUrl() {
+  if (flowUrlSilent) return;
+  const target = flowEntryUrl || "/";
+  flowEntryUrl = "";
+  const now = location.pathname + location.search + location.hash;
+  if (now !== target) {
+    history.pushState({ skypcFlow: false }, "", target);
+  }
+  if (flowPageTitle) {
+    document.title = flowPageTitle;
+    flowPageTitle = "";
+  }
+}
+
+function findFlowCategoryBySlug(flow, slug) {
+  const want = String(slug || "").toLowerCase();
+  return flowCategories(flow).find((item) =>
+    slugifyFlowPart(item.name) === want ||
+    slugifyFlowPart(item.id) === want ||
+    slugifyFlowPart(item.name).replace(/-/g, "") === want.replace(/-/g, "")
+  ) || null;
+}
+
+function findFlowIssueBySlug(category, slug) {
+  const want = String(slug || "").toLowerCase();
+  return (category?.issues || []).find((item) =>
+    slugifyFlowPart(item.name) === want ||
+    slugifyFlowPart(item.id) === want ||
+    slugifyFlowPart(item.name).replace(/-/g, "") === want.replace(/-/g, "")
+  ) || null;
+}
+
+function findFlowBrandBySlug(flow, slug) {
+  const want = String(slug || "").toLowerCase();
+  return (flow?.brands || []).find((brand) =>
+    slugifyFlowPart(brand) === want ||
+    slugifyFlowPart(brand).replace(/-/g, "") === want.replace(/-/g, "")
+  ) || null;
+}
+
+function parseServiceFlowPath(pathname) {
+  const parts = String(pathname || "")
+    .split("/")
+    .filter(Boolean)
+    .map((part) => decodeURIComponent(part).toLowerCase());
+  if (!parts.length) return null;
+  if (FLOW_RESERVED_SEGMENTS.has(parts[0])) return null;
+  if (parts[0] === "all-services") {
+    return { step: "all", serviceKey: "", category: null, issue: null, brand: null, fromAll: true };
+  }
+  const serviceKey = resolveServiceKeyFromSlug(parts[0]);
+  if (!serviceKey || !serviceFlows[serviceKey]) return null;
+  const flow = serviceFlows[serviceKey];
+  const state = {
+    step: "categories",
+    serviceKey,
+    category: null,
+    issue: null,
+    brand: null,
+    fromAll: false,
+    cart: serviceFlowState.cart || []
+  };
+  if (parts[1]) {
+    const category = findFlowCategoryBySlug(flow, parts[1]);
+    if (!category) return state;
+    state.category = category;
+    if (category.issues && category.issues.length) state.step = "issues";
+    else state.step = nextStepAfterIssue(flow);
+  }
+  if (parts[2] && state.category) {
+    const issue = findFlowIssueBySlug(state.category, parts[2]);
+    if (issue) {
+      state.issue = issue;
+      state.step = nextStepAfterIssue(flow);
+    } else {
+      const brand = findFlowBrandBySlug(flow, parts[2]);
+      if (brand) {
+        state.brand = brand;
+        state.step = "confirm";
+      }
+    }
+  }
+  if (parts[3] && state.issue) {
+    const brand = findFlowBrandBySlug(flow, parts[3]);
+    if (brand) {
+      state.brand = brand;
+      state.step = "confirm";
+    }
+  }
+  return state;
+}
+
+function applyServiceFlowFromPath(pathname, options) {
+  const parsed = parseServiceFlowPath(pathname);
+  if (!parsed) return false;
+  const opts = options || {};
+  serviceFlowDialog = ensureServiceFlowDialog();
+  wireServiceFlowDialog();
+  if (!flowPageTitle) flowPageTitle = document.title;
+  rememberFlowEntryUrl();
+  serviceFlowState = {
+    serviceKey: parsed.serviceKey || "",
+    step: parsed.step,
+    category: parsed.category,
+    issue: parsed.issue,
+    brand: parsed.brand,
+    cart: parsed.cart || [],
+    fromAll: Boolean(parsed.fromAll)
+  };
+  flowUrlSilent = true;
+  renderServiceFlow();
+  flowUrlSilent = false;
+  if (!serviceFlowDialog.open) showDialog(serviceFlowDialog);
+  if (opts.replaceUrl !== false) {
+    const path = buildServiceFlowPath(serviceFlowState);
+    if (path) history.replaceState({ skypcFlow: true, path }, "", path);
+  }
+  const label = flowTitleFromState(serviceFlowState);
+  if (label) document.title = label + " | SKYPC";
+  return true;
+}
+
+function wireServiceFlowUrl() {
+  if (flowUrlWired || typeof window === "undefined") return;
+  flowUrlWired = true;
+  window.addEventListener("popstate", () => {
+    const parsed = parseServiceFlowPath(location.pathname);
+    if (parsed) {
+      applyServiceFlowFromPath(location.pathname, { replaceUrl: false });
+      return;
+    }
+    if (serviceFlowDialog && serviceFlowDialog.open) {
+      flowUrlSilent = true;
+      serviceFlowDialog.close();
+      flowUrlSilent = false;
+    }
+    if (flowPageTitle) {
+      document.title = flowPageTitle;
+      flowPageTitle = "";
+    }
+    flowEntryUrl = "";
+  });
+}
 
 function openServiceFlow(serviceKey) {
   const key = ensureServiceFlow(serviceKey);
@@ -1145,6 +1404,8 @@ function openServiceFlow(serviceKey) {
   if (!flow) return;
   serviceFlowDialog = ensureServiceFlowDialog();
   wireServiceFlowDialog();
+  if (!flowPageTitle) flowPageTitle = document.title;
+  rememberFlowEntryUrl();
   serviceFlowState = {
     serviceKey: key,
     step: "categories",
@@ -1161,6 +1422,8 @@ function openServiceFlow(serviceKey) {
 function openAllServicesPicker() {
   serviceFlowDialog = ensureServiceFlowDialog();
   wireServiceFlowDialog();
+  if (!flowPageTitle) flowPageTitle = document.title;
+  rememberFlowEntryUrl();
   serviceFlowState = {
     serviceKey: "",
     step: "all",
@@ -1225,7 +1488,9 @@ function setFlowLead(leadEl, text) {
 
 function flowMediaHtml(image, icon, size) {
   if (image) {
-    return '<img src="' + image + '" alt="" width="' + (size || 96) + '" height="' + (size || 96) + '" loading="lazy">';
+    const src = mediaUrl(image);
+    const px = size || 132;
+    return '<img src="' + src + '" alt="" width="' + px + '" height="' + px + '" loading="eager" decoding="async" fetchpriority="high">';
   }
   return flowIconSvg(icon || "other");
 }
@@ -1367,7 +1632,7 @@ function renderServiceFlow() {
       : cat.name;
     const meta = [serviceFlowState.brand, cat.name, "Doorstep in Jaipur"].filter(Boolean).join(" · ");
     const media = cat.image
-      ? '<img src="' + cat.image + '" alt="" width="64" height="64" loading="lazy">'
+      ? '<img src="' + mediaUrl(cat.image) + '" alt="" width="64" height="64" loading="eager" decoding="async">'
       : flowIconSvg(cat.icon || cat.id);
     card.innerHTML =
       '<div class="flow-confirm-row">' +
@@ -1396,6 +1661,8 @@ function renderServiceFlow() {
     cartCount.textContent = "0 added";
     cartSummary.textContent = "";
   }
+
+  syncServiceFlowUrl();
 }
 
 function addFlowItemToCart() {
@@ -1447,6 +1714,9 @@ function wireServiceFlowDialog() {
   serviceFlowDialog = ensureServiceFlowDialog();
   if (serviceFlowWired) return;
   serviceFlowWired = true;
+  serviceFlowDialog.addEventListener("close", () => {
+    if (!flowUrlSilent) restoreFlowEntryUrl();
+  });
   serviceFlowDialog.addEventListener("click", (event) => {
     const target = event.target;
     if (target.closest("[data-flow-back]")) {
@@ -1550,6 +1820,25 @@ function syncServiceSelectOptions() {
   if (current) serviceSelect.value = current;
 }
 
+function decorateServiceSlugLinks() {
+  document.querySelectorAll("[data-service]").forEach((el) => {
+    const raw = el.dataset.service || "";
+    const key = ensureServiceFlow(resolveServiceFlowKey(raw) || raw);
+    if (!key || !serviceFlows[key]) return;
+    const href = "/" + serviceSlugForKey(key);
+    el.dataset.flowHref = href;
+    if (el.tagName === "A") {
+      el.setAttribute("href", href);
+      return;
+    }
+    if (!el.getAttribute("title")) el.setAttribute("title", href);
+  });
+  document.querySelectorAll("[data-open-all-services]").forEach((el) => {
+    el.dataset.flowHref = "/all-services";
+    if (el.tagName === "A") el.setAttribute("href", "/all-services");
+  });
+}
+
 export function bootSite() {
   if (typeof document === "undefined") return function () {};
   hydrateCmsServices();
@@ -1575,6 +1864,7 @@ export function bootSite() {
   syncServiceSelectOptions();
   wireSupportModal();
   wireServiceFlowDialog();
+  wireServiceFlowUrl();
   wireDialogBackdropClose(
     serviceDialog,
     policyDialog,
@@ -1582,25 +1872,30 @@ export function bootSite() {
     document.getElementById("comingSoonDialog"),
     document.getElementById("serviceFlowDialog")
   );
+  if (parseServiceFlowPath(location.pathname)) {
+    applyServiceFlowFromPath(location.pathname);
+  }
+  decorateServiceSlugLinks();
   wireComingSoonModal();
-  if (!header || !menuBtn || !nav) return function () {};
 
   const meta = document.querySelector('meta[name="description"]');
   originalTitle = document.title;
   originalDescription = meta ? meta.content : "";
 
-  onScroll();
-  window.addEventListener("scroll", onScroll, { passive: true });
-
-menuBtn.addEventListener("click", () => {
-  const open = nav.classList.toggle("open");
-  menuBtn.setAttribute("aria-expanded", String(open));
-  document.body.classList.toggle("nav-open", open);
-});
-
-nav.addEventListener("click", (event) => {
-  if (event.target.closest("a")) closeMenu();
-});
+  if (header) {
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+  }
+  if (menuBtn && nav) {
+    menuBtn.addEventListener("click", () => {
+      const open = nav.classList.toggle("open");
+      menuBtn.setAttribute("aria-expanded", String(open));
+      document.body.classList.toggle("nav-open", open);
+    });
+    nav.addEventListener("click", (event) => {
+      if (event.target.closest("a")) closeMenu();
+    });
+  }
 
   const onKey = (event) => {
     if (event.key === "Escape") {
@@ -1620,7 +1915,7 @@ nav.addEventListener("click", (event) => {
     }
 
     const closer = event.target.closest("[data-close]");
-    if (closer) closer.closest("dialog").close();
+    if (closer) closer.closest("dialog")?.close();
 
     if (event.target.closest("[data-open-all-services]")) {
       event.preventDefault();
@@ -1629,16 +1924,31 @@ nav.addEventListener("click", (event) => {
     }
 
     const serviceBtn = event.target.closest("[data-service]");
+    const serviceLink = event.target.closest("a[href^='/'][data-service], a[data-flow-href]");
+    if (serviceLink && serviceBtn === serviceLink) {
+      event.preventDefault();
+    }
     const serviceCard = serviceBtn ? null : event.target.closest(".svc");
     const serviceName = serviceBtn
       ? serviceBtn.dataset.service
       : serviceCard && serviceCard.querySelector("[data-service]")
         ? serviceCard.querySelector("[data-service]").dataset.service
         : "";
-    if (serviceName && serviceDialog) openService(serviceName);
+    if (serviceName) {
+      openService(serviceName);
+      return;
+    }
 
     const planBtn = event.target.closest("[data-plan]");
-    if (planBtn) selectPlan(planBtn.dataset.plan);
+    if (planBtn) {
+      const planName = planBtn.dataset.plan || "";
+      if (/amc/i.test(planName) && serviceFlows["AMC Services"]) {
+        openServiceFlow("AMC Services");
+        return;
+      }
+      selectPlan(planName);
+      return;
+    }
 
     const policyBtn = event.target.closest("[data-policy]");
     if (policyBtn && policyDialog) {
@@ -2184,19 +2494,21 @@ function serviceIcon(title, index) {
 
 function servicePhoto(title) {
   const name = String(title || "").toLowerCase();
-  if (name.indexOf("apple") !== -1 || name.indexOf("mac") !== -1) return "images/cat-macbook.jpg";
-  if (name.indexOf("laptop") !== -1) return "images/cat-laptop.jpg";
-  if (name.indexOf("print") !== -1) return "images/cat-printer.jpg";
-  if (name.indexOf("cctv") !== -1 || name.indexOf("camera") !== -1) return "images/cat-cctv.jpg";
-  if (name.indexOf("wifi") !== -1 || name.indexOf("wi-fi") !== -1 || name.indexOf("network") !== -1) return "images/slow-wifi.jpg";
-  if (name.indexOf("amc") !== -1) return "images/computer-amc.jpg";
-  if (name.indexOf("custom pc") !== -1 || name.indexOf("computer") !== -1 || name.indexOf("desktop") !== -1) return "images/cat-pc.jpg";
-  return "images/cat-laptop.jpg";
+  if (name.indexOf("apple") !== -1 || name.indexOf("mac") !== -1) return "/images/cat-macbook.jpg";
+  if (name.indexOf("laptop") !== -1) return "/images/cat-laptop.jpg";
+  if (name.indexOf("print") !== -1) return "/images/cat-printer.jpg";
+  if (name.indexOf("cctv") !== -1 || name.indexOf("camera") !== -1) return "/images/cat-cctv.jpg";
+  if (name.indexOf("wifi") !== -1 || name.indexOf("wi-fi") !== -1 || name.indexOf("network") !== -1) return "/images/slow-wifi.jpg";
+  if (name.indexOf("amc") !== -1) return "/images/computer-amc.jpg";
+  if (name.indexOf("custom pc") !== -1 || name.indexOf("computer") !== -1 || name.indexOf("desktop") !== -1) return "/images/cat-pc.jpg";
+  return "/images/cat-laptop.jpg";
 }
 
 function mediaUrl(path) {
-  const clean = String(path || "").replace(/^\.\//, "").replace(/^\//, "");
-  return "/" + clean;
+  const raw = String(path || "").trim();
+  if (!raw) return "";
+  if (/^(https?:)?\/\//i.test(raw) || raw.startsWith("data:")) return raw;
+  return "/" + raw.replace(/^\.\//, "").replace(/^\//, "");
 }
 
 const searchHints = [
@@ -2261,11 +2573,16 @@ function closeHeaderSearch() {
 
 function pickServiceFromSearch(name) {
   if (!name) return;
-  if (typeof openService === "function" && serviceDialog) {
+  const flowKey = resolveServiceFlowKey(name);
+  if (flowKey && serviceFlows[flowKey]) {
+    openServiceFlow(flowKey);
+    return;
+  }
+  if (typeof openService === "function") {
     openService(name);
     return;
   }
-  location.href = "/book?service=" + encodeURIComponent(name);
+  location.href = "/" + serviceSlugForKey(name) + "/";
 }
 
 function serviceImage(name) {

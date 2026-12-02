@@ -75,6 +75,24 @@ export default auth((req) => {
     return NextResponse.redirect(login);
   }
 
+  // Service booking flow deep links on any page path:
+  // /macbook-repair/screen/ → homepage shell + client opens the matching modal
+  const flowParts = pathname.split("/").filter(Boolean);
+  const reserved = new Set([
+    "admin", "api", "book", "services", "about", "contact", "faqs", "amc", "blog",
+    "partner", "coming-soon", "login", "images", "media", "_next"
+  ]);
+  const slugPart = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i;
+  const isFlowPath =
+    flowParts.length > 0 &&
+    !reserved.has(flowParts[0].toLowerCase()) &&
+    flowParts.every((part) => slugPart.test(part));
+  if (isFlowPath) {
+    const home = req.nextUrl.clone();
+    home.pathname = "/";
+    return NextResponse.rewrite(home);
+  }
+
   return NextResponse.next();
 });
 
