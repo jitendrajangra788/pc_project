@@ -100,7 +100,7 @@ export default function CategoriesManager({ initialItems = [] }) {
       <article className="cms-card">
         <div className="cms-media-toolbar">
           <p className="cms-muted" style={{ margin: 0, flex: 1 }}>
-            Add a category with photo, publish it, and turn on Show in All — it appears in the site All services popup.
+            Add a category with photo, publish it, and turn on Show in All. Link any service to this category in Services — names do not need to match.
           </p>
           <button type="button" className="cms-btn cms-btn-primary" onClick={startCreate}>
             Add category

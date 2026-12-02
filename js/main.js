@@ -897,6 +897,81 @@ function normalizeFlowFromCms(flow, fallbackName) {
   };
 }
 
+function aliasKey(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[_/]+/g, " ")
+    .replace(/\s+/g, " ");
+}
+
+const serviceFlowAliasMap = Object.create(null);
+
+function rememberFlowAlias(alias, flowKey) {
+  const key = aliasKey(alias);
+  if (!key || !flowKey) return;
+  serviceFlowAliasMap[key] = flowKey;
+  serviceFlowAliasMap[key.replace(/\s+/g, "-")] = flowKey;
+  serviceFlowAliasMap[key.replace(/\s+/g, "")] = flowKey;
+}
+
+function registerServiceFlow(flowKey, flow, aliases) {
+  if (!flowKey || !flow) return;
+  serviceFlows[flowKey] = flow;
+  rememberFlowAlias(flowKey, flowKey);
+  (aliases || []).forEach((alias) => rememberFlowAlias(alias, flowKey));
+}
+
+function builtinFlowKeyFromText(...parts) {
+  const hay = aliasKey(parts.filter(Boolean).join(" "));
+  if (!hay) return "";
+  if (/(macbook|mac book|\bmac\b|apple)/.test(hay)) return "Apple Services";
+  if (/(custom pc|pc build|gaming pc)/.test(hay)) return "Custom PC Build";
+  if (/(laptop)/.test(hay)) return "Laptop Services";
+  if (/(computer|desktop)/.test(hay)) return "Computer Services";
+  if (/(cctv|camera)/.test(hay)) return "CCTV Services";
+  if (/(printer|print)/.test(hay)) return "Printer Services";
+  if (/(wifi|wi-fi|wi fi|router|network)/.test(hay)) return "Wifi Services";
+  if (/(amc|maintenance)/.test(hay)) return "AMC Services";
+  return "";
+}
+
+function resolveServiceFlowKey(rawKey) {
+  const direct = String(rawKey || "").trim();
+  if (!direct) return "";
+  if (serviceFlows[direct]) return direct;
+  const aliased = serviceFlowAliasMap[aliasKey(direct)]
+    || serviceFlowAliasMap[aliasKey(direct).replace(/\s+/g, "-")]
+    || serviceFlowAliasMap[aliasKey(direct).replace(/\s+/g, "")];
+  if (aliased && serviceFlows[aliased]) return aliased;
+  const builtin = builtinFlowKeyFromText(direct);
+  if (builtin && serviceFlows[builtin]) return builtin;
+  return direct;
+}
+
+function ensureServiceFlow(rawKey) {
+  const key = resolveServiceFlowKey(rawKey) || String(rawKey || "").trim();
+  if (!key) return "";
+  if (serviceFlows[key]) return key;
+  serviceFlows[key] = {
+    title: key,
+    brandLabel: "Select option",
+    brands: [],
+    sections: [{
+      title: "Popular issues",
+      items: [{
+        id: "general",
+        name: "General",
+        icon: "other",
+        image: FLOW_IMAGES.other,
+        issues: [{ id: "help", name: "Need help with this service" }]
+      }]
+    }]
+  };
+  rememberFlowAlias(key, key);
+  return key;
+}
+
 function hydrateCmsServices() {
   const node = document.getElementById("cms-services-data");
   if (!node) return;
@@ -911,7 +986,13 @@ function hydrateCmsServices() {
         imageUrl: item.imageUrl || ""
       };
       const flow = normalizeFlowFromCms(item.flow, item.name);
-      if (flow) serviceFlows[item.name] = flow;
+      if (!flow) return;
+      registerServiceFlow(item.name, flow, [
+        item.slug,
+        item.category && item.category.name,
+        item.category && item.category.slug,
+        item.category && item.category.pickerLabel
+      ]);
     });
   } catch (error) {
     console.warn("cms services hydrate failed", error);
@@ -924,12 +1005,21 @@ function hydrateCmsCategories() {
   try {
     const list = JSON.parse(node.textContent || "[]");
     if (!Array.isArray(list) || !list.length) return;
-    const mapped = list.map((item) => ({
-      key: item.name,
-      label: item.pickerLabel || item.name,
-      icon: "other",
-      image: item.imageUrl || ""
-    })).filter((item) => item.key);
+    const mapped = list.map((item) => {
+      const serviceKey = resolveServiceFlowKey(
+        item.serviceKey || item.serviceSlug || item.slug || item.name
+      ) || item.serviceKey || item.name;
+      rememberFlowAlias(item.name, serviceKey);
+      rememberFlowAlias(item.slug, serviceKey);
+      rememberFlowAlias(item.pickerLabel, serviceKey);
+      rememberFlowAlias(item.id, serviceKey);
+      return {
+        key: serviceKey,
+        label: item.pickerLabel || item.name,
+        icon: "other",
+        image: item.imageUrl || ""
+      };
+    }).filter((item) => item.key);
     if (!mapped.length) return;
     ALL_SERVICE_PICKS.splice(0, ALL_SERVICE_PICKS.length, ...mapped);
   } catch (error) {
@@ -937,9 +1027,16 @@ function hydrateCmsCategories() {
   }
 }
 
+Object.keys(serviceFlows).forEach((key) => {
+  rememberFlowAlias(key, key);
+  rememberFlowAlias(key.replace(/\s+services$/i, ""), key);
+  rememberFlowAlias(builtinFlowKeyFromText(key), key);
+});
+
 function openService(name) {
-  if (serviceFlows[name]) {
-    openServiceFlow(name);
+  const flowKey = resolveServiceFlowKey(name);
+  if (flowKey && serviceFlows[flowKey]) {
+    openServiceFlow(flowKey);
     return;
   }
   const service = services[name];
@@ -1035,12 +1132,13 @@ const ALL_SERVICE_PICKS = [
 ];
 
 function openServiceFlow(serviceKey) {
-  const flow = serviceFlows[serviceKey];
+  const key = ensureServiceFlow(serviceKey);
+  const flow = serviceFlows[key];
   if (!flow) return;
   serviceFlowDialog = ensureServiceFlowDialog();
   wireServiceFlowDialog();
   serviceFlowState = {
-    serviceKey: serviceKey,
+    serviceKey: key,
     step: "categories",
     category: null,
     issue: null,
@@ -1327,24 +1425,8 @@ function wireServiceFlowDialog() {
     }
     const servicePick = target.closest("[data-flow-service]");
     if (servicePick) {
-      const key = servicePick.dataset.flowService;
-      if (!serviceFlows[key]) {
-        serviceFlows[key] = {
-          title: key,
-          brandLabel: "Select option",
-          brands: [],
-          sections: [{
-            title: "Popular issues",
-            items: [{
-              id: "general",
-              name: "General",
-              icon: "other",
-              image: FLOW_IMAGES.other,
-              issues: [{ id: "help", name: "Need help with this service" }]
-            }]
-          }]
-        };
-      }
+      const key = ensureServiceFlow(servicePick.dataset.flowService);
+      if (!key || !serviceFlows[key]) return;
       serviceFlowState.serviceKey = key;
       serviceFlowState.step = "categories";
       serviceFlowState.category = null;

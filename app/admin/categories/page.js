@@ -22,7 +22,7 @@ export default async function AdminCategoriesPage() {
   return (
     <CmsShell
       title="Categories"
-      lead="Add categories with photos. Published + Show in All appear in the Urban All services picker."
+      lead="Add categories with photos. Link a service under Services — flow opens from that link, not by matching names."
       actions={
         <>
           <Link className="cms-btn cms-btn-ghost" href="/admin/services">
