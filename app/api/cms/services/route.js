@@ -16,6 +16,7 @@ const serviceSchema = z.object({
   flow: z
     .object({
       title: z.string().optional(),
+      lead: z.string().optional(),
       brandLabel: z.string().optional(),
       brands: z.array(z.string()).optional(),
       sections: z
@@ -29,7 +30,14 @@ const serviceSchema = z.object({
                 icon: z.string().optional(),
                 image: z.string().optional().nullable(),
                 issues: z
-                  .array(z.object({ id: z.string().optional(), name: z.string().min(1) }))
+                  .array(
+                    z.object({
+                      id: z.string().optional(),
+                      name: z.string().min(1),
+                      description: z.string().optional().nullable(),
+                      price: z.string().optional().nullable()
+                    })
+                  )
                   .optional()
               })
             )

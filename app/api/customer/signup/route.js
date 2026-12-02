@@ -1,0 +1,105 @@
+import { z } from "zod";
+import { jsonError } from "@/lib/cms";
+import {
+  hashCustomerPassword,
+  normalizeSignupFields,
+  publicCustomer,
+  validatePassword,
+  validatePincode
+} from "@/lib/customer-auth";
+import { writeCustomerSessionCookie } from "@/lib/customer-session";
+import {
+  assertPhoneVerifyToken,
+  isMsg91Configured,
+  verifyMsg91Otp
+} from "@/lib/msg91";
+import { getPrisma, isCmsDatabaseReady } from "@/lib/prisma";
+
+const schema = z.object({
+  name: z.string().trim().min(2).max(80),
+  phone: z.string().trim().min(10).max(15),
+  address: z.string().trim().min(5).max(200),
+  pincode: z.string().trim().min(6).max(10),
+  password: z.string().min(6).max(72),
+  otp: z.string().trim().min(4).max(9).optional(),
+  verifyToken: z.string().trim().optional()
+});
+
+export async function POST(request) {
+  try {
+    if (!isCmsDatabaseReady()) {
+      return jsonError("Signup is unavailable right now.", 503);
+    }
+    const body = schema.parse(await request.json());
+    const { phone, name, address, pincode, password } = normalizeSignupFields(body);
+    if (!phone) return jsonError("Enter a valid 10-digit mobile number.", 400);
+    if (name.length < 2) return jsonError("Enter your name.", 400);
+    if (address.length < 5) return jsonError("Enter your address.", 400);
+    const pinError = validatePincode(pincode);
+    if (pinError) return jsonError(pinError, 400);
+    const passError = validatePassword(password);
+    if (passError) return jsonError(passError, 400);
+
+    const otpConfigured = isMsg91Configured();
+    if (otpConfigured) {
+      const otp = String(body.otp || "").replace(/\D/g, "");
+      const verifyToken = String(body.verifyToken || "").trim();
+      let verified = false;
+      if (otp && /^\d{4,9}$/.test(otp)) {
+        const result = await verifyMsg91Otp(phone, otp);
+        if (!result.ok) {
+          return jsonError(String(result.data?.message || "OTP verification failed."), 400);
+        }
+        verified = true;
+      } else if (verifyToken && assertPhoneVerifyToken(verifyToken, phone)) {
+        verified = true;
+      }
+      if (!verified) {
+        return jsonError("Verify your phone with OTP before creating account.", 400);
+      }
+    }
+
+    const prisma = getPrisma();
+    const existing = await prisma.customer.findUnique({ where: { phone } });
+    if (existing?.passwordHash) {
+      return jsonError("Account already exists. Please login with phone & password.", 409);
+    }
+
+    const passwordHash = await hashCustomerPassword(password);
+    const customer = existing
+      ? await prisma.customer.update({
+          where: { phone },
+          data: {
+            name,
+            address,
+            pincode,
+            passwordHash,
+            lastLogin: new Date()
+          }
+        })
+      : await prisma.customer.create({
+          data: {
+            phone,
+            name,
+            address,
+            pincode,
+            passwordHash,
+            lastLogin: new Date()
+          }
+        });
+
+    const sessionCustomer = publicCustomer(customer);
+    await writeCustomerSessionCookie(sessionCustomer);
+    return Response.json({
+      ok: true,
+      customer: sessionCustomer,
+      message: "Account created. You can login with phone & password anytime."
+    }, { status: 201 });
+  } catch (error) {
+    if (error?.name === "ZodError") {
+      return jsonError("Fill name, phone, address, PIN and password.", 400);
+    }
+    console.error("customer signup failed", error);
+    return jsonError(error.message || "Signup failed", 500);
+  }
+}

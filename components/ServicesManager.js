@@ -4,12 +4,30 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import MediaPicker from "@/components/MediaPicker";
 
+function slugPart(value, fallback) {
+  return (
+    String(value || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "") || fallback
+  );
+}
+
+function blankIssue() {
+  return {
+    id: "",
+    name: "",
+    description: "",
+    price: ""
+  };
+}
+
 function blankFlowItem() {
   return {
     id: "",
     name: "",
     image: "",
-    issuesText: ""
+    issues: [blankIssue()]
   };
 }
 
@@ -23,6 +41,7 @@ function blankService() {
     imageUrl: "",
     features: [],
     flowTitle: "",
+    flowLead: "",
     brandLabel: "",
     brandsText: "",
     flowItems: [],
@@ -33,20 +52,38 @@ function blankService() {
   };
 }
 
+function normalizeIssue(issue, issueIndex) {
+  if (typeof issue === "string") {
+    return {
+      id: slugPart(issue, `issue-${issueIndex + 1}`),
+      name: issue,
+      description: "",
+      price: ""
+    };
+  }
+  return {
+    id: issue?.id || slugPart(issue?.name, `issue-${issueIndex + 1}`),
+    name: issue?.name || "",
+    description: issue?.description || "",
+    price: issue?.price || ""
+  };
+}
+
 function flowEditorState(flow) {
   const section = flow?.sections?.[0];
   const items = Array.isArray(section?.items) ? section.items : Array.isArray(flow?.items) ? flow.items : [];
   return {
     flowTitle: flow?.title || "",
+    flowLead: flow?.lead || "",
     brandLabel: flow?.brandLabel || "",
     brandsText: Array.isArray(flow?.brands) ? flow.brands.join(", ") : "",
     flowItems: items.map((item, index) => ({
       id: item.id || `item-${index + 1}`,
       name: item.name || "",
       image: item.image || "",
-      issuesText: Array.isArray(item.issues)
-        ? item.issues.map((issue) => issue.name || issue).join("\n")
-        : ""
+      issues: Array.isArray(item.issues) && item.issues.length
+        ? item.issues.map((issue, issueIndex) => normalizeIssue(issue, issueIndex))
+        : [blankIssue()]
     }))
   };
 }
@@ -56,23 +93,19 @@ function buildFlowPayload(editing) {
     .map((item, index) => {
       const name = String(item.name || "").trim();
       if (!name) return null;
-      const id =
-        String(item.id || name)
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/(^-|-$)/g, "") || `item-${index + 1}`;
-      const issues = String(item.issuesText || "")
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .map((issueName, issueIndex) => ({
-          id:
-            issueName
-              .toLowerCase()
-              .replace(/[^a-z0-9]+/g, "-")
-              .replace(/(^-|-$)/g, "") || `issue-${issueIndex + 1}`,
-          name: issueName
-        }));
+      const id = slugPart(item.id || name, `item-${index + 1}`);
+      const issues = (item.issues || [])
+        .map((issue, issueIndex) => {
+          const issueName = String(issue.name || "").trim();
+          if (!issueName) return null;
+          return {
+            id: slugPart(issue.id || issueName, `issue-${issueIndex + 1}`),
+            name: issueName,
+            description: String(issue.description || "").trim(),
+            price: String(issue.price || "").trim()
+          };
+        })
+        .filter(Boolean);
       return {
         id,
         name,
@@ -83,12 +116,13 @@ function buildFlowPayload(editing) {
     })
     .filter(Boolean);
 
-  if (!items.length && !editing.flowTitle && !editing.brandLabel && !editing.brandsText) {
+  if (!items.length && !editing.flowTitle && !editing.flowLead && !editing.brandLabel && !editing.brandsText) {
     return null;
   }
 
   return {
     title: editing.flowTitle || editing.name,
+    lead: editing.flowLead || "",
     brandLabel: editing.brandLabel || "Select option",
     brands: String(editing.brandsText || "")
       .split(",")
@@ -152,6 +186,19 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
     });
   }
 
+  function updateFlowIssue(itemIndex, issueIndex, patch) {
+    setEditing((prev) => {
+      if (!prev) return prev;
+      const flowItems = [...(prev.flowItems || [])];
+      const current = { ...(flowItems[itemIndex] || blankFlowItem()) };
+      const issues = [...(current.issues || [])];
+      issues[issueIndex] = { ...(issues[issueIndex] || blankIssue()), ...patch };
+      current.issues = issues;
+      flowItems[itemIndex] = current;
+      return { ...prev, flowItems };
+    });
+  }
+
   function addFlowItem() {
     setEditing((prev) =>
       prev
@@ -170,6 +217,29 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
         ...prev,
         flowItems: (prev.flowItems || []).filter((_, itemIndex) => itemIndex !== index)
       };
+    });
+  }
+
+  function addFlowIssue(itemIndex) {
+    setEditing((prev) => {
+      if (!prev) return prev;
+      const flowItems = [...(prev.flowItems || [])];
+      const current = { ...(flowItems[itemIndex] || blankFlowItem()) };
+      current.issues = [...(current.issues || []), blankIssue()];
+      flowItems[itemIndex] = current;
+      return { ...prev, flowItems };
+    });
+  }
+
+  function removeFlowIssue(itemIndex, issueIndex) {
+    setEditing((prev) => {
+      if (!prev) return prev;
+      const flowItems = [...(prev.flowItems || [])];
+      const current = { ...(flowItems[itemIndex] || blankFlowItem()) };
+      const nextIssues = (current.issues || []).filter((_, index) => index !== issueIndex);
+      current.issues = nextIssues.length ? nextIssues : [blankIssue()];
+      flowItems[itemIndex] = current;
+      return { ...prev, flowItems };
     });
   }
 
@@ -194,6 +264,7 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
     delete payload.featuresText;
     delete payload.category;
     delete payload.flowTitle;
+    delete payload.flowLead;
     delete payload.brandLabel;
     delete payload.brandsText;
     delete payload.flowItems;
@@ -257,7 +328,8 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
           </button>
         </div>
         <p className="cms-muted" style={{ margin: "10px 0 0" }}>
-          Published services show on the site. Use Popular issues below to add photo tiles for the Urban booking flow.
+          Publish a service, link a category, then manage categories → sub-issues → price & description below. That
+          data powers the booking popup on the website.
         </p>
         {message ? <p className="cms-success" style={{ marginTop: 12 }}>{message}</p> : null}
         {error ? <p className="cms-error" style={{ marginTop: 12 }}>{error}</p> : null}
@@ -358,7 +430,7 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
                 />
               ) : null}
               <label className="cms-field">
-                Category
+                Category (All services / homepage picker)
                 <select
                   value={editing.categoryId || ""}
                   onChange={(event) => setEditing((prev) => ({ ...prev, categoryId: event.target.value }))}
@@ -408,9 +480,10 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
               </div>
 
               <div style={{ marginTop: 10, paddingTop: 12, borderTop: "1px solid #e5edf7" }}>
-                <h3 style={{ margin: "0 0 8px", fontSize: 15 }}>Urban flow / Popular issues</h3>
+                <h3 style={{ margin: "0 0 8px", fontSize: 15 }}>Booking flow: categories & prices</h3>
                 <p className="cms-muted" style={{ margin: "0 0 10px" }}>
-                  Add photo tiles customers see after opening this service. Leave empty to keep the default flow.
+                  Category = Screen / Battery tile. Sub-issue = cracked screen etc. Add price (₹1,999) and short
+                  description for each. Leave empty to keep the built-in default flow.
                 </p>
                 <label className="cms-field">
                   Flow title
@@ -421,15 +494,23 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
                   />
                 </label>
                 <label className="cms-field">
-                  Brand step label
+                  Flow subtitle / lead
                   <input
-                    value={editing.brandLabel || ""}
-                    onChange={(event) => setEditing((prev) => ({ ...prev, brandLabel: event.target.value }))}
-                    placeholder="Select brand"
+                    value={editing.flowLead || ""}
+                    onChange={(event) => setEditing((prev) => ({ ...prev, flowLead: event.target.value }))}
+                    placeholder="Pick an issue — clear starting price for Jaipur visits"
                   />
                 </label>
                 <label className="cms-field">
-                  Brands (comma separated)
+                  Brand / device step label
+                  <input
+                    value={editing.brandLabel || ""}
+                    onChange={(event) => setEditing((prev) => ({ ...prev, brandLabel: event.target.value }))}
+                    placeholder="Choose your laptop brand"
+                  />
+                </label>
+                <label className="cms-field">
+                  Brands / options (comma separated)
                   <input
                     value={editing.brandsText || ""}
                     onChange={(event) => setEditing((prev) => ({ ...prev, brandsText: event.target.value }))}
@@ -450,8 +531,19 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
                       background: "#f8fbff"
                     }}
                   >
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
+                      <strong style={{ fontSize: 13 }}>Category {index + 1}</strong>
+                      <button
+                        type="button"
+                        className="cms-btn cms-btn-danger"
+                        style={{ minHeight: 34, padding: "0 10px" }}
+                        onClick={() => removeFlowItem(index)}
+                      >
+                        Remove category
+                      </button>
+                    </div>
                     <label className="cms-field">
-                      Issue category name
+                      Category name
                       <input
                         value={item.name || ""}
                         onChange={(event) => updateFlowItem(index, { name: event.target.value })}
@@ -459,11 +551,11 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
                       />
                     </label>
                     <label className="cms-field">
-                      Photo URL
+                      Category photo URL
                       <input
                         value={item.image || ""}
                         onChange={(event) => updateFlowItem(index, { image: event.target.value })}
-                        placeholder="/images/flow-screen.jpg"
+                        placeholder="/images/tiles/flow-screen.jpg"
                       />
                     </label>
                     <div className="cms-actions">
@@ -477,14 +569,6 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
                       >
                         Choose photo
                       </button>
-                      <button
-                        type="button"
-                        className="cms-btn cms-btn-danger"
-                        style={{ minHeight: 34, padding: "0 10px" }}
-                        onClick={() => removeFlowItem(index)}
-                      >
-                        Remove
-                      </button>
                     </div>
                     {item.image ? (
                       <img
@@ -493,21 +577,70 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
                         style={{ width: 72, height: 72, borderRadius: 12, objectFit: "cover" }}
                       />
                     ) : null}
-                    <label className="cms-field">
-                      Exact issues (one per line)
-                      <textarea
-                        rows={3}
-                        value={item.issuesText || ""}
-                        onChange={(event) => updateFlowItem(index, { issuesText: event.target.value })}
-                        placeholder={"Cracked / broken screen\nNo display"}
-                      />
-                    </label>
+
+                    <div style={{ display: "grid", gap: 10, marginTop: 4 }}>
+                      <strong style={{ fontSize: 12, color: "#5b6b7c" }}>Sub-issues / prices</strong>
+                      {(item.issues || []).map((issue, issueIndex) => (
+                        <div
+                          key={`flow-issue-${index}-${issueIndex}`}
+                          style={{
+                            display: "grid",
+                            gap: 8,
+                            padding: 10,
+                            borderRadius: 12,
+                            border: "1px solid #dce7f5",
+                            background: "#fff"
+                          }}
+                        >
+                          <label className="cms-field">
+                            Sub-issue title
+                            <input
+                              value={issue.name || ""}
+                              onChange={(event) => updateFlowIssue(index, issueIndex, { name: event.target.value })}
+                              placeholder="Cracked / broken screen"
+                            />
+                          </label>
+                          <label className="cms-field">
+                            Description
+                            <textarea
+                              rows={2}
+                              value={issue.description || ""}
+                              onChange={(event) =>
+                                updateFlowIssue(index, issueIndex, { description: event.target.value })
+                              }
+                              placeholder="Cracked glass or LCD. Model-matched panel fitted at your place."
+                            />
+                          </label>
+                          <label className="cms-field">
+                            Starting price
+                            <input
+                              value={issue.price || ""}
+                              onChange={(event) => updateFlowIssue(index, issueIndex, { price: event.target.value })}
+                              placeholder="₹2,999"
+                            />
+                          </label>
+                          <div className="cms-actions">
+                            <button
+                              type="button"
+                              className="cms-btn cms-btn-danger"
+                              style={{ minHeight: 34, padding: "0 10px" }}
+                              onClick={() => removeFlowIssue(index, issueIndex)}
+                            >
+                              Remove sub-issue
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                      <button type="button" className="cms-btn cms-btn-ghost" onClick={() => addFlowIssue(index)}>
+                        Add sub-issue
+                      </button>
+                    </div>
                   </div>
                 ))}
 
                 <div className="cms-actions" style={{ marginTop: 12 }}>
                   <button type="button" className="cms-btn cms-btn-ghost" onClick={addFlowItem}>
-                    Add issue category
+                    Add category
                   </button>
                 </div>
               </div>
@@ -532,7 +665,7 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
 
       <MediaPicker
         open={pickerOpen}
-        title={pickerTarget === "service" ? "Choose service image" : "Choose issue photo"}
+        title={pickerTarget === "service" ? "Choose service image" : "Choose category photo"}
         onClose={() => setPickerOpen(false)}
         onSelect={(asset) => {
           if (pickerTarget === "service") {

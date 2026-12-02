@@ -66,20 +66,35 @@ model Service {
   updatedAt        DateTime  @updatedAt
 }
 
+model Customer {
+  id           String    @id @default(cuid())
+  phone        String    @unique
+  name         String?
+  address      String?
+  pincode      String?
+  passwordHash String?
+  lastLogin    DateTime  @default(now())
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  bookings     Booking[]
+}
+
 model Booking {
-  id        String   @id @default(cuid())
-  name      String
-  mobile    String
-  service   String
-  device    String?
-  area      String?
-  latitude  Float?
-  longitude Float?
-  issue     String?
-  plan      String?
-  status    String   @default("NEW")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String    @id @default(cuid())
+  name       String
+  mobile     String
+  service    String
+  device     String?
+  area       String?
+  latitude   Float?
+  longitude  Float?
+  issue      String?
+  plan       String?
+  status     String    @default("NEW")
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 }
 
 model Faq {

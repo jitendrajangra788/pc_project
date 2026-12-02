@@ -1074,6 +1074,7 @@ function normalizeFlowFromCms(flow, fallbackName) {
   if (!sections.length) return null;
   return {
     title: flow.title || fallbackName || "Service",
+    lead: flow.lead || "",
     brandLabel: flow.brandLabel || "Select option",
     brands: Array.isArray(flow.brands) ? flow.brands.filter(Boolean) : [],
     sections: sections.map((section) => ({
@@ -1084,13 +1085,28 @@ function normalizeFlowFromCms(flow, fallbackName) {
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/(^-|-$)/g, "");
         const issues = Array.isArray(item.issues)
-          ? item.issues.map((issue, issueIndex) => ({
-              id: String(issue.id || issue.name || "issue-" + issueIndex)
-                .toLowerCase()
-                .replace(/[^a-z0-9]+/g, "-")
-                .replace(/(^-|-$)/g, ""),
-              name: issue.name || String(issue)
-            }))
+          ? item.issues.map((issue, issueIndex) => {
+              if (typeof issue === "string") {
+                return {
+                  id: String(issue)
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, "-")
+                    .replace(/(^-|-$)/g, "") || ("issue-" + (issueIndex + 1)),
+                  name: issue,
+                  description: "",
+                  price: ""
+                };
+              }
+              return {
+                id: String(issue.id || issue.name || "issue-" + issueIndex)
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]+/g, "-")
+                  .replace(/(^-|-$)/g, ""),
+                name: issue.name || String(issue),
+                description: issue.description || "",
+                price: issue.price || ""
+              };
+            })
           : [];
         return {
           id: id || "item-" + index,
@@ -1288,9 +1304,28 @@ let serviceFlowState = {
   category: null,
   issue: null,
   brand: null,
+  model: "",
   cart: []
 };
 let serviceFlowWired = false;
+const CUSTOMER_KEY = "skypc-customer";
+let customerSession = null;
+let customerSessionLoaded = false;
+let pendingFlowAction = null;
+let flowAuthUi = {
+  phase: "login",
+  phone: "",
+  password: "",
+  name: "",
+  otp: "",
+  otpSent: false,
+  otpRequired: true,
+  busy: false,
+  status: "",
+  error: "",
+  cooldown: 0
+};
+let flowAuthCooldownTimer = null;
 
 function ensureServiceFlowDialog() {
   let dialog = document.getElementById("serviceFlowDialog");
@@ -1362,7 +1397,7 @@ const FLOW_SLUG_TO_SERVICE = Object.fromEntries(
 
 const FLOW_RESERVED_SEGMENTS = new Set([
   "admin", "api", "book", "services", "about", "contact", "faqs", "amc", "blog",
-  "partner", "coming-soon", "login", "images", "favicon.ico", "robots.txt",
+  "partner", "coming-soon", "login", "account", "images", "favicon.ico", "robots.txt",
   "sitemap.xml", "_next", "media"
 ]);
 
@@ -1501,7 +1536,7 @@ function parseServiceFlowPath(pathname) {
   if (!parts.length) return null;
   if (FLOW_RESERVED_SEGMENTS.has(parts[0])) return null;
   if (parts[0] === "all-services") {
-    return { step: "all", serviceKey: "", category: null, issue: null, brand: null, fromAll: true };
+    return { step: "all", serviceKey: "", category: null, issue: null, brand: null, model: "", fromAll: true };
   }
   const serviceKey = resolveServiceKeyFromSlug(parts[0]);
   if (!serviceKey || !serviceFlows[serviceKey]) return null;
@@ -1512,6 +1547,7 @@ function parseServiceFlowPath(pathname) {
     category: null,
     issue: null,
     brand: null,
+    model: "",
     fromAll: false,
     cart: serviceFlowState.cart || []
   };
@@ -1559,6 +1595,7 @@ function applyServiceFlowFromPath(pathname, options) {
     category: parsed.category,
     issue: parsed.issue,
     brand: parsed.brand,
+    model: parsed.model || "",
     cart: parsed.cart || [],
     fromAll: Boolean(parsed.fromAll)
   };
@@ -1611,6 +1648,7 @@ function openServiceFlow(serviceKey) {
     category: null,
     issue: null,
     brand: null,
+    model: "",
     cart: [],
     fromAll: false
   };
@@ -1629,6 +1667,7 @@ function openAllServicesPicker() {
     category: null,
     issue: null,
     brand: null,
+    model: "",
     cart: [],
     fromAll: true
   };
@@ -1644,11 +1683,224 @@ function nextStepAfterIssue(flow) {
   return flowHasBrands(flow) ? "brands" : "confirm";
 }
 
+function readFlowModelInput() {
+  const input = serviceFlowDialog && serviceFlowDialog.querySelector("#flowModelInput");
+  const value = input ? String(input.value || "").trim() : String(serviceFlowState.model || "").trim();
+  serviceFlowState.model = value;
+  return value;
+}
+
+function maskCustomerPhone(phone) {
+  const digits = String(phone || "").replace(/\D/g, "").slice(-10);
+  if (digits.length !== 10) return phone || "";
+  return digits.slice(0, 2) + "******" + digits.slice(-2);
+}
+
+function getCustomerSession() {
+  if (customerSession) return customerSession;
+  try {
+    customerSession = readStore(CUSTOMER_KEY, null);
+  } catch (error) {
+    customerSession = null;
+  }
+  return customerSession;
+}
+
+function setCustomerSession(customer) {
+  if (!customer || !customer.phone) {
+    customerSession = null;
+    try {
+      localStorage.removeItem(CUSTOMER_KEY);
+    } catch (error) {
+      // ignore
+    }
+    return;
+  }
+  customerSession = {
+    id: customer.id || null,
+    phone: String(customer.phone).replace(/\D/g, "").slice(-10),
+    name: customer.name || "",
+    address: customer.address || "",
+    pincode: customer.pincode || ""
+  };
+  writeStore(CUSTOMER_KEY, customerSession);
+}
+
+async function hydrateCustomerSession() {
+  if (customerSessionLoaded) return getCustomerSession();
+  customerSessionLoaded = true;
+  try {
+    const response = await fetch("/api/customer/me", { headers: { Accept: "application/json" } });
+    const data = await response.json();
+    if (response.ok && data.customer && data.customer.phone) {
+      setCustomerSession(data.customer);
+      return customerSession;
+    }
+  } catch (error) {
+    // keep local cache
+  }
+  return getCustomerSession();
+}
+
+function resetFlowAuthUi(partial) {
+  flowAuthUi = {
+    phase: partial?.phase || "login",
+    phone: partial?.phone || "",
+    password: "",
+    name: partial?.name || "",
+    otp: "",
+    otpSent: false,
+    otpRequired: flowAuthUi.otpRequired !== false,
+    busy: false,
+    status: "",
+    error: "",
+    cooldown: 0
+  };
+  if (flowAuthCooldownTimer) {
+    clearInterval(flowAuthCooldownTimer);
+    flowAuthCooldownTimer = null;
+  }
+}
+
+function startFlowAuthCooldown(seconds) {
+  flowAuthUi.cooldown = Math.max(0, Number(seconds) || 0);
+  if (flowAuthCooldownTimer) clearInterval(flowAuthCooldownTimer);
+  if (!flowAuthUi.cooldown) return;
+  flowAuthCooldownTimer = setInterval(() => {
+    flowAuthUi.cooldown = Math.max(0, flowAuthUi.cooldown - 1);
+    if (!flowAuthUi.cooldown && flowAuthCooldownTimer) {
+      clearInterval(flowAuthCooldownTimer);
+      flowAuthCooldownTimer = null;
+    }
+    if (serviceFlowState.step === "auth") renderServiceFlow();
+  }, 1000);
+}
+
+async function ensureFlowAuthOtpStatus() {
+  try {
+    const response = await fetch("/api/otp/status", { headers: { Accept: "application/json" } });
+    const data = await response.json();
+    flowAuthUi.otpRequired = Boolean(data.configured);
+  } catch (error) {
+    flowAuthUi.otpRequired = true;
+  }
+}
+
+function requireCustomerThen(action) {
+  readFlowModelInput();
+  if (getCustomerSession()?.phone) {
+    if (action === "add") addFlowItemToCart();
+    else continueFlowBooking();
+    return;
+  }
+  pendingFlowAction = action;
+  resetFlowAuthUi({
+    phone: "",
+    name: ""
+  });
+  ensureFlowAuthOtpStatus().finally(() => {
+    serviceFlowState.step = "auth";
+    renderServiceFlow();
+  });
+}
+
+async function sendFlowAuthOtp(resend) {
+  const phone = String(flowAuthUi.phone || "").replace(/\D/g, "").slice(-10);
+  if (!/^[6-9]\d{9}$/.test(phone)) {
+    flowAuthUi.error = "Enter a valid 10-digit mobile number.";
+    renderServiceFlow();
+    return;
+  }
+  flowAuthUi.busy = true;
+  flowAuthUi.error = "";
+  flowAuthUi.status = "";
+  renderServiceFlow();
+  try {
+    const response = await fetch("/api/otp/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ phone, resend: Boolean(resend) })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Could not send OTP.");
+    flowAuthUi.otpSent = true;
+    flowAuthUi.phase = "otp";
+    flowAuthUi.status = data.message || "OTP sent.";
+    startFlowAuthCooldown(data.cooldownSec || 45);
+  } catch (error) {
+    flowAuthUi.error = error.message || "Could not send OTP.";
+  } finally {
+    flowAuthUi.busy = false;
+    renderServiceFlow();
+  }
+}
+
+function finishPendingFlowAction() {
+  const action = pendingFlowAction || "add";
+  pendingFlowAction = null;
+  serviceFlowState.step = "confirm";
+  if (action === "book") continueFlowBooking();
+  else addFlowItemToCart();
+}
+
+async function submitFlowAuthLogin() {
+  const phone = String(flowAuthUi.phone || "").replace(/\D/g, "").slice(-10);
+  const password = String(flowAuthUi.password || "");
+  if (!/^[6-9]\d{9}$/.test(phone)) {
+    flowAuthUi.error = "Enter your phone number (user id).";
+    renderServiceFlow();
+    return;
+  }
+  if (password.length < 6) {
+    flowAuthUi.error = "Enter your password.";
+    renderServiceFlow();
+    return;
+  }
+  flowAuthUi.busy = true;
+  flowAuthUi.error = "";
+  flowAuthUi.status = "";
+  renderServiceFlow();
+  try {
+    const response = await fetch("/api/customer/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ phone, password })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Login failed.");
+    setCustomerSession(data.customer || { phone, name: data.customer?.name || "" });
+    finishPendingFlowAction();
+  } catch (error) {
+    flowAuthUi.error = error.message || "Login failed.";
+    flowAuthUi.busy = false;
+    renderServiceFlow();
+  }
+}
+
+async function logoutCustomerSession() {
+  try {
+    await fetch("/api/customer/logout", { method: "POST" });
+  } catch (error) {
+    // ignore
+  }
+  setCustomerSession(null);
+  if (serviceFlowState.step === "confirm" || serviceFlowState.step === "auth") {
+    renderServiceFlow();
+  }
+}
+
 function flowBack() {
   const state = serviceFlowState;
   const flow = serviceFlows[state.serviceKey];
+  if (state.step === "auth") {
+    pendingFlowAction = null;
+    state.step = "confirm";
+    renderServiceFlow();
+    return;
+  }
   if (state.step === "brands") {
     state.brand = null;
+    state.model = "";
     state.step = state.category && state.category.issues && state.category.issues.length
       ? "issues"
       : "categories";
@@ -1657,8 +1909,10 @@ function flowBack() {
   } else if (state.step === "issues") {
     state.issue = null;
     state.category = null;
+    state.model = "";
     state.step = "categories";
   } else if (state.step === "confirm") {
+    state.model = "";
     state.brand = null;
     state.step = flowHasBrands(flow) ? "brands" : (
       state.category && state.category.issues && state.category.issues.length ? "issues" : "categories"
@@ -1673,6 +1927,7 @@ function flowBack() {
     state.category = null;
     state.issue = null;
     state.brand = null;
+    state.model = "";
     state.step = "all";
   }
   renderServiceFlow();
@@ -1736,8 +1991,10 @@ function renderServiceFlow() {
   const cartCount = dialog.querySelector("#flowCartCount");
   const cartSummary = dialog.querySelector("#flowCartSummary");
 
-  const showBack = serviceFlowState.step !== "all" && (
-    serviceFlowState.step !== "categories" || serviceFlowState.fromAll
+  const showBack = serviceFlowState.step === "auth" || (
+    serviceFlowState.step !== "all" && (
+      serviceFlowState.step !== "categories" || serviceFlowState.fromAll
+    )
   );
   backBtn.hidden = !showBack;
   dialog.classList.toggle("has-back", showBack);
@@ -1815,8 +2072,8 @@ function renderServiceFlow() {
     setFlowLead(
       lead,
       issue.name
-        ? (issue.name + " · from " + issue.price)
-        : "Pick the matching option to continue"
+        ? (issue.name + " · from " + issue.price + " · brand optional")
+        : "Pick a brand, or skip if you are not sure"
     );
     body.replaceChildren();
     const grid = document.createElement("div");
@@ -1832,36 +2089,133 @@ function renderServiceFlow() {
       grid.append(btn);
     });
     body.append(grid);
+    const skip = document.createElement("button");
+    skip.type = "button";
+    skip.className = "flow-brand-skip";
+    skip.dataset.flowBrandSkip = "1";
+    skip.innerHTML =
+      "<strong>Not sure / Other</strong>" +
+      '<span>Skip brand — continue to confirm</span>';
+    body.append(skip);
+  } else if (serviceFlowState.step === "auth") {
+    const customerAction = pendingFlowAction === "book" ? "book this visit" : "add this service";
+    title.textContent = "Login to continue";
+    setFlowLead(lead, "Phone is your user id · password login to " + customerAction);
+    body.replaceChildren();
+    const panel = document.createElement("div");
+    panel.className = "flow-auth";
+    const phoneValue = escapeFlowText(flowAuthUi.phone || "");
+    const passwordValue = escapeFlowText(flowAuthUi.password || "");
+    panel.innerHTML =
+      '<div class="flow-auth-hero">' +
+        "<strong>Welcome back</strong>" +
+        "<p>Login with phone + password. New here? Create account first.</p>" +
+      "</div>" +
+      '<label class="flow-model-field" for="flowAuthPhone">' +
+        '<span class="flow-model-label">Phone / User id</span>' +
+        '<div class="flow-auth-phone-row">' +
+          '<span class="flow-auth-cc">+91</span>' +
+          '<input id="flowAuthPhone" type="tel" inputmode="numeric" maxlength="10" ' +
+            'placeholder="9876543210" value="' + phoneValue + '" autocomplete="username">' +
+        "</div>" +
+      "</label>" +
+      '<label class="flow-model-field" for="flowAuthPassword">' +
+        '<span class="flow-model-label">Password</span>' +
+        '<input id="flowAuthPassword" type="password" autocomplete="current-password" ' +
+          'placeholder="Your password" value="' + passwordValue + '">' +
+      "</label>" +
+      (flowAuthUi.status ? '<p class="flow-auth-status">' + escapeFlowText(flowAuthUi.status) + "</p>" : "") +
+      (flowAuthUi.error ? '<p class="flow-auth-error">' + escapeFlowText(flowAuthUi.error) + "</p>" : "") +
+      '<button class="flow-btn-add flow-auth-submit" type="button" data-flow-auth-submit ' +
+        (flowAuthUi.busy ? "disabled " : "") + ">" +
+        (flowAuthUi.busy ? "Please wait…" : "Login & continue") +
+      "</button>" +
+      '<div class="flow-auth-secondary">' +
+        '<a class="flow-auth-change" href="/account?mode=signup">Create account</a>' +
+        '<a class="flow-auth-change" href="/account?mode=forgot">Forgot password?</a>' +
+      "</div>" +
+      '<p class="flow-model-hint">Signup asks name, phone, address, PIN and password.</p>';
+    body.append(panel);
   } else if (serviceFlowState.step === "confirm") {
     const cat = serviceFlowState.category || {};
     const issue = enrichFlowIssue(
       serviceFlowState.issue || { id: cat.id, name: cat.name },
       cat
     );
+    const customer = getCustomerSession();
     title.textContent = "Confirm visit";
-    setFlowLead(lead, "Review details, then add more or book this visit");
+    setFlowLead(lead, customer?.phone
+      ? "Looks good — add more services or book this visit"
+      : "Login to save this service, then book your visit");
     body.replaceChildren();
     const card = document.createElement("div");
-    card.className = "flow-confirm";
+    card.className = "flow-confirm flow-confirm-urban";
     const meta = [serviceFlowState.brand, cat.name, "Doorstep in Jaipur"].filter(Boolean).join(" · ");
     const media = cat.image
       ? '<img src="' + mediaUrl(cat.image) + '" alt="" width="72" height="72" loading="eager" decoding="async">'
       : flowIconSvg(cat.icon || cat.id);
+    const modelValue = escapeFlowText(serviceFlowState.model || "");
+    const accountHtml = customer?.phone
+      ? (
+        '<div class="flow-account-chip is-user">' +
+          '<div class="flow-account-avatar" aria-hidden="true">' +
+            escapeFlowText((customer.name || "U").slice(0, 1).toUpperCase()) +
+          "</div>" +
+          "<div>" +
+            "<strong>" + escapeFlowText(customer.name || "Logged in") + "</strong>" +
+            "<span>+91 " + escapeFlowText(maskCustomerPhone(customer.phone)) + "</span>" +
+          "</div>" +
+          '<div class="flow-account-chip-actions">' +
+            '<a class="flow-account-logout" href="/account">Bookings</a>' +
+            '<button type="button" class="flow-account-logout" data-flow-logout>Switch</button>' +
+          "</div>" +
+        "</div>"
+      )
+      : (
+        '<div class="flow-login-banner">' +
+          "<div>" +
+            "<strong>Login to continue</strong>" +
+            "<span>Phone + password · like Urban Company</span>" +
+          "</div>" +
+          '<a class="flow-login-cta" href="/account?mode=signup">Sign up</a>' +
+        "</div>"
+      );
     card.innerHTML =
-      '<div class="flow-confirm-row">' +
-        '<span class="flow-confirm-ico" aria-hidden="true">' + media + "</span>" +
-        "<div>" +
-          "<strong>" + escapeFlowText(issue.name) + "</strong>" +
-          '<p class="muted">' + escapeFlowText(meta) + "</p>" +
-          '<p class="flow-confirm-desc">' + escapeFlowText(issue.description) + "</p>" +
-          '<p class="flow-confirm-price"><span>Starting from</span> <strong>' +
-            escapeFlowText(issue.price) +
-          "</strong></p>" +
+      accountHtml +
+      '<article class="flow-package">' +
+        '<div class="flow-package-main">' +
+          '<span class="flow-confirm-ico" aria-hidden="true">' + media + "</span>" +
+          '<div class="flow-confirm-copy">' +
+            "<strong>" + escapeFlowText(issue.name) + "</strong>" +
+            '<p class="flow-confirm-meta">' + escapeFlowText(meta) + "</p>" +
+            '<p class="flow-confirm-desc">' + escapeFlowText(issue.description) + "</p>" +
+          "</div>" +
+          '<div class="flow-package-price">' +
+            "<span>starts</span>" +
+            "<strong>" + escapeFlowText(issue.price) + "</strong>" +
+          "</div>" +
         "</div>" +
+      "</article>" +
+      '<div class="flow-confirm-trust" aria-hidden="true">' +
+        "<span>✓ Doorstep visit</span>" +
+        "<span>✓ Pay after service</span>" +
+        "<span>✓ Genuine parts</span>" +
+      "</div>" +
+      '<div class="flow-model-box">' +
+        '<label class="flow-model-field" for="flowModelInput">' +
+          '<span class="flow-model-label">Model number <em>optional</em></span>' +
+          '<input id="flowModelInput" type="text" name="model" autocomplete="off" ' +
+            'placeholder="e.g. HP 15s-fq5111TU" value="' + modelValue + '">' +
+        "</label>" +
+        '<p class="flow-model-hint">Skip if unsure — technician will confirm on visit</p>' +
       "</div>" +
       '<div class="flow-confirm-actions">' +
-        '<button class="btn btn-primary" type="button" data-flow-add>Add</button>' +
-        '<button class="btn btn-ghost" type="button" data-flow-book-one>Book now</button>' +
+        '<button class="flow-btn-add" type="button" data-flow-add>' +
+          (customer?.phone ? "Add" : "Login & add") +
+        "</button>" +
+        '<button class="flow-btn-book" type="button" data-flow-book-one>' +
+          (customer?.phone ? "Book now" : "Login & book") +
+        "</button>" +
       "</div>";
     body.append(card);
   }
@@ -1872,7 +2226,10 @@ function renderServiceFlow() {
     cartCount.textContent = cart.length + (cart.length === 1 ? " service added" : " services added");
     cartSummary.textContent = cart
       .map((item) => {
-        const label = item.brand ? item.issue + " · " + item.brand : item.issue;
+        const bits = [item.issue];
+        if (item.brand) bits.push(item.brand);
+        if (item.model) bits.push(item.model);
+        const label = bits.join(" · ");
         return item.price ? label + " (" + item.price + ")" : label;
       })
       .join(" · ");
@@ -1885,68 +2242,66 @@ function renderServiceFlow() {
   syncServiceFlowUrl();
 }
 
-function addFlowItemToCart() {
+function currentFlowCartItem() {
   const state = serviceFlowState;
-  const flow = serviceFlows[state.serviceKey];
-  if (!state.issue && !state.category) return;
-  if (flowHasBrands(flow) && !state.brand) return;
+  if (!state.issue && !state.category) return null;
+  const model = readFlowModelInput();
   const enriched = enrichFlowIssue(
     state.issue || { id: state.category.id, name: state.category.name },
     state.category
   );
-  const item = {
+  return {
     service: state.serviceKey,
     category: state.category ? state.category.name : "",
     issue: enriched.name,
     brand: state.brand || "",
+    model: model || "",
     price: enriched.price || "",
     description: enriched.description || ""
   };
-  state.cart.push(item);
-  state.step = "categories";
-  state.category = null;
-  state.issue = null;
-  state.brand = null;
+}
+
+function addFlowItemToCart() {
+  const item = currentFlowCartItem();
+  if (!item) return;
+  serviceFlowState.cart.push(item);
+  serviceFlowState.step = "categories";
+  serviceFlowState.category = null;
+  serviceFlowState.issue = null;
+  serviceFlowState.brand = null;
+  serviceFlowState.model = "";
   renderServiceFlow();
 }
 
 function continueFlowBooking() {
-  const cart = serviceFlowState.cart;
+  const cart = serviceFlowState.cart.slice();
   const canUseCurrent = serviceFlowState.step === "confirm" && (serviceFlowState.issue || serviceFlowState.category);
-  const liveIssue = canUseCurrent
-    ? enrichFlowIssue(
-      serviceFlowState.issue || {
-        id: serviceFlowState.category ? serviceFlowState.category.id : "",
-        name: serviceFlowState.category ? serviceFlowState.category.name : ""
-      },
-      serviceFlowState.category
-    )
-    : null;
-  const single = !cart.length && canUseCurrent
-    ? [{
-        service: serviceFlowState.serviceKey,
-        category: serviceFlowState.category ? serviceFlowState.category.name : "",
-        issue: liveIssue.name,
-        brand: serviceFlowState.brand || "",
-        price: liveIssue.price || "",
-        description: liveIssue.description || ""
-      }]
-    : cart;
-  if (!single.length) return;
+  if (canUseCurrent) {
+    const live = currentFlowCartItem();
+    if (live) cart.push(live);
+  }
+  if (!cart.length) return;
 
-  const primary = single[0];
-  const issueText = single
+  const primary = cart[0];
+  const issueText = cart
     .map((item) => {
-      const bit = item.brand ? item.issue + " (" + item.brand + ")" : item.issue;
+      const bits = [item.issue];
+      if (item.brand) bits.push(item.brand);
+      if (item.model) bits.push(item.model);
+      const bit = bits.join(" · ");
       return item.price ? bit + " · from " + item.price : bit;
     })
     .join("; ");
+  const customer = getCustomerSession();
   const params = new URLSearchParams({
     service: primary.service,
     issue: issueText
   });
   if (primary.brand) params.set("brand", primary.brand);
+  if (primary.model) params.set("model", primary.model);
   if (primary.price) params.set("price", primary.price);
+  if (customer?.phone) params.set("phone", customer.phone);
+  if (customer?.name) params.set("name", customer.name);
   if (serviceFlowDialog && serviceFlowDialog.open) serviceFlowDialog.close();
   location.href = "/book?" + params.toString();
 }
@@ -1973,6 +2328,7 @@ function wireServiceFlowDialog() {
       serviceFlowState.category = null;
       serviceFlowState.issue = null;
       serviceFlowState.brand = null;
+      serviceFlowState.model = "";
       serviceFlowState.fromAll = true;
       renderServiceFlow();
       return;
@@ -1985,6 +2341,7 @@ function wireServiceFlowDialog() {
       serviceFlowState.category = cat;
       serviceFlowState.issue = null;
       serviceFlowState.brand = null;
+      serviceFlowState.model = "";
       if (cat.issues && cat.issues.length) {
         serviceFlowState.step = "issues";
       } else {
@@ -2004,6 +2361,7 @@ function wireServiceFlowDialog() {
       if (!issue) return;
       serviceFlowState.issue = issue;
       serviceFlowState.brand = flowHasBrands(flow) ? null : "";
+      serviceFlowState.model = "";
       serviceFlowState.step = nextStepAfterIssue(flow);
       renderServiceFlow();
       return;
@@ -2011,21 +2369,52 @@ function wireServiceFlowDialog() {
     const brandBtn = target.closest("[data-flow-brand]");
     if (brandBtn) {
       serviceFlowState.brand = brandBtn.dataset.flowBrand;
+      serviceFlowState.model = "";
+      serviceFlowState.step = "confirm";
+      renderServiceFlow();
+      return;
+    }
+    if (target.closest("[data-flow-brand-skip]")) {
+      serviceFlowState.brand = "";
+      serviceFlowState.model = "";
       serviceFlowState.step = "confirm";
       renderServiceFlow();
       return;
     }
     if (target.closest("[data-flow-add]")) {
-      addFlowItemToCart();
+      requireCustomerThen("add");
       return;
     }
     if (target.closest("[data-flow-book-one]")) {
-      if (!serviceFlowState.cart.length) addFlowItemToCart();
-      continueFlowBooking();
+      requireCustomerThen("book");
       return;
     }
     if (target.closest("[data-flow-continue]")) {
-      continueFlowBooking();
+      requireCustomerThen("book");
+      return;
+    }
+    if (target.closest("[data-flow-auth-submit]")) {
+      const phoneInput = serviceFlowDialog.querySelector("#flowAuthPhone");
+      const passwordInput = serviceFlowDialog.querySelector("#flowAuthPassword");
+      if (phoneInput) flowAuthUi.phone = phoneInput.value;
+      if (passwordInput) flowAuthUi.password = passwordInput.value;
+      submitFlowAuthLogin();
+      return;
+    }
+    if (target.closest("[data-flow-logout]")) {
+      logoutCustomerSession();
+    }
+  });
+  serviceFlowDialog.addEventListener("input", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    if (target.id === "flowAuthPhone") {
+      flowAuthUi.phone = target.value.replace(/\D/g, "").slice(0, 10);
+      target.value = flowAuthUi.phone;
+      return;
+    }
+    if (target.id === "flowAuthPassword") {
+      flowAuthUi.password = target.value.slice(0, 72);
     }
   });
 }
@@ -2084,6 +2473,14 @@ export function bootSite() {
   if (typeof document === "undefined") return function () {};
   hydrateCmsServices();
   hydrateCmsCategories();
+  hydrateCustomerSession().then(() => {
+    document.querySelectorAll("a.login-btn").forEach((el) => {
+      el.setAttribute("href", "/account");
+      el.setAttribute("aria-label", getCustomerSession()?.phone ? "My account" : "Login / Sign up");
+      el.setAttribute("title", getCustomerSession()?.phone ? "My account" : "Login / Sign up");
+      el.classList.toggle("is-logged-in", Boolean(getCustomerSession()?.phone));
+    });
+  });
   header = document.querySelector(".site-header");
   menuBtn = document.getElementById("menuBtn");
   nav = document.getElementById("siteNav");
@@ -2511,6 +2908,9 @@ navLinks.forEach((link) => {
   const requestedPlan = params.get("plan");
   const requestedIssue = params.get("issue");
   const requestedBrand = params.get("brand");
+  const requestedModel = params.get("model");
+  const requestedPhone = params.get("phone");
+  const requestedName = params.get("name");
   if (requestedService && serviceSelect) {
     const match = Array.prototype.find.call(serviceSelect.options, (option) => option.value === requestedService);
     if (match) {
@@ -2527,9 +2927,24 @@ navLinks.forEach((link) => {
   }
   if (requestedIssue) {
     const issueField = document.getElementById("issue");
-    if (issueField) issueField.value = requestedIssue;
+    if (issueField) {
+      issueField.value = requestedModel && !requestedIssue.includes(requestedModel)
+        ? requestedIssue + " · Model: " + requestedModel
+        : requestedIssue;
+    }
+  } else if (requestedModel) {
+    const issueField = document.getElementById("issue");
+    if (issueField && !issueField.value) issueField.value = "Model: " + requestedModel;
   }
   if (requestedPlan && bookForm) selectPlan(requestedPlan);
+  if (requestedPhone) {
+    const phoneField = document.getElementById("mobile") || document.getElementById("phone");
+    if (phoneField && !phoneField.value) phoneField.value = requestedPhone;
+  }
+  if (requestedName) {
+    const nameField = document.getElementById("custName") || document.getElementById("name");
+    if (nameField && !nameField.value) nameField.value = requestedName;
+  }
   placeVisitor();
   window.addEventListener("storage", applyDesk);
   return function () {

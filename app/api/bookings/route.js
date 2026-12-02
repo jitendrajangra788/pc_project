@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { getPrisma, isCmsDatabaseReady } from "@/lib/prisma";
 import { jsonError } from "@/lib/cms";
+import { readCustomerSession } from "@/lib/customer-session";
+import { normalizeIndianMobile } from "@/lib/msg91";
 
 const bookingSchema = z.object({
   name: z.string().min(2),
@@ -69,15 +71,39 @@ export async function POST(request) {
     const lat = body.lat == null || body.lat === "" ? null : Number(body.lat);
     const lng = body.lng == null || body.lng === "" ? null : Number(body.lng);
     const hasCoords = Number.isFinite(lat) && Number.isFinite(lng);
+    const mobile = normalizeIndianMobile(body.mobile) || body.mobile.replace(/\D/g, "").slice(-10);
+    const session = await readCustomerSession();
+    let customerId = null;
+    if (session?.phone && session.phone === mobile && session.id) {
+      customerId = session.id;
+    } else if (mobile) {
+      try {
+        const customer = await prisma.customer.upsert({
+          where: { phone: mobile },
+          update: {
+            name: body.name.trim() || undefined,
+            lastLogin: new Date()
+          },
+          create: {
+            phone: mobile,
+            name: body.name.trim() || null
+          }
+        });
+        customerId = customer.id;
+      } catch (error) {
+        console.warn("booking customer link skipped", error?.message || error);
+      }
+    }
     const baseData = {
       name: body.name.trim(),
-      mobile: body.mobile.replace(/\D/g, "").slice(-10),
+      mobile,
       service: body.service,
       device: body.device || null,
       area,
       issue: body.issue || null,
       plan: body.plan || null,
-      status: "NEW"
+      status: "NEW",
+      ...(customerId ? { customerId } : {})
     };
     let item;
     try {
@@ -85,9 +111,10 @@ export async function POST(request) {
         data: hasCoords ? { ...baseData, latitude: lat, longitude: lng } : baseData
       });
     } catch (error) {
-      // Older DB without lat/lng columns — still save the booking.
+      // Older DB without lat/lng/customer columns — still save the booking.
       console.error("booking create with coords failed, retrying without", error);
-      item = await prisma.booking.create({ data: baseData });
+      const { customerId: _cid, ...legacyData } = baseData;
+      item = await prisma.booking.create({ data: legacyData });
       if (hasCoords) {
         item = { ...item, latitude: lat, longitude: lng };
       }

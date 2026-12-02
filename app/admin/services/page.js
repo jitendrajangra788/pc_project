@@ -26,7 +26,7 @@ export default async function AdminServicesPage() {
   return (
     <CmsShell
       title="Services"
-      lead="Edit the service catalogue. Published + available items show on the public homepage and services page."
+      lead="Edit services, booking categories, sub-issues, and starting prices. Published items power the site popup."
       actions={
         <>
           <Link className="cms-btn cms-btn-ghost" href="/admin/media">

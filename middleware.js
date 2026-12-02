@@ -80,7 +80,7 @@ export default auth((req) => {
   const flowParts = pathname.split("/").filter(Boolean);
   const reserved = new Set([
     "admin", "api", "book", "services", "about", "contact", "faqs", "amc", "blog",
-    "partner", "coming-soon", "login", "images", "media", "_next"
+    "partner", "coming-soon", "login", "account", "images", "media", "_next"
   ]);
   const slugPart = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i;
   const isFlowPath =
