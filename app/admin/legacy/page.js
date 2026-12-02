@@ -2,6 +2,7 @@ import SiteFrame from "@/components/SiteFrame";
 import { readLegacy } from "@/lib/legacy";
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import "@/css/admin.css";
 
 export const metadata = {
   title: "Legacy desk | SKYPC",

@@ -37,7 +37,14 @@ export default function PartnerPage() {
       <main>
         <section className="pl-hero">
           <div className="pl-hero-bg" aria-hidden="true">
-            <img src="/images/tech-support.jpg" alt="" />
+            <img
+              src="/partner/cards/hero.jpg"
+              alt=""
+              fetchPriority="high"
+              decoding="async"
+              width={1280}
+              height={853}
+            />
             <div className="pl-hero-shade" />
           </div>
           <div className="pl-wrap pl-hero-copy">
@@ -97,8 +104,22 @@ export default function PartnerPage() {
         <section className="pl-section pl-about" id="about">
           <div className="pl-wrap pl-about-grid">
             <div className="pl-about-media">
-              <img src="/images/cat-laptop.jpg" alt="Laptop repair work" />
-              <img src="/images/genuine-parts.jpg" alt="Service parts and tools" />
+              <img
+                src="/partner/cards/cat-laptop.jpg"
+                alt="Laptop repair work"
+                loading="lazy"
+                decoding="async"
+                width={640}
+                height={480}
+              />
+              <img
+                src="/partner/cards/genuine-parts.jpg"
+                alt="Service parts and tools"
+                loading="lazy"
+                decoding="async"
+                width={640}
+                height={480}
+              />
             </div>
             <div className="pl-about-copy">
               <p className="pl-eyebrow">Who we are</p>

@@ -1,5 +1,4 @@
 import "../css/styles.css";
-import "../css/admin.css";
 import Providers from "../components/Providers";
 
 export const viewport = {

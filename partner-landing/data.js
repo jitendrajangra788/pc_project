@@ -13,42 +13,42 @@ export const services = [
   {
     title: "Computer Services",
     text: "Diagnosis, OS setup, virus cleanup, and RAM or SSD upgrades.",
-    image: "/images/cat-pc.jpg"
+    image: "/partner/cards/cat-pc.jpg"
   },
   {
     title: "Laptop Services",
     text: "Laptop repair and doorstep service for homes and offices in Jaipur.",
-    image: "/images/cat-laptop.jpg"
+    image: "/partner/cards/cat-laptop.jpg"
   },
   {
     title: "Apple Services",
     text: "MacBook and iMac service in Jaipur. Not an Apple-authorised centre.",
-    image: "/images/cat-macbook.jpg"
+    image: "/partner/cards/cat-macbook.jpg"
   },
   {
     title: "Printer Services",
     text: "Printer setup and servicing for home and office.",
-    image: "/images/cat-printer.jpg"
+    image: "/partner/cards/cat-printer.jpg"
   },
   {
     title: "CCTV Services",
     text: "CCTV installation and support for homes, shops and offices.",
-    image: "/images/cat-cctv.jpg"
+    image: "/partner/cards/cat-cctv.jpg"
   },
   {
     title: "Wifi Services",
     text: "Router setup, weak signal, and home or office network connection.",
-    image: "/images/tech-support.jpg"
+    image: "/partner/cards/hero.jpg"
   },
   {
     title: "AMC Services",
     text: "Regular maintenance, repair and support through the year.",
-    image: "/images/genuine-parts.jpg"
+    image: "/partner/cards/genuine-parts.jpg"
   },
   {
     title: "Data Recovery",
     text: "Recover files from drives, SSDs and storage devices.",
-    image: "/images/cat-data.jpg"
+    image: "/partner/cards/cat-data.jpg"
   }
 ];
 
@@ -58,35 +58,35 @@ export const reviews = [
       "SKYPC provided excellent, fast, and affordable laptop repairs. Professional team, great service - highly recommended for anyone in Jaipur!",
     name: "Shreya Garg",
     role: "Lecturer",
-    image: "/partner/reviews/shreya.png"
+    image: "/partner/reviews/shreya.jpg"
   },
   {
     quote:
       "SKYPC offers excellent printer repair and maintenance. Fast, efficient, and reliable - my printer works like new again. Highly recommend!",
     name: "Sushmita Singh",
     role: "Content Writer",
-    image: "/partner/reviews/sushmita.png"
+    image: "/partner/reviews/sushmita.jpg"
   },
   {
     quote:
       "SKYPC offers reliable, cost-effective AMC services with quick support and expert technicians. Highly recommended!",
     name: "Kamlesh Kumar Sharma",
     role: "IT Department",
-    image: "/partner/reviews/kamlesh.png"
+    image: "/partner/reviews/kamlesh.jpg"
   },
   {
     quote:
       "SKYPC offered flawless desktop setup and reliable AMC services. Efficient, professional, and highly recommended for colleges!",
     name: "Brijesh Bhatt",
     role: "Businessman",
-    image: "/partner/reviews/brijesh.png"
+    image: "/partner/reviews/brijesh.jpg"
   },
   {
     quote:
       "SKYPC delivers exceptional AMC services, ensuring seamless maintenance, fast response times, and top-quality support. Truly reliable and efficient!",
     name: "Manoj Gurjar",
     role: "Businessman",
-    image: "/partner/reviews/manoj.png"
+    image: "/partner/reviews/manoj.jpg"
   }
 ];
 
