@@ -41,22 +41,23 @@ export default function PartnerPage() {
             <div className="pl-hero-shade" />
           </div>
           <div className="pl-wrap pl-hero-copy">
-            <p className="pl-brand-mark">SKYPC</p>
-            <h1>
-              Doorstep tech service
-              <br />
-              you can trust in Jaipur
-            </h1>
-            <p className="pl-hero-lead">
-              Laptop, desktop, printer, CCTV and AMC - book online or talk to us now.
-            </p>
-            <div className="pl-hero-actions">
-              <a className="pl-btn pl-btn-primary" href={WEBSITE}>
-                Visit skypc.in
-              </a>
-              <a className="pl-btn pl-btn-ghost" href={`tel:${PHONE}`}>
-                Call now
-              </a>
+            <div className="pl-hero-panel">
+              <p className="pl-brand-mark">SKYPC</p>
+              <h1>
+                Doorstep tech service
+                <span>you can trust in Jaipur</span>
+              </h1>
+              <p className="pl-hero-lead">
+                Laptop, desktop, printer, CCTV and AMC - book online or talk to us now.
+              </p>
+              <div className="pl-hero-actions">
+                <a className="pl-btn pl-btn-primary" href={WEBSITE}>
+                  Visit skypc.in
+                </a>
+                <a className="pl-btn pl-btn-ghost" href={`tel:${PHONE}`}>
+                  Call now
+                </a>
+              </div>
             </div>
           </div>
         </section>
