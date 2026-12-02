@@ -112,8 +112,9 @@ export default function PartnerPage() {
                 <li>AMC plans for regular care</li>
                 <li>App booking + human support</li>
               </ul>
-              <a className="pl-btn pl-btn-primary" href={`tel:${PHONE}`}>
-                Call {PHONE}
+              <a className="pl-btn pl-btn-primary pl-about-call" href={`tel:${PHONE}`}>
+                <span className="pl-call-full">Call {PHONE}</span>
+                <span className="pl-call-short">Call now</span>
               </a>
             </div>
           </div>
