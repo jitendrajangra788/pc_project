@@ -1974,7 +1974,9 @@ function openService(name) {
     if (button.dataset.service === name) card = button.closest(".svc");
   });
   if (!service && !card) {
-    location.href = "/" + slugifyFlowPart(name) + "/";
+    // Never full-navigate into a flow slug — Next soft-nav would bounce home.
+    const path = "/" + slugifyFlowPart(name);
+    if (!openFlowFromHref(path)) openServiceFlow(ensureServiceFlow(name));
     return;
   }
   if (!serviceDialog || !dialogTitle || !dialogText || !dialogPoints) {
@@ -2403,12 +2405,11 @@ function rememberFlowEntryUrl() {
 }
 
 /**
- * Next.js 15 patches history.pushState and soft-navigates on URL changes.
- * Flow deep links are middleware rewrites of `/` — that soft-nav remounts the
- * homepage and jumps the address bar to `/`. Mark entries with __NA so Next
- * skips router sync while the URL still updates for shareable steps.
+ * Next.js 15 patches history.push/replaceState and soft-navigates on URL changes.
+ * Flow deep links must stay shallow: mark entries with __NA so Next skips router
+ * sync (otherwise brand/package steps remount the homepage and bounce to `/`).
  */
-function flowHistoryState(extra) {
+function shallowHistoryState(extra) {
   const prev = (typeof history !== "undefined" && history.state) || {};
   return {
     ...prev,
@@ -2417,6 +2418,17 @@ function flowHistoryState(extra) {
     skypcFlow: true,
     ...(extra || {})
   };
+}
+
+function shallowSetUrl(url, options) {
+  if (typeof history === "undefined" || url == null) return;
+  const opts = options || {};
+  const next = String(url);
+  const now = location.pathname + location.search + location.hash;
+  if (now === next) return;
+  const state = shallowHistoryState(opts.state || { path: next });
+  if (opts.replace) history.replaceState(state, "", next);
+  else history.pushState(state, "", next);
 }
 
 function syncServiceFlowUrl() {
@@ -2432,7 +2444,7 @@ function syncServiceFlowUrl() {
     if (label) document.title = label + " | SKYPC";
     return;
   }
-  history.pushState(flowHistoryState({ path: normalizedNext }), "", normalizedNext);
+  shallowSetUrl(normalizedNext, { state: { path: normalizedNext } });
   const label = flowTitleFromState(serviceFlowState);
   if (label) document.title = label + " | SKYPC";
 }
@@ -2447,12 +2459,49 @@ function restoreFlowEntryUrl() {
   }
   const now = location.pathname + location.search + location.hash;
   if (now !== target) {
-    // Keep __NA so closing the flow does not trigger a Next soft-nav remount.
-    history.pushState(flowHistoryState({ skypcFlow: false, path: target }), "", target);
+    shallowSetUrl(target, { state: { skypcFlow: false, path: target } });
   }
   if (flowPageTitle) {
     document.title = flowPageTitle;
     flowPageTitle = "";
+  }
+}
+
+function flowPathFromHref(href) {
+  if (!href || href.charAt(0) === "#") return "";
+  if (/^(https?:|mailto:|tel:|whatsapp:|javascript:)/i.test(href)) {
+    try {
+      const abs = new URL(href, location.origin);
+      if (abs.origin !== location.origin) return "";
+      return abs.pathname || "";
+    } catch (error) {
+      return "";
+    }
+  }
+  try {
+    return new URL(href, location.origin).pathname || "";
+  } catch (error) {
+    return "";
+  }
+}
+
+function openFlowFromHref(href) {
+  const path = flowPathFromHref(href);
+  if (!path) return false;
+  if (path === "/all-services" || path === "/all-services/") {
+    openAllServicesPicker();
+    return true;
+  }
+  if (!parseServiceFlowPath(path)) return false;
+  applyServiceFlowFromPath(path);
+  return true;
+}
+
+/** Re-open flow after a home-shell remount without wiping cart/dialog state. */
+export function syncSiteFromLocation() {
+  if (typeof location === "undefined") return;
+  if (parseServiceFlowPath(location.pathname)) {
+    applyServiceFlowFromPath(location.pathname, { replaceUrl: false });
   }
 }
 
@@ -2561,7 +2610,7 @@ function applyServiceFlowFromPath(pathname, options) {
   if (!serviceFlowDialog.open) showDialog(serviceFlowDialog);
   if (opts.replaceUrl !== false) {
     const path = buildServiceFlowPath(serviceFlowState);
-    if (path) history.replaceState(flowHistoryState({ path }), "", path);
+    if (path) shallowSetUrl(path, { replace: true, state: { path } });
   }
   const label = flowTitleFromState(serviceFlowState);
   if (label) document.title = label + " | SKYPC";
@@ -4607,12 +4656,27 @@ export function bootSite() {
     }
 
     const closer = event.target.closest("[data-close]");
-    if (closer) closer.closest("dialog")?.close();
+    if (closer) {
+      // Logo/close links use href="/" — prevent a real navigation/home bounce.
+      if (closer.tagName === "A") event.preventDefault();
+      closer.closest("dialog")?.close();
+    }
 
     if (event.target.closest("[data-open-all-services]")) {
       event.preventDefault();
       openAllServicesPicker();
       return;
+    }
+
+    // Any service-flow deep link must open in-place (no Next soft-nav / home bounce).
+    const flowAnchor = event.target.closest("a[href]");
+    if (flowAnchor && !event.defaultPrevented) {
+      const rawHref = flowAnchor.getAttribute("href") || "";
+      if (openFlowFromHref(rawHref)) {
+        event.preventDefault();
+        closeMenu();
+        return;
+      }
     }
 
     const serviceBtn = event.target.closest("[data-service]");
@@ -4627,6 +4691,7 @@ export function bootSite() {
         ? serviceCard.querySelector("[data-service]").dataset.service
         : "";
     if (serviceName) {
+      event.preventDefault();
       openService(serviceName);
       return;
     }
@@ -5033,7 +5098,8 @@ navLinks.forEach((link) => {
   }
   placeVisitor();
   window.addEventListener("storage", applyDesk);
-  return function () {
+  return function (cleanupOpts) {
+    const soft = Boolean(cleanupOpts && cleanupOpts.soft);
     window.removeEventListener("storage", applyDesk);
     window.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", onResize);
@@ -5044,8 +5110,17 @@ navLinks.forEach((link) => {
     if (bookBarObserver) bookBarObserver.disconnect();
     window.clearTimeout(bookBarScrollTimer);
     window.removeEventListener("scroll", onBookBarScroll);
-    bookBar.remove();
-    document.body.classList.remove("has-book-bar", "has-flow-page", "has-flow-popup", "nav-open");
+    if (bookBar && bookBar.isConnected) bookBar.remove();
+    document.body.classList.remove("has-book-bar", "nav-open");
+    // Soft remount (home ↔ flow catch-all): keep dialog/cart/URL classes intact.
+    if (soft) {
+      stopServiceRail();
+      stopHeroSlider();
+      stopHeaderSearch();
+      stopFaqsHelp();
+      return;
+    }
+    document.body.classList.remove("has-flow-page", "has-flow-popup");
     const openFlow = document.getElementById("serviceFlowDialog");
     if (openFlow?.open) {
       flowUrlSilent = true;
@@ -5431,7 +5506,8 @@ function pickServiceFromSearch(name) {
     openService(name);
     return;
   }
-  location.href = "/" + serviceSlugForKey(name) + "/";
+  const path = "/" + serviceSlugForKey(name);
+  if (!openFlowFromHref(path)) openServiceFlow(ensureServiceFlow(name));
 }
 
 function serviceImage(name) {

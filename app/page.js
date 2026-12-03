@@ -70,9 +70,9 @@ export default async function HomePage() {
     if (categories.length) {
       html = injectCategoriesData(html, categories);
     }
-    return <SiteFrame html={html} kind="site" />;
+    return <SiteFrame html={html} kind="site" shell="home" />;
   } catch (error) {
     console.error("homepage render failed", error);
-    return <SiteFrame html={legacy.html} kind="site" />;
+    return <SiteFrame html={legacy.html} kind="site" shell="home" />;
   }
 }
