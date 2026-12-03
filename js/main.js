@@ -2322,7 +2322,7 @@ const FLOW_SLUG_TO_SERVICE = Object.fromEntries(
 const FLOW_RESERVED_SEGMENTS = new Set([
   "admin", "api", "book", "services", "about", "contact", "faqs", "amc", "blog",
   "partner", "coming-soon", "login", "account", "images", "favicon.ico", "robots.txt",
-  "sitemap.xml", "_next", "media"
+  "sitemap.xml", "_next", "media", "all-services"
 ]);
 
 let flowEntryUrl = "";
@@ -2388,16 +2388,24 @@ function flowTitleFromState(state) {
   return bits.filter(Boolean).join(" · ");
 }
 
+function isServiceFlowPathname(pathname) {
+  return Boolean(parseServiceFlowPath(pathname));
+}
+
 function rememberFlowEntryUrl() {
-  const dialogOpen = Boolean(serviceFlowDialog && serviceFlowDialog.open);
-  if (dialogOpen || flowEntryUrl) return;
+  if (flowEntryUrl) return;
+  // Deep-link URLs must not become the restore target — that re-opens checkout.
+  if (isServiceFlowPathname(location.pathname)) {
+    flowEntryUrl = "/";
+    return;
+  }
   flowEntryUrl = location.pathname + location.search + location.hash;
 }
 
 function syncServiceFlowUrl() {
   if (typeof history === "undefined" || flowUrlSilent) return;
   const dialogOpen = Boolean(serviceFlowDialog && serviceFlowDialog.open);
-  if (!dialogOpen && serviceFlowState.step !== "all" && !serviceFlowState.serviceKey) return;
+  if (!dialogOpen) return;
   const nextPath = buildServiceFlowPath(serviceFlowState);
   if (!nextPath) return;
   const current = location.pathname.replace(/\/$/, "") || "/";
@@ -2414,8 +2422,12 @@ function syncServiceFlowUrl() {
 
 function restoreFlowEntryUrl() {
   if (flowUrlSilent) return;
-  const target = flowEntryUrl || "/";
+  let target = flowEntryUrl || "/";
   flowEntryUrl = "";
+  const pathOnly = String(target).split("?")[0].split("#")[0];
+  if (!pathOnly || isServiceFlowPathname(pathOnly)) {
+    target = "/";
+  }
   const now = location.pathname + location.search + location.hash;
   if (now !== target) {
     history.pushState({ skypcFlow: false }, "", target);
@@ -2513,6 +2525,8 @@ function applyServiceFlowFromPath(pathname, options) {
   wireServiceFlowDialog();
   if (!flowPageTitle) flowPageTitle = document.title;
   rememberFlowEntryUrl();
+  // Always exit back to home after a shared/deep checkout link.
+  flowEntryUrl = "/";
   serviceFlowState = {
     serviceKey: parsed.serviceKey || "",
     step: parsed.step,
@@ -2576,8 +2590,9 @@ function openServiceFlow(serviceKey) {
     cart: [],
     fromAll: false
   };
-  renderServiceFlow();
+  // Open first so URL sync (which requires an open dialog) can run.
   showDialog(serviceFlowDialog);
+  renderServiceFlow();
 }
 
 function openAllServicesPicker() {
@@ -2595,8 +2610,8 @@ function openAllServicesPicker() {
     cart: [],
     fromAll: true
   };
-  renderServiceFlow();
   showDialog(serviceFlowDialog);
+  renderServiceFlow();
 }
 
 function flowHasBrands(flow) {
@@ -4050,15 +4065,29 @@ function wireServiceFlowDialog() {
     pendingFlowAction = null;
     closeFlowAuthLayer();
     closeFlowCartLayer();
-    document.body.classList.remove("has-flow-page", "has-flow-popup");
+    document.body.classList.remove("has-flow-page", "has-flow-popup", "nav-open");
     serviceFlowDialog.classList.remove(
       "is-popup",
       "is-fullpage",
       "is-issues",
+      "is-checkout",
       "has-cart",
       "has-auth-layer",
-      "has-cart-layer"
+      "has-cart-layer",
+      "has-back",
+      "has-flow-progress"
     );
+    // Keep cart, clear step so a stale confirm URL cannot re-open alone.
+    serviceFlowState = {
+      serviceKey: "",
+      step: "categories",
+      category: null,
+      issue: null,
+      brand: null,
+      model: "",
+      cart: Array.isArray(serviceFlowState.cart) ? serviceFlowState.cart : [],
+      fromAll: false
+    };
     if (!flowUrlSilent) restoreFlowEntryUrl();
   });
   serviceFlowDialog.addEventListener("click", (event) => {
@@ -4361,6 +4390,32 @@ function decorateServiceSlugLinks() {
   });
 }
 
+/** Relative legacy hrefs break under /laptop-repair/... deep links — always resolve from site root. */
+function normalizeSiteLinks() {
+  document.querySelectorAll("a[href]").forEach((anchor) => {
+    const href = anchor.getAttribute("href");
+    if (!href || href.charAt(0) === "#" || href.charAt(0) === "/") return;
+    if (/^(https?:|mailto:|tel:|whatsapp:|javascript:)/i.test(href)) return;
+    try {
+      let raw = href.trim();
+      // Drop leading ./ or ../ so book/about/services always map from domain root.
+      raw = raw.replace(/^\.\//, "");
+      while (raw.indexOf("../") === 0) raw = raw.slice(3);
+      const abs = new URL(raw, window.location.origin + "/");
+      let path = abs.pathname || "/";
+      if (/\/index\.html$/i.test(path)) {
+        path = path.replace(/\/index\.html$/i, "") || "/";
+      } else if (/\.html$/i.test(path)) {
+        path = path.replace(/\.html$/i, "") || "/";
+      }
+      if (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
+      anchor.setAttribute("href", path + abs.search + abs.hash);
+    } catch (error) {
+      /* keep original href */
+    }
+  });
+}
+
 export function bootSite() {
   if (typeof document === "undefined") return function () {};
   hydrateCmsServices();
@@ -4398,10 +4453,11 @@ export function bootSite() {
     document.getElementById("comingSoonDialog"),
     document.getElementById("serviceFlowDialog")
   );
+  normalizeSiteLinks();
+  decorateServiceSlugLinks();
   if (parseServiceFlowPath(location.pathname)) {
     applyServiceFlowFromPath(location.pathname);
   }
-  decorateServiceSlugLinks();
   wireComingSoonModal();
 
   const meta = document.querySelector('meta[name="description"]');
@@ -4898,7 +4954,17 @@ navLinks.forEach((link) => {
     window.clearTimeout(bookBarScrollTimer);
     window.removeEventListener("scroll", onBookBarScroll);
     bookBar.remove();
-    document.body.classList.remove("has-book-bar");
+    document.body.classList.remove("has-book-bar", "has-flow-page", "has-flow-popup", "nav-open");
+    const openFlow = document.getElementById("serviceFlowDialog");
+    if (openFlow?.open) {
+      flowUrlSilent = true;
+      try {
+        openFlow.close();
+      } catch (error) {
+        /* ignore */
+      }
+      flowUrlSilent = false;
+    }
     stopServiceRail();
     stopHeroSlider();
     stopHeaderSearch();
