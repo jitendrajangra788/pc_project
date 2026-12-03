@@ -3716,10 +3716,16 @@ function renderServiceFlow() {
         "</section>"
       );
 
-    const cartRows = lineItems.map((item, index) => {
+    const qtyRows = checkoutQtyRows();
+    const cartRows = qtyRows.map((row) => {
+      const item = row.item;
       const rowMeta = [item.category, item.brand, item.model].filter(Boolean).join(" · ");
-      const pending = item._pending;
-      const cartIndex = pending ? -1 : index;
+      const pending = row.pending;
+      const cartIndex = pending ? -1 : (row.indexes[row.indexes.length - 1] ?? -1);
+      const unitPrice = parseFlowPrice(item.price);
+      const linePrice = unitPrice > 0 && row.qty > 1
+        ? formatFlowRupee(unitPrice * row.qty)
+        : (item.price || "—");
       return (
         '<article class="flow-checkout-row' + (pending ? " is-pending" : "") + '">' +
           '<div class="flow-checkout-row-main">' +
@@ -3734,17 +3740,17 @@ function renderServiceFlow() {
           '<div class="flow-checkout-row-side">' +
             '<div class="flow-checkout-qty" role="group" aria-label="Quantity">' +
               '<button type="button" data-flow-checkout-qty="dec" data-flow-cart-index="' + cartIndex + '"' +
-                (pending || cartIndex < 0 ? " disabled" : "") + ' aria-label="Decrease">−</button>' +
-              "<span>1</span>" +
+                (pending ? ' data-flow-clear-pending="1"' : "") + ' aria-label="Decrease">−</button>' +
+              "<span>" + row.qty + "</span>" +
               '<button type="button" data-flow-checkout-qty="inc" data-flow-cart-index="' + cartIndex + '"' +
                 (pending ? ' data-flow-add-pending="1"' : "") + ' aria-label="Increase">+</button>' +
             "</div>" +
             '<div class="flow-checkout-price">' +
-              "<strong>" + escapeFlowText(item.price || "—") + "</strong>" +
+              "<strong>" + escapeFlowText(linePrice) + "</strong>" +
             "</div>" +
             (pending
               ? ""
-              : '<button class="flow-cart-remove" type="button" data-flow-cart-remove="' + index + '">Remove</button>') +
+              : '<button class="flow-cart-remove" type="button" data-flow-cart-remove="' + cartIndex + '">Remove</button>') +
           "</div>" +
         "</article>"
       );
@@ -3975,20 +3981,51 @@ function formatFlowRupee(amount) {
   }
 }
 
+function checkoutItemKey(item) {
+  return [item?.issue || "", item?.category || "", item?.brand || "", item?.model || ""].join("\0");
+}
+
 function checkoutLineItems() {
   const items = serviceFlowState.cart.slice();
   const current = currentFlowCartItem();
   if (current && serviceFlowState.step === "confirm") {
-    const exists = items.some(
-      (item) =>
-        item.issue === current.issue &&
-        item.category === current.category &&
-        item.brand === current.brand &&
-        item.model === current.model
-    );
+    const exists = items.some((item) => checkoutItemKey(item) === checkoutItemKey(current));
     if (!exists) items.push({ ...current, _pending: true });
   }
   return items;
+}
+
+/** Group cart copies so qty can show 2, 3… and minus can reach 0 (remove). */
+function checkoutQtyRows() {
+  const rows = [];
+  const groups = new Map();
+  serviceFlowState.cart.forEach((item, index) => {
+    const key = checkoutItemKey(item);
+    let row = groups.get(key);
+    if (!row) {
+      row = { item, qty: 0, pending: false, indexes: [] };
+      groups.set(key, row);
+      rows.push(row);
+    }
+    row.qty += 1;
+    row.indexes.push(index);
+  });
+  const current = currentFlowCartItem();
+  if (current && serviceFlowState.step === "confirm" && !groups.has(checkoutItemKey(current))) {
+    rows.push({ item: { ...current, _pending: true }, qty: 1, pending: true, indexes: [] });
+  }
+  return rows;
+}
+
+function clearPendingCheckoutSelection() {
+  const flow = serviceFlows[serviceFlowState.serviceKey];
+  serviceFlowState.issue = null;
+  serviceFlowState.brand = null;
+  serviceFlowState.model = "";
+  serviceFlowState.step = serviceFlowState.category ? "issues" : "categories";
+  if (!serviceFlowState.category && flow) {
+    serviceFlowState.step = serviceFlowState.fromAll ? "all" : "categories";
+  }
 }
 
 function checkoutTotals(items) {
@@ -4224,13 +4261,21 @@ function wireServiceFlowDialog() {
     const removeCart = target.closest("[data-flow-cart-remove]");
     if (removeCart) {
       const index = Number(removeCart.dataset.flowCartRemove);
-      if (Number.isInteger(index) && index >= 0) {
-        serviceFlowState.cart.splice(index, 1);
+      if (Number.isInteger(index) && index >= 0 && serviceFlowState.cart[index]) {
+        const removed = serviceFlowState.cart[index];
+        // Remove the whole qty group for this package (line → 0).
+        serviceFlowState.cart = serviceFlowState.cart.filter(
+          (item) => checkoutItemKey(item) !== checkoutItemKey(removed)
+        );
+        const current = currentFlowCartItem();
+        if (current && checkoutItemKey(current) === checkoutItemKey(removed)) {
+          clearPendingCheckoutSelection();
+        }
         renderServiceFlow();
         if (serviceFlowState.cart.length) renderFlowCartLayer();
         else {
           closeFlowCartLayer();
-          showFlowToast("Cart is empty");
+          showFlowToast("Removed");
         }
       }
       return;
@@ -4245,16 +4290,39 @@ function wireServiceFlowDialog() {
           return;
         }
         if (Number.isInteger(index) && index >= 0 && serviceFlowState.cart[index]) {
-          serviceFlowState.cart.splice(index, 0, { ...serviceFlowState.cart[index] });
+          serviceFlowState.cart.splice(index + 1, 0, { ...serviceFlowState.cart[index] });
           renderServiceFlow();
           showFlowToast("Quantity updated");
         }
         return;
       }
-      if (action === "dec" && Number.isInteger(index) && index >= 0) {
-        serviceFlowState.cart.splice(index, 1);
-        renderServiceFlow();
-        showFlowToast(serviceFlowState.cart.length ? "Quantity updated" : "Cart is empty");
+      if (action === "dec") {
+        // Pending selection: − takes qty to 0 and clears it (Urban-style).
+        if (qtyBtn.dataset.flowClearPending === "1") {
+          clearPendingCheckoutSelection();
+          renderServiceFlow();
+          showFlowToast(serviceFlowState.cart.length ? "Selection cleared" : "Removed · pick a package");
+          return;
+        }
+        if (Number.isInteger(index) && index >= 0 && serviceFlowState.cart[index]) {
+          const removed = serviceFlowState.cart[index];
+          serviceFlowState.cart.splice(index, 1);
+          const stillInCart = serviceFlowState.cart.some(
+            (item) => checkoutItemKey(item) === checkoutItemKey(removed)
+          );
+          const current = currentFlowCartItem();
+          // Qty hit 0 for this package — clear live selection so it does not reappear as pending.
+          if (!stillInCart && current && checkoutItemKey(current) === checkoutItemKey(removed)) {
+            clearPendingCheckoutSelection();
+          }
+          renderServiceFlow();
+          showFlowToast(
+            stillInCart || (currentFlowCartItem() && checkoutItemKey(currentFlowCartItem()) !== checkoutItemKey(removed))
+              ? "Quantity updated"
+              : "Removed"
+          );
+          return;
+        }
         return;
       }
     }
