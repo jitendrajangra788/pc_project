@@ -77,13 +77,14 @@ export default async function AdminDashboardPage() {
     <CmsShell
       title="Dashboard"
       lead="Manage homepage, catalogue, media and bookings from one partner-style desk."
+      alerts={{ bookings: bookingsNew }}
       actions={
         <>
           <Link className="cms-btn cms-btn-ghost" href="/admin/homepage">
             Homepage
           </Link>
           <Link className="cms-btn cms-btn-primary" href="/admin/bookings">
-            Bookings
+            {bookingsNew > 0 ? `Bookings (${bookingsNew} new)` : "Bookings"}
           </Link>
         </>
       }
@@ -228,10 +229,25 @@ export default async function AdminDashboardPage() {
                     <strong>{row.name}</strong>
                     <br />
                     <span className="cms-muted">
-                      {row.service} · {row.mobile}
+                      {[row.service, row.device, row.mobile, row.area].filter(Boolean).join(" · ")}
+                    </span>
+                    <br />
+                    <span className="cms-muted">
+                      {new Intl.DateTimeFormat("en-IN", {
+                        timeZone: "Asia/Kolkata",
+                        day: "2-digit",
+                        month: "short",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: true
+                      }).format(new Date(row.createdAt))}
+                      {" · ID "}
+                      {String(row.id).slice(-8).toUpperCase()}
                     </span>
                   </span>
-                  <span className={`cms-pill ${row.status === "NEW" ? "warn" : "ok"}`}>{row.status}</span>
+                  <span className={`cms-pill ${row.status === "NEW" ? "warn" : row.status === "CANCELLED" ? "danger" : "ok"}`}>
+                    {row.status}
+                  </span>
                 </li>
               ))}
             </ul>

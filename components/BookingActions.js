@@ -3,7 +3,47 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export default function BookingActions({ id, status }) {
+function Icon({ name }) {
+  const common = {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: "2",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "aria-hidden": true
+  };
+  if (name === "check") {
+    return (
+      <svg {...common}>
+        <path d="M20 6 9 17l-5-5" />
+      </svg>
+    );
+  }
+  if (name === "reopen") {
+    return (
+      <svg {...common}>
+        <path d="M3 12a9 9 0 1 0 3-6.7" />
+        <path d="M3 4v5h5" />
+      </svg>
+    );
+  }
+  if (name === "cancel") {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="12" r="9" />
+        <path d="m9 9 6 6M15 9l-6 6" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" />
+    </svg>
+  );
+}
+
+export default function BookingActions({ id, status, compact = false }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
@@ -29,23 +69,27 @@ export default function BookingActions({ id, status }) {
   }
 
   return (
-    <div className="cms-actions">
+    <div className={`bk-actions ${compact ? "is-compact" : ""}`}>
       {status !== "DONE" ? (
-        <button className="cms-btn cms-btn-primary" type="button" disabled={busy} onClick={() => update("DONE")} style={{ minHeight: 34, padding: "0 12px" }}>
-          Done
+        <button className="bk-btn bk-btn-done" type="button" disabled={busy} onClick={() => update("DONE")}>
+          <Icon name="check" />
+          <span>Done</span>
         </button>
       ) : (
-        <button className="cms-btn cms-btn-ghost" type="button" disabled={busy} onClick={() => update("NEW")} style={{ minHeight: 34, padding: "0 12px" }}>
-          Reopen
+        <button className="bk-btn bk-btn-soft" type="button" disabled={busy} onClick={() => update("NEW")}>
+          <Icon name="reopen" />
+          <span>Reopen</span>
         </button>
       )}
       {status !== "CANCELLED" ? (
-        <button className="cms-btn cms-btn-ghost" type="button" disabled={busy} onClick={() => update("CANCELLED")} style={{ minHeight: 34, padding: "0 12px" }}>
-          Cancel
+        <button className="bk-btn bk-btn-soft" type="button" disabled={busy} onClick={() => update("CANCELLED")}>
+          <Icon name="cancel" />
+          <span>Cancel</span>
         </button>
       ) : null}
-      <button className="cms-btn cms-btn-danger" type="button" disabled={busy} onClick={remove} style={{ minHeight: 34, padding: "0 12px" }}>
-        Delete
+      <button className="bk-btn bk-btn-delete" type="button" disabled={busy} onClick={remove} aria-label="Delete booking">
+        <Icon name="delete" />
+        <span>Delete</span>
       </button>
     </div>
   );

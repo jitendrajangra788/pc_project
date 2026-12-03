@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import AccountLoading from "@/components/AccountLoading";
 
 function maskPhone(phone) {
   const digits = String(phone || "").replace(/\D/g, "").slice(-10);
@@ -13,11 +14,13 @@ function maskPhone(phone) {
 function formatWhen(value) {
   try {
     return new Intl.DateTimeFormat("en-IN", {
+      timeZone: "Asia/Kolkata",
       day: "numeric",
       month: "short",
       year: "numeric",
       hour: "2-digit",
-      minute: "2-digit"
+      minute: "2-digit",
+      hour12: true
     }).format(new Date(value));
   } catch {
     return String(value || "");
@@ -35,34 +38,41 @@ function statusLabel(status) {
   const key = String(status || "NEW").toUpperCase();
   if (key === "DONE") return "Completed";
   if (key === "CANCELLED") return "Cancelled";
-  return "In progress";
+  return "Open";
 }
 
 function orderTimeline(status) {
   const key = String(status || "NEW").toUpperCase();
   const steps = [
-    { id: "placed", label: "Placed" },
+    { id: "placed", label: "Booked" },
     { id: "confirm", label: "Confirmed" },
-    { id: "visit", label: "On the way" },
+    { id: "visit", label: "Visit" },
     { id: "done", label: "Done" }
   ];
   if (key === "CANCELLED") {
-    return { steps, active: 0, cancelled: true, banner: "This order was cancelled" };
+    return {
+      steps,
+      active: 0,
+      cancelled: true,
+      banner: "This booking was cancelled",
+      next: "Need help? Call or WhatsApp support."
+    };
   }
   if (key === "DONE") {
     return {
       steps,
       active: 3,
       cancelled: false,
-      banner: "Service completed · Rate your experience next visit"
+      banner: "Visit completed",
+      next: "Need the same service again? Tap Book again."
     };
   }
-  // NEW / open bookings
   return {
     steps,
     active: 1,
     cancelled: false,
-    banner: "Order confirmed · Engineer will arrive at your address"
+    banner: "SKYPC received your booking",
+    next: "Team will call / WhatsApp to confirm visit time."
   };
 }
 
@@ -89,6 +99,55 @@ function storeCustomer(customer) {
       pincode: customer.pincode || ""
     })
   );
+}
+
+function readStoredCustomer() {
+  try {
+    const raw = localStorage.getItem("skypc-customer");
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    return data?.phone ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+function readStoredBookings() {
+  try {
+    const raw = sessionStorage.getItem("skypc-bookings-cache");
+    if (!raw) return [];
+    const data = JSON.parse(raw);
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+function storeBookingsCache(items) {
+  try {
+    sessionStorage.setItem("skypc-bookings-cache", JSON.stringify(Array.isArray(items) ? items : []));
+  } catch {
+    // ignore
+  }
+}
+
+function readStoredServices() {
+  try {
+    const raw = sessionStorage.getItem("skypc-services-cache");
+    if (!raw) return [];
+    const data = JSON.parse(raw);
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+function storeServicesCache(items) {
+  try {
+    sessionStorage.setItem("skypc-services-cache", JSON.stringify(Array.isArray(items) ? items : []));
+  } catch {
+    // ignore
+  }
 }
 
 const emptyLogin = { phone: "", password: "", busy: false, error: "", status: "" };
@@ -119,17 +178,25 @@ const emptyForgot = {
   status: ""
 };
 
-export default function CustomerAccount() {
+export default function CustomerAccount({ section = null }) {
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const initialMode = ["signup", "forgot", "login"].includes(searchParams.get("mode") || "")
     ? searchParams.get("mode")
     : "login";
+  const nextPath = String(searchParams.get("next") || "").startsWith("/account")
+    ? searchParams.get("next")
+    : null;
 
   const [boot, setBoot] = useState(true);
   const [mode, setMode] = useState(initialMode);
   const [signupStep, setSignupStep] = useState(1);
-  const [dashTab, setDashTab] = useState("orders");
-  const [bookingFilter, setBookingFilter] = useState("all");
+  const [bookingFilter, setBookingFilter] = useState("open");
+  const activePage =
+    section === "book" || section === "orders" || section === "profile"
+      ? section
+      : "orders";
   const [customer, setCustomer] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [services, setServices] = useState([]);
@@ -156,7 +223,9 @@ export default function CustomerAccount() {
       }
       if (!response.ok) throw new Error(data.error || "Could not load bookings");
       setCustomer(data.customer || null);
-      setBookings(Array.isArray(data.items) ? data.items : []);
+      const items = Array.isArray(data.items) ? data.items : [];
+      setBookings(items);
+      storeBookingsCache(items);
       setProfile({
         name: data.customer?.name || "",
         address: data.customer?.address || "",
@@ -177,7 +246,9 @@ export default function CustomerAccount() {
         headers: { Accept: "application/json" }
       });
       const data = await response.json();
-      setServices(Array.isArray(data.items) ? data.items : []);
+      const items = Array.isArray(data.items) ? data.items : [];
+      setServices(items);
+      storeServicesCache(items);
     } catch {
       setServices([]);
     } finally {
@@ -187,37 +258,123 @@ export default function CustomerAccount() {
 
   useEffect(() => {
     let alive = true;
+    const cached = readStoredCustomer();
+    const needsAuthUi = !section;
+    const needsServices = activePage === "book";
+
+    if (cached?.phone) {
+      setCustomer(cached);
+      setProfile({
+        name: cached.name || "",
+        address: cached.address || "",
+        pincode: cached.pincode || ""
+      });
+      const cachedBooks = readStoredBookings();
+      if (cachedBooks.length) setBookings(cachedBooks);
+      else setLoadingBooks(true);
+      if (needsServices) {
+        const cachedServices = readStoredServices();
+        if (cachedServices.length) setServices(cachedServices);
+        else setLoadingServices(true);
+      }
+      setBoot(false);
+    }
+
     (async () => {
       try {
-        const [meRes, otpRes] = await Promise.all([
-          fetch("/api/customer/me", { headers: { Accept: "application/json" } }),
-          fetch("/api/otp/status", { headers: { Accept: "application/json" } })
+        const mePromise = fetch("/api/customer/me", { headers: { Accept: "application/json" } }).then(
+          (res) => res.json().then((data) => ({ ok: res.ok, data }))
+        );
+        const otpPromise = needsAuthUi
+          ? fetch("/api/otp/status", { headers: { Accept: "application/json" } }).then((res) =>
+              res.json()
+            )
+          : Promise.resolve(null);
+        const booksPromise = cached?.phone
+          ? fetch("/api/customer/bookings", { headers: { Accept: "application/json" } }).then(
+              (res) => res.json().then((data) => ({ ok: res.ok, status: res.status, data }))
+            )
+          : Promise.resolve(null);
+        const servicesPromise =
+          cached?.phone && needsServices
+            ? fetch("/api/catalog/services", { headers: { Accept: "application/json" } }).then(
+                (res) => res.json()
+              )
+            : Promise.resolve(null);
+
+        const [mePack, otp, booksPack, catalog] = await Promise.all([
+          mePromise,
+          otpPromise,
+          booksPromise,
+          servicesPromise
         ]);
-        const me = await meRes.json();
-        const otp = await otpRes.json();
         if (!alive) return;
-        const otpRequired = Boolean(otp.configured);
-        setSignup((prev) => ({ ...prev, otpRequired }));
-        if (me.customer?.phone) {
-          setCustomer(me.customer);
+
+        if (otp) {
+          setSignup((prev) => ({ ...prev, otpRequired: Boolean(otp.configured) }));
+        }
+
+        if (mePack?.data?.customer?.phone) {
+          const meCustomer = mePack.data.customer;
+          setCustomer(meCustomer);
           setProfile({
-            name: me.customer.name || "",
-            address: me.customer.address || "",
-            pincode: me.customer.pincode || ""
+            name: meCustomer.name || "",
+            address: meCustomer.address || "",
+            pincode: meCustomer.pincode || ""
           });
-          storeCustomer(me.customer);
-          await Promise.all([loadBookings(), loadServices()]);
+          storeCustomer(meCustomer);
+
+          if (booksPack) {
+            if (booksPack.status === 401) {
+              setCustomer(null);
+              setBookings([]);
+              storeCustomer(null);
+            } else if (booksPack.ok) {
+              const items = Array.isArray(booksPack.data.items) ? booksPack.data.items : [];
+              setBookings(items);
+              storeBookingsCache(items);
+              if (booksPack.data.customer?.phone) {
+                setCustomer(booksPack.data.customer);
+                setProfile({
+                  name: booksPack.data.customer.name || "",
+                  address: booksPack.data.customer.address || "",
+                  pincode: booksPack.data.customer.pincode || ""
+                });
+                storeCustomer(booksPack.data.customer);
+              }
+            }
+            setLoadingBooks(false);
+          } else {
+            await loadBookings();
+          }
+
+          if (catalog) {
+            const items = Array.isArray(catalog.items) ? catalog.items : [];
+            setServices(items);
+            storeServicesCache(items);
+            setLoadingServices(false);
+          } else if (needsServices) {
+            await loadServices();
+          }
+        } else {
+          storeCustomer(null);
+          setCustomer(null);
+          setBookings([]);
+          setLoadingBooks(false);
+          setLoadingServices(false);
         }
       } catch {
-        // guest
+        setLoadingBooks(false);
+        setLoadingServices(false);
       } finally {
         if (alive) setBoot(false);
       }
     })();
+
     return () => {
       alive = false;
     };
-  }, [loadBookings, loadServices]);
+  }, [section, activePage, loadBookings, loadServices]);
 
   useEffect(() => {
     if (!(signup.cooldown > 0 || forgot.cooldown > 0)) return undefined;
@@ -232,6 +389,58 @@ export default function CustomerAccount() {
     () => bookings.filter((item) => String(item.status || "NEW").toUpperCase() === "NEW").length,
     [bookings]
   );
+
+  const pastCount = useMemo(
+    () => bookings.filter((item) => String(item.status || "NEW").toUpperCase() !== "NEW").length,
+    [bookings]
+  );
+
+  useEffect(() => {
+    if (boot || !customer?.phone) return;
+    if (openCount > 0) setBookingFilter("open");
+    else if (bookings.length) setBookingFilter("all");
+  }, [boot, customer?.phone, openCount, bookings.length]);
+
+  useEffect(() => {
+    if (boot) return;
+    if (!customer?.phone) {
+      if (section) {
+        router.replace(
+          `/account?mode=login&next=${encodeURIComponent(`/account/${section}`)}`
+        );
+      }
+      return;
+    }
+    const tab = searchParams.get("tab");
+    if (pathname === "/account") {
+      if (tab === "profile") {
+        router.replace("/account/profile");
+        return;
+      }
+      if (tab === "services" || tab === "book") {
+        router.replace("/account/book");
+        return;
+      }
+      if (tab === "orders") {
+        router.replace("/account/orders");
+        return;
+      }
+      if (!searchParams.get("mode")) {
+        router.replace(nextPath || "/account/orders");
+      }
+    }
+  }, [boot, customer?.phone, section, pathname, router, searchParams, nextPath]);
+
+  useEffect(() => {
+    if (!customer?.phone || activePage !== "book") return;
+    if (!services.length && !loadingServices) loadServices();
+  }, [customer?.phone, activePage, services.length, loadingServices, loadServices]);
+
+  useEffect(() => {
+    router.prefetch("/account/orders");
+    router.prefetch("/account/book");
+    router.prefetch("/account/profile");
+  }, [router]);
 
   const filteredBookings = useMemo(() => {
     if (bookingFilter === "open") {
@@ -273,7 +482,7 @@ export default function CustomerAccount() {
       storeCustomer(data.customer);
       setNotice(data.message || "Logged in");
       setLogin(emptyLogin);
-      setDashTab("orders");
+      router.push(nextPath || "/account/orders");
       await Promise.all([loadBookings(), loadServices()]);
     } catch (error) {
       setLogin((prev) => ({ ...prev, busy: false, error: error.message || "Login failed." }));
@@ -380,8 +589,8 @@ export default function CustomerAccount() {
       setNotice(data.message || "Account created");
       setSignupStep(1);
       setSignup((prev) => ({ ...emptySignup, otpRequired: prev.otpRequired }));
-      setDashTab("services");
       await Promise.all([loadBookings(), loadServices()]);
+      router.push(nextPath || "/account/book");
     } catch (error) {
       setSignup((prev) => ({ ...prev, busy: false, error: error.message || "Signup failed." }));
     }
@@ -450,8 +659,8 @@ export default function CustomerAccount() {
       storeCustomer(data.customer);
       setNotice(data.message || "Password updated");
       setForgot(emptyForgot);
-      setDashTab("orders");
       await Promise.all([loadBookings(), loadServices()]);
+      router.push(nextPath || "/account/orders");
     } catch (error) {
       setForgot((prev) => ({ ...prev, busy: false, error: error.message || "Reset failed." }));
     }
@@ -500,16 +709,11 @@ export default function CustomerAccount() {
     setBookings([]);
     setMode("login");
     setNotice("");
+    router.push("/account");
   }
 
   if (boot) {
-    return (
-      <main className="account-page">
-        <div className="account-shell">
-          <p className="account-muted">Loading your account…</p>
-        </div>
-      </main>
-    );
+    return <AccountLoading />;
   }
 
   if (!customer?.phone) {
@@ -597,14 +801,19 @@ export default function CustomerAccount() {
             {mode === "login" ? (
               <form className="account-form" onSubmit={submitLogin}>
                 <label className="account-field">
-                  Phone / User id
+                  <span className="account-field-label-row">
+                    Phone number
+                    <em>User id</em>
+                  </span>
                   <div className="account-phone-row">
                     <span>+91</span>
                     <input
                       type="tel"
                       inputMode="numeric"
                       maxLength={10}
-                      placeholder="9876543210"
+                      placeholder=""
+                      autoComplete="tel"
+                      aria-label="10-digit mobile number"
                       value={login.phone}
                       onChange={(event) =>
                         setLogin((prev) => ({
@@ -621,7 +830,8 @@ export default function CustomerAccount() {
                   <input
                     type="password"
                     autoComplete="current-password"
-                    placeholder="Password"
+                    placeholder=""
+                    aria-label="Password"
                     value={login.password}
                     onChange={(event) =>
                       setLogin((prev) => ({ ...prev, password: event.target.value, error: "" }))
@@ -689,7 +899,9 @@ export default function CustomerAccount() {
                             type="tel"
                             inputMode="numeric"
                             maxLength={10}
-                            placeholder="9876543210"
+                            placeholder=""
+                            autoComplete="tel"
+                            aria-label="10-digit mobile number"
                             value={signup.phone}
                             onChange={(event) =>
                               setSignup((prev) => ({
@@ -812,7 +1024,9 @@ export default function CustomerAccount() {
                       type="tel"
                       inputMode="numeric"
                       maxLength={10}
-                      placeholder="9876543210"
+                      placeholder=""
+                      autoComplete="tel"
+                      aria-label="10-digit mobile number"
                       value={forgot.phone}
                       onChange={(event) =>
                         setForgot((prev) => ({
@@ -916,63 +1130,64 @@ export default function CustomerAccount() {
     return `/book?service=${encodeURIComponent(item.service || "")}&issue=${encodeURIComponent(item.issue || "")}`;
   }
 
-  const servicesPanel = (
-    <section className="account-panel account-panel-book">
-      <div className="account-panel-head account-panel-head-row">
-        <div>
-          <h2>Add &amp; Book</h2>
-          <p>Pick a service · choose issue · confirm visit</p>
-        </div>
-        {dashTab !== "services" ? (
-          <button type="button" className="account-linkish" onClick={() => setDashTab("services")}>
-            Full catalogue →
-          </button>
-        ) : null}
-      </div>
-      {loadingServices ? <p className="account-muted">Loading services…</p> : null}
-      <div className={`account-service-grid${dashTab === "orders" || dashTab === "profile" ? " is-compact" : ""}`}>
-        {(dashTab === "services" ? services : services.slice(0, 8)).map((item) => (
-          <Link key={item.id} className={`account-service-card${dashTab !== "services" ? " is-row" : ""}`} href={serviceHref(item)}>
-            <div className="account-service-media">
-              {item.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={item.imageUrl} alt="" loading="lazy" />
-              ) : (
-                <span>{serviceThumb(item.name)}</span>
-              )}
-            </div>
-            <div className="account-service-copy">
-              <strong>{item.name}</strong>
-              <p>{item.shortDescription || item.category || "Doorstep service in Jaipur"}</p>
-              <div className="account-service-foot">
-                <em>{item.startingPrice ? `From ${item.startingPrice}` : "Get quote"}</em>
-                <span>Add →</span>
-              </div>
-              <span className="account-service-cta">Add &amp; Book</span>
-            </div>
-          </Link>
-        ))}
-      </div>
-      {!loadingServices && !services.length ? (
-        <div className="account-empty">
-          <strong>No services listed</strong>
-          <p>Open the homepage to browse the catalogue.</p>
-          <Link className="account-primary" href="/">
-            Go to home
-          </Link>
-        </div>
-      ) : null}
-    </section>
-  );
+  if (section && !customer?.phone) {
+    return <AccountLoading label="Opening login…" />;
+  }
+
+  if (!section) {
+    return <AccountLoading label="Opening your account…" />;
+  }
+
+  const pageMeta =
+    activePage === "book"
+      ? {
+          title: "Book",
+          kicker: "Book service",
+          heading: "Choose what you need",
+          sub: "Laptop, PC, CCTV and more — doorstep in Jaipur."
+        }
+      : activePage === "profile"
+        ? {
+            title: "Profile",
+            kicker: "Your account",
+            heading: "Profile & address",
+            sub: "Saved for faster booking and technician visits."
+          }
+        : {
+            title: "Orders",
+            kicker: "My orders",
+            heading: "Track every visit",
+            sub: openCount
+              ? `${openCount} open · SKYPC will call / WhatsApp to confirm.`
+              : "No open visits. Book anytime and track status here."
+          };
 
   return (
-    <main className="account-page account-page-dash">
+    <main className={`account-page account-page-dash account-page-${activePage}`}>
       <header className="account-appbar">
         <div className="account-appbar-inner">
-          <Link className="account-back" href="/">
-            ← Home
+          <Link className="account-brand-mini" href="/">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/logo.jpg" alt="" width="28" height="28" />
+            <span>SKYPC</span>
           </Link>
-          <strong className="account-appbar-title">My SKYPC</strong>
+          <nav className="account-appbar-nav" aria-label="Account pages">
+            <Link
+              href="/account/orders"
+              className={activePage === "orders" ? "is-active" : ""}
+            >
+              Orders{openCount ? ` · ${openCount}` : ""}
+            </Link>
+            <Link href="/account/book" className={activePage === "book" ? "is-active" : ""}>
+              Book
+            </Link>
+            <Link
+              href="/account/profile"
+              className={activePage === "profile" ? "is-active" : ""}
+            >
+              Profile
+            </Link>
+          </nav>
           <button type="button" className="account-appbar-logout" onClick={logout}>
             Logout
           </button>
@@ -980,78 +1195,334 @@ export default function CustomerAccount() {
       </header>
 
       <div className="account-shell account-shell-dash">
-        <section className="account-profile-hero">
-          <div className="account-avatar" aria-hidden="true">{initials}</div>
-          <div className="account-profile-copy">
-            <p className="account-hello">Hello,</p>
-            <h1>{customer.name || "Welcome"}</h1>
-            <p>+91 {maskPhone(customer.phone)}</p>
-            {customer.address || customer.pincode ? (
-              <span className="account-profile-loc">
-                {[customer.address, customer.pincode].filter(Boolean).join(" · ")}
+        <section className={`account-page-hero is-${activePage}`}>
+          <div className="account-page-hero-copy">
+            <p className="account-section-kicker">{pageMeta.kicker}</p>
+            <h1>{pageMeta.heading}</h1>
+            <p>{pageMeta.sub}</p>
+            <div className="account-page-hero-meta">
+              <span className="account-avatar is-sm" aria-hidden="true">
+                {initials}
               </span>
+              <div>
+                <strong>{customer.name || "SKYPC customer"}</strong>
+                <em>+91 {maskPhone(customer.phone)} · Logged in</em>
+              </div>
+            </div>
+          </div>
+          <div className="account-page-hero-side">
+            <div className="account-hero-stats">
+              <div>
+                <strong>{bookings.length}</strong>
+                <span>Orders</span>
+              </div>
+              <div>
+                <strong>{openCount}</strong>
+                <span>Open</span>
+              </div>
+              <div>
+                <strong>{pastCount}</strong>
+                <span>Past</span>
+              </div>
+            </div>
+            {activePage === "orders" ? (
+              <Link className="account-hero-book" href="/account/book">
+                New booking
+              </Link>
+            ) : activePage === "book" ? (
+              <Link className="account-hero-book is-ghost" href="/account/orders">
+                View orders
+              </Link>
             ) : (
-              <button type="button" className="account-profile-loc-btn" onClick={() => setDashTab("profile")}>
-                Add address for faster booking →
-              </button>
+              <Link className="account-hero-book" href="/account/book">
+                Book a service
+              </Link>
             )}
           </div>
-          <div className="account-hero-stats">
-            <div>
-              <strong>{bookings.length}</strong>
-              <span>Orders</span>
-            </div>
-            <div>
-              <strong>{openCount}</strong>
-              <span>Open</span>
-            </div>
-          </div>
-          <Link className="account-hero-book" href="#account-book">
-            Add &amp; Book
-          </Link>
         </section>
 
-        <div className="account-dash-tabs account-dash-tabs-3" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            className={dashTab === "orders" ? "is-active" : ""}
-            onClick={() => setDashTab("orders")}
-          >
-            Orders {bookings.length ? `(${bookings.length})` : ""}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            className={dashTab === "services" ? "is-active" : ""}
-            onClick={() => {
-              setDashTab("services");
-              if (!services.length) loadServices();
-            }}
-          >
-            Add &amp; Book
-          </button>
-          <button
-            type="button"
-            role="tab"
-            className={dashTab === "profile" ? "is-active" : ""}
-            onClick={() => setDashTab("profile")}
-          >
-            Profile
-          </button>
-        </div>
+        {activePage === "orders" ? (
+          <section className="account-section account-panel account-panel-page">
+            {openCount > 0 && bookingFilter !== "open" ? (
+              <div className="account-check-strip">
+                <div>
+                  <strong>
+                    {openCount} open order{openCount === 1 ? "" : "s"}
+                  </strong>
+                  <p>SKYPC team confirm call / WhatsApp karegi</p>
+                </div>
+                <button
+                  type="button"
+                  className="account-check-strip-btn"
+                  onClick={() => setBookingFilter("open")}
+                >
+                  Show open
+                </button>
+              </div>
+            ) : null}
 
-        {dashTab === "services" ? (
-          <div id="account-book">{servicesPanel}</div>
-        ) : (
-          <div className="account-dash-layout">
-            <div className="account-dash-main">
-              {dashTab === "profile" ? (
-                <section className="account-panel">
-                  <div className="account-panel-head">
-                    <h2>Profile details</h2>
-                    <p>Saved for doorstep visits and support</p>
+            <div className="account-filter-row" role="tablist" aria-label="Order filters">
+              <button
+                type="button"
+                className={bookingFilter === "open" ? "is-on" : ""}
+                onClick={() => setBookingFilter("open")}
+              >
+                Open <em>{openCount}</em>
+              </button>
+              <button
+                type="button"
+                className={bookingFilter === "all" ? "is-on" : ""}
+                onClick={() => setBookingFilter("all")}
+              >
+                All <em>{bookings.length}</em>
+              </button>
+              <button
+                type="button"
+                className={bookingFilter === "past" ? "is-on" : ""}
+                onClick={() => setBookingFilter("past")}
+              >
+                Past <em>{pastCount}</em>
+              </button>
+            </div>
+
+            {notice ? <p className="account-status">{notice}</p> : null}
+            {loadingBooks && !bookings.length ? (
+              <div className="account-skel-cards" aria-busy="true" aria-label="Loading orders">
+                <div className="account-skel-card">
+                  <span className="account-skel account-skel-line w-40" />
+                  <span className="account-skel account-skel-line w-70 mt-10" />
+                  <span className="account-skel account-skel-block" />
+                </div>
+                <div className="account-skel-card">
+                  <span className="account-skel account-skel-line w-36" />
+                  <span className="account-skel account-skel-line w-66 mt-10" />
+                  <span className="account-skel account-skel-block" />
+                </div>
+              </div>
+            ) : null}
+
+            {!loadingBooks && !filteredBookings.length ? (
+              <div className="account-empty">
+                <strong>
+                  {bookingFilter === "open"
+                    ? "No open orders"
+                    : bookingFilter === "past"
+                      ? "No past orders"
+                      : "No orders yet"}
+                </strong>
+                <p>
+                  {bookingFilter === "open"
+                    ? "Nayi booking yahan Open me dikhegi."
+                    : "Book a doorstep visit and check status here anytime."}
+                </p>
+                <Link className="account-primary" href="/account/book">
+                  Book a service
+                </Link>
+              </div>
+            ) : null}
+
+            <ul className="account-order-list">
+              {filteredBookings.map((item) => {
+                const timeline = orderTimeline(item.status);
+                const isOpen = String(item.status || "NEW").toUpperCase() === "NEW";
+                return (
+                  <li key={item.id} className={`account-order${isOpen ? " is-open" : ""}`}>
+                    <div className="account-order-top">
+                      <div className="account-order-identity">
+                        <span className="account-order-thumb" aria-hidden="true">
+                          {serviceThumb(item.service)}
+                        </span>
+                        <div>
+                          <p className="account-order-id">#{shortOrderId(item.id)}</p>
+                          <strong>{item.service}</strong>
+                          <p className="account-order-issue">
+                            {item.issue || item.device || "Doorstep visit"}
+                          </p>
+                        </div>
+                      </div>
+                      <span className={`account-pill ${statusTone(item.status)}`}>
+                        {statusLabel(item.status)}
+                      </span>
+                    </div>
+
+                    <div
+                      className={`account-order-banner${timeline.cancelled ? " is-bad" : ""}${
+                        String(item.status || "").toUpperCase() === "DONE" ? " is-ok" : ""
+                      }`}
+                    >
+                      <strong>{timeline.banner}</strong>
+                      <span>{timeline.next}</span>
+                    </div>
+
+                    <div className="account-order-facts">
+                      <div>
+                        <span>When</span>
+                        <strong>{formatWhen(item.createdAt)}</strong>
+                      </div>
+                      <div>
+                        <span>Where</span>
+                        <strong>{item.area || "Jaipur"}</strong>
+                      </div>
+                      <div>
+                        <span>Device</span>
+                        <strong>{item.device || "—"}</strong>
+                      </div>
+                    </div>
+
+                    <div className={`account-timeline${timeline.cancelled ? " is-cancelled" : ""}`}>
+                      {timeline.steps.map((step, index) => (
+                        <div
+                          key={step.id}
+                          className={
+                            "account-timeline-step" +
+                            (timeline.cancelled
+                              ? ""
+                              : index < timeline.active
+                                ? " is-done"
+                                : index === timeline.active
+                                  ? " is-current"
+                                  : "")
+                          }
+                        >
+                          <i />
+                          <span>{step.label}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="account-order-actions">
+                      {isOpen ? (
+                        <>
+                          <a className="account-order-btn is-call" href="tel:+919024683436">
+                            Call
+                          </a>
+                          <a
+                            className="account-order-btn is-primary"
+                            href="https://wa.me/919024683436"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            WhatsApp
+                          </a>
+                          <Link className="account-order-btn" href={rebookHref(item)}>
+                            Book again
+                          </Link>
+                        </>
+                      ) : (
+                        <>
+                          <Link className="account-order-btn is-primary" href={rebookHref(item)}>
+                            Book again
+                          </Link>
+                          <a
+                            className="account-order-btn"
+                            href="https://wa.me/919024683436"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            WhatsApp
+                          </a>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ) : null}
+
+        {activePage === "book" ? (
+          <section className="account-section account-panel account-panel-page" id="account-book">
+            <div className="account-book-tools">
+              <div>
+                <strong>Doorstep catalogue</strong>
+                <p>Laptop, PC, CCTV, printer, Wi-Fi and AMC — Jaipur only</p>
+              </div>
+              <div className="account-book-tools-actions">
+                <Link className="account-section-cta" href="/book">
+                  Full booking form
+                </Link>
+                <Link className="account-section-cta is-ghost" href="/">
+                  Browse site
+                </Link>
+              </div>
+            </div>
+            {loadingServices ? <p className="account-muted">Loading services…</p> : null}
+            <div className="account-service-grid is-catalogue is-page">
+              {services.map((item) => (
+                <Link key={item.id} className="account-service-card" href={serviceHref(item)}>
+                  <div className="account-service-media">
+                    {item.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={item.imageUrl} alt="" loading="lazy" />
+                    ) : (
+                      <span>{serviceThumb(item.name)}</span>
+                    )}
                   </div>
+                  <div className="account-service-copy">
+                    <strong>{item.name}</strong>
+                    <p>{item.shortDescription || item.category || "Doorstep service in Jaipur"}</p>
+                    <div className="account-service-foot">
+                      <em>{item.startingPrice ? `From ${item.startingPrice}` : "Get quote"}</em>
+                      <span>Book</span>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+            {!loadingServices && !services.length ? (
+              <div className="account-empty">
+                <strong>No services listed</strong>
+                <p>Open the homepage to browse the catalogue.</p>
+                <Link className="account-primary" href="/">
+                  Go to home
+                </Link>
+              </div>
+            ) : null}
+          </section>
+        ) : null}
+
+        {activePage === "profile" ? (
+          <section className="account-section account-panel account-panel-page account-panel-profile">
+            <div className="account-profile-layout">
+              <div className="account-profile-card">
+                <div className="account-profile-card-head">
+                  <span className="account-avatar" aria-hidden="true">
+                    {initials}
+                  </span>
+                  <div>
+                    <strong>{customer.name || "Your name"}</strong>
+                    <p>+91 {maskPhone(customer.phone)}</p>
+                    <em className="account-live-tag">Active account</em>
+                  </div>
+                </div>
+                <dl className="account-profile-summary">
+                  <div>
+                    <dt>Address</dt>
+                    <dd>{customer.address || "Not added yet"}</dd>
+                  </div>
+                  <div>
+                    <dt>PIN</dt>
+                    <dd>{customer.pincode || "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>Orders</dt>
+                    <dd>
+                      {bookings.length} total · {openCount} open
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div className="account-profile-form-wrap">
+                <div className="account-section-head">
+                  <div>
+                    <p className="account-section-kicker">Edit details</p>
+                    <h2>Contact & address</h2>
+                    <p>Saved for faster booking and technician visits</p>
+                  </div>
+                </div>
+                <div className="account-profile-form">
                   <label className="account-field">
                     Name
                     <input
@@ -1071,7 +1542,10 @@ export default function CustomerAccount() {
                       placeholder="House, street, area · Jaipur"
                       value={profile.address}
                       onChange={(event) =>
-                        setProfile((prev) => ({ ...prev, address: event.target.value.slice(0, 200) }))
+                        setProfile((prev) => ({
+                          ...prev,
+                          address: event.target.value.slice(0, 200)
+                        }))
                       }
                     />
                   </label>
@@ -1081,7 +1555,8 @@ export default function CustomerAccount() {
                       type="tel"
                       inputMode="numeric"
                       maxLength={6}
-                      placeholder="302018"
+                      placeholder=""
+                      aria-label="6-digit PIN code"
                       value={profile.pincode}
                       onChange={(event) =>
                         setProfile((prev) => ({
@@ -1091,159 +1566,37 @@ export default function CustomerAccount() {
                       }
                     />
                   </label>
-                  <button
-                    type="button"
-                    className="account-primary"
-                    disabled={savingProfile}
-                    onClick={saveProfile}
-                  >
-                    {savingProfile ? "Saving…" : "Save profile"}
-                  </button>
-                  <button
-                    type="button"
-                    className="account-text"
-                    onClick={async () => {
-                      await fetch("/api/customer/logout", { method: "POST" });
-                      storeCustomer(null);
-                      setCustomer(null);
-                      setBookings([]);
-                      setMode("forgot");
-                      setNotice("");
-                    }}
-                  >
-                    Change password
-                  </button>
-                  {notice ? <p className="account-status">{notice}</p> : null}
-                </section>
-              ) : (
-                <section className="account-panel">
-                  <div className="account-panel-head">
-                    <h2>Your orders</h2>
-                    <p>Track visits like Amazon · rebook in one tap</p>
-                  </div>
-
-                  <div className="account-filter-row">
+                  <div className="account-profile-actions">
                     <button
                       type="button"
-                      className={bookingFilter === "all" ? "is-on" : ""}
-                      onClick={() => setBookingFilter("all")}
+                      className="account-primary"
+                      disabled={savingProfile}
+                      onClick={saveProfile}
                     >
-                      All
+                      {savingProfile ? "Saving…" : "Save profile"}
                     </button>
                     <button
                       type="button"
-                      className={bookingFilter === "open" ? "is-on" : ""}
-                      onClick={() => setBookingFilter("open")}
+                      className="account-ghost"
+                      onClick={async () => {
+                        await fetch("/api/customer/logout", { method: "POST" });
+                        storeCustomer(null);
+                        setCustomer(null);
+                        setBookings([]);
+                        setMode("forgot");
+                        setNotice("");
+                        router.push("/account?mode=forgot");
+                      }}
                     >
-                      In progress
-                    </button>
-                    <button
-                      type="button"
-                      className={bookingFilter === "past" ? "is-on" : ""}
-                      onClick={() => setBookingFilter("past")}
-                    >
-                      Past
+                      Change password
                     </button>
                   </div>
-
                   {notice ? <p className="account-status">{notice}</p> : null}
-                  {loadingBooks ? <p className="account-muted">Loading orders…</p> : null}
-
-                  {!loadingBooks && !filteredBookings.length ? (
-                    <div className="account-empty">
-                      <div className="account-empty-ico" aria-hidden="true">
-                        📦
-                      </div>
-                      <strong>No orders yet</strong>
-                      <p>Pick a service and book a doorstep visit — it will appear here.</p>
-                      <button type="button" className="account-primary" onClick={() => setDashTab("services")}>
-                        Add &amp; Book
-                      </button>
-                    </div>
-                  ) : null}
-
-                  <ul className="account-order-list">
-                    {filteredBookings.map((item) => {
-                      const timeline = orderTimeline(item.status);
-                      return (
-                        <li key={item.id} className="account-order">
-                          <div className="account-order-top">
-                            <div className="account-order-identity">
-                              <span className="account-order-thumb" aria-hidden="true">
-                                {serviceThumb(item.service)}
-                              </span>
-                              <div>
-                                <p className="account-order-id">Order #{shortOrderId(item.id)}</p>
-                                <strong>{item.service}</strong>
-                                <p className="account-order-issue">
-                                  {item.issue || item.device || "Doorstep visit"}
-                                </p>
-                              </div>
-                            </div>
-                            <span className={`account-pill ${statusTone(item.status)}`}>
-                              {statusLabel(item.status)}
-                            </span>
-                          </div>
-
-                          <div
-                            className={`account-order-banner${timeline.cancelled ? " is-bad" : ""}${
-                              String(item.status || "").toUpperCase() === "DONE" ? " is-ok" : ""
-                            }`}
-                          >
-                            {timeline.banner}
-                          </div>
-
-                          <div className={`account-timeline${timeline.cancelled ? " is-cancelled" : ""}`}>
-                            {timeline.steps.map((step, index) => (
-                              <div
-                                key={step.id}
-                                className={
-                                  "account-timeline-step" +
-                                  (timeline.cancelled
-                                    ? ""
-                                    : index < timeline.active
-                                      ? " is-done"
-                                      : index === timeline.active
-                                        ? " is-current"
-                                        : "")
-                                }
-                              >
-                                <i />
-                                <span>{step.label}</span>
-                              </div>
-                            ))}
-                          </div>
-
-                          <div className="account-order-meta">
-                            <span>{formatWhen(item.createdAt)}</span>
-                            {item.area ? <span>{item.area}</span> : null}
-                            {item.device ? <span>{item.device}</span> : null}
-                          </div>
-
-                          <div className="account-order-actions">
-                            <Link className="account-order-btn is-primary" href={rebookHref(item)}>
-                              Book again
-                            </Link>
-                            <Link
-                              className="account-order-btn"
-                              href={`/?service=${encodeURIComponent(item.service || "")}`}
-                            >
-                              Track / details
-                            </Link>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </section>
-              )}
+                </div>
+              </div>
             </div>
-
-            <aside className="account-dash-side" id="account-book">
-              {servicesPanel}
-            </aside>
-          </div>
-        )}
+          </section>
+        ) : null}
       </div>
     </main>
   );

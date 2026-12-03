@@ -134,10 +134,11 @@ const opsLinks = [
   { href: "/admin/legacy", label: "Legacy desk", icon: "legacy" }
 ];
 
-function NavLink({ link, pathname, onNavigate }) {
+function NavLink({ link, pathname, onNavigate, badge }) {
   const active =
     !link.external &&
     (link.exact ? pathname === link.href : pathname === link.href || pathname.startsWith(`${link.href}/`));
+  const showBadge = Number(badge) > 0;
 
   if (link.external) {
     return (
@@ -146,6 +147,7 @@ function NavLink({ link, pathname, onNavigate }) {
           <Icon name={link.icon} />
         </span>
         <span className="cms-nav-text">{link.label}</span>
+        {showBadge ? <span className="cms-nav-badge">{badge}</span> : null}
       </a>
     );
   }
@@ -156,6 +158,7 @@ function NavLink({ link, pathname, onNavigate }) {
         <Icon name={link.icon} />
       </span>
       <span className="cms-nav-text">{link.label}</span>
+      {showBadge ? <span className="cms-nav-badge">{badge}</span> : null}
     </Link>
   );
 }
@@ -166,12 +169,13 @@ function initials(name, email) {
   return ((parts[0]?.[0] || "A") + (parts[1]?.[0] || "")).toUpperCase();
 }
 
-export default function CmsShell({ title, lead, children, actions }) {
+export default function CmsShell({ title, lead, children, actions, alerts }) {
   const pathname = usePathname();
   const { data: session } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
   const userName = session?.user?.name || "Admin";
   const userEmail = session?.user?.email || "";
+  const bookingAlerts = Number(alerts?.bookings || 0);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -188,7 +192,8 @@ export default function CmsShell({ title, lead, children, actions }) {
         type="button"
         className="cms-scrim"
         aria-label="Close menu"
-        tabIndex={menuOpen ? 0 : -1}
+        aria-hidden={!menuOpen}
+        tabIndex={-1}
         onClick={() => setMenuOpen(false)}
       />
 
@@ -222,7 +227,13 @@ export default function CmsShell({ title, lead, children, actions }) {
           <div className="cms-nav-group">
             <p className="cms-nav-label">Operations</p>
             {opsLinks.map((link) => (
-              <NavLink key={link.href} link={link} pathname={pathname} onNavigate={() => setMenuOpen(false)} />
+              <NavLink
+                key={link.href}
+                link={link}
+                pathname={pathname}
+                onNavigate={() => setMenuOpen(false)}
+                badge={link.href === "/admin/bookings" ? bookingAlerts : 0}
+              />
             ))}
             <a href="/" target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>
               <span className="cms-nav-ico">
@@ -238,9 +249,9 @@ export default function CmsShell({ title, lead, children, actions }) {
             <span className="cms-avatar" aria-hidden="true">
               {initials(userName, userEmail)}
             </span>
-            <span className="cms-user-meta">
-              <strong>{userName}</strong>
-              <small>{userEmail || "Signed in"}</small>
+            <span className="cms-user-meta" suppressHydrationWarning>
+              <strong suppressHydrationWarning>{userName}</strong>
+              <small suppressHydrationWarning>{userEmail || "Signed in"}</small>
             </span>
           </div>
           <button type="button" className="cms-signout" onClick={() => signOut({ callbackUrl: "/admin/login" })}>
@@ -269,7 +280,7 @@ export default function CmsShell({ title, lead, children, actions }) {
             <span className="cms-bar-bell" title="Notifications">
               <Icon name="bell" />
             </span>
-            <span className="cms-avatar cms-avatar-sm" aria-hidden="true">
+            <span className="cms-avatar cms-avatar-sm" aria-hidden="true" suppressHydrationWarning>
               {initials(userName, userEmail)}
             </span>
           </div>

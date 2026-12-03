@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/styles.css?v=59">
+  <link rel="stylesheet" href="../css/styles.css?v=60">
 </head>
 <body class="book-body">
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -49,7 +49,7 @@
         <a href="../contact/index.html">Contact</a>
       </nav>
       <div class="header-actions">
-                <a class="login-btn" href="/admin/login" aria-label="Login" title="Login">
+                <a class="login-btn" href="/account" aria-label="Login" title="Login">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="9.2"></circle>
             <circle cx="12" cy="9.1" r="2.55"></circle>
@@ -84,12 +84,12 @@
         <section class="book-panel" aria-label="Booking form">
           <header class="book-panel-head">
             <h2>Request a visit</h2>
-            <p>We reply on WhatsApp or a call.</p>
+            <p>Saved to admin inbox · confirm on WhatsApp or call.</p>
           </header>
           <ol class="book-steps" aria-label="How booking works">
-            <li class="is-active"><span>1</span> Details</li>
-            <li><span>2</span> Confirm</li>
-            <li><span>3</span> Visit</li>
+            <li class="is-active is-current"><span>1</span> Details</li>
+            <li><span>2</span> Saving</li>
+            <li><span>3</span> Confirmed</li>
           </ol>
           <form id="bookForm" novalidate>
             <div class="plan-chip" id="planChip" hidden>
@@ -180,13 +180,17 @@
               <button class="btn btn-primary" type="submit">Book now</button>
               <p class="form-note">No advance pay. Confirm on WhatsApp or call.</p>
             </div>
-            <div class="form-success" id="formSuccess" hidden role="status">
-              <strong>Your booking is ready.</strong>
-              <p class="muted">Send it on WhatsApp and the team will confirm the visit.</p>
+            <div class="form-success book-success" id="formSuccess" hidden role="status">
+              <p class="book-success-badge" id="bookSuccessBadge">Booking received</p>
+              <strong id="bookSuccessTitle">You're all set</strong>
+              <p class="muted" id="bookSuccessLead">Our team can see this booking in admin. Confirm on WhatsApp for faster reply.</p>
+              <div class="book-success-card" id="bookSuccessCard"></div>
+              <p class="book-success-id" id="bookSuccessId" hidden></p>
               <div class="row">
-                <a class="btn btn-green" id="waGo" href="https://wa.me/919024683436" target="_blank" rel="noopener">Open WhatsApp</a>
+                <a class="btn btn-green" id="waGo" href="https://wa.me/919024683436" target="_blank" rel="noopener">Confirm on WhatsApp</a>
                 <button class="btn btn-ghost" id="editForm" type="button">Edit details</button>
               </div>
+              <p class="form-note" id="bookSuccessNote">No advance pay · technician confirms final amount on visit</p>
             </div>
           </form>
         </section>
@@ -226,6 +230,6 @@
     </div>
   </dialog>
 
-  <script src="../js/main.js?v=51"></script>
+  <script src="../js/main.js?v=52"></script>
 </body>
 </html>

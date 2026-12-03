@@ -43,7 +43,10 @@ async function notifyBookingEmail(booking) {
           : "",
       issue: booking.issue || "",
       plan: booking.plan || "",
-      _subject: `SKYPC Booking — ${booking.name} — ${booking.service}`,
+      bookingId: booking.id || "",
+      status: booking.status || "NEW",
+      createdAt: booking.createdAt ? new Date(booking.createdAt).toISOString() : new Date().toISOString(),
+      _subject: `SKYPC NEW Booking — ${booking.name} — ${booking.service}`,
       _template: "table",
       _captcha: "false"
     })

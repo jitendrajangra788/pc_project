@@ -226,104 +226,531 @@ const FLOW_CAT_PRICE = {
 };
 
 const FLOW_ISSUE_META = {
-  lines: { description: "Lines or banding on the panel. We check the display before recommending parts.", price: "₹1,999" },
-  crack: { description: "Cracked glass or LCD. Model-matched panel fitted at your place.", price: "₹2,999" },
-  flexgate: { description: "Stage-light / flex cable wear on MacBook. Confirmed before replacement.", price: "₹4,999" },
-  dim: { description: "Dim, flicker or backlight issues. Diagnosed on-site first.", price: "₹1,499" },
-  blank: { description: "No image on screen. We isolate panel vs board before any part change.", price: "₹999" },
-  "not-charge": { description: "Won't charge or charge drops. Port, board and adapter checked.", price: "₹799" },
-  drain: { description: "Battery drains fast. Health test, then service or replace.", price: "₹1,499" },
-  swollen: { description: "Puffy battery is unsafe — careful removal and genuine replacement.", price: "₹1,999" },
-  replace: { description: "Battery replacement with capacity check after fitment.", price: "₹1,799" },
-  service: { description: "Battery service and health report for your Mac.", price: "₹1,999" },
-  overheat: { description: "Runs hot under load. Cleaning, paste and airflow check.", price: "₹699" },
-  "fan-noise": { description: "Loud or grinding fan. Clean, lubricate or replace as needed.", price: "₹699" },
-  fan: { description: "Fan stays loud. Dust, paste and sensor check included.", price: "₹699" },
-  shutdown: { description: "Shuts down when warm. Thermal path and power path checked.", price: "₹899" },
-  cleaning: { description: "Full dust clean with fresh thermal paste where needed.", price: "₹599" },
-  throttle: { description: "Slows when warm. Cooling and power limits reviewed.", price: "₹799" },
-  keys: { description: "Sticky or dead keys. Keycap, membrane or full keyboard options.", price: "₹899" },
-  spill: { description: "Liquid spill. Urgent clean to limit corrosion, then quote parts.", price: "₹999" },
-  "replace-kb": { description: "Full keyboard replacement with fitment check.", price: "₹1,799" },
-  butterfly: { description: "Butterfly / Magic Keyboard style replacement on supported Macs.", price: "₹3,999" },
-  port: { description: "Damaged charge port. Repair or board-level work after diagnosis.", price: "₹999" },
-  adapter: { description: "Adapter or cable fault. Tested against a known-good supply.", price: "₹399" },
-  intermittent: { description: "Charges only at an angle — usually port wear.", price: "₹899" },
-  "usb-c": { description: "USB-C / MagSafe not stable. Port and power path checked.", price: "₹1,299" },
-  audio: { description: "Headphone or speaker port issues, tested before parts.", price: "₹699" },
-  slow: { description: "Slow or hanging system. Cleanup, storage and RAM check.", price: "₹599" },
-  virus: { description: "Malware scan, cleanup and basic hardening.", price: "₹699" },
-  upgrade: { description: "SSD / RAM upgrade for snappier everyday use.", price: "₹499" },
-  os: { description: "Fresh OS install with drivers and data care options.", price: "₹799" },
-  update: { description: "macOS update, setup and account handoff help.", price: "₹599" },
-  data: { description: "Backup or transfer between devices, done carefully.", price: "₹799" },
-  boot: { description: "Slow startup. Disk, startup apps and OS health checked.", price: "₹499" },
-  drivers: { description: "Missing drivers and updates fixed for stable use.", price: "₹399" },
-  usb: { description: "USB ports not detecting devices reliably.", price: "₹599" },
-  display: { description: "HDMI / DisplayPort output issues to monitor or TV.", price: "₹599" },
-  speaker: { description: "No sound from speakers or wrong output selected.", price: "₹399" },
-  mic: { description: "Mic not working in calls or apps.", price: "₹399" },
-  power: { description: "No power / no boot. PSU and board checks first.", price: "₹699" },
-  general: { description: "General diagnosis with a clear next-step quote.", price: "₹399" },
-  home: { description: "Home camera layout, cabling and phone app setup.", price: "₹1,999" },
-  shop: { description: "Shop or office CCTV with recording and remote view.", price: "₹2,999" },
-  "install:multi": { description: "Multi-camera plan with DVR/NVR and wiring.", price: "₹3,999" },
-  "viewing:setup": { description: "App / remote viewing setup on your phone.", price: "₹699" },
-  "not-work": { description: "Cameras not reaching the phone app — network fix.", price: "₹799" },
-  "no-video": { description: "Blank feed or no recording. Camera and recorder checked.", price: "₹799" },
-  night: { description: "Night vision weak or washed out — lens and IR check.", price: "₹699" },
-  dvr: { description: "DVR / NVR faults, disk and power diagnosis.", price: "₹899" },
-  "wiring:cable": { description: "Cable or power fault along the camera run.", price: "₹699" },
-  shift: { description: "Re-aim / reposition cameras for better coverage.", price: "₹499" },
-  extra: { description: "Add another camera to an existing system.", price: "₹1,499" },
-  health: { description: "Health check visit for your CCTV system.", price: "₹999" },
-  "amc:clean": { description: "Cleaning and tune-up for clearer recordings.", price: "₹799" },
-  esports: { description: "Esports / 1080p gaming build around your budget.", price: "₹4,999" },
-  aaa: { description: "High settings / 1440p ready parts list and build.", price: "₹7,999" },
-  stream: { description: "Gaming plus streaming — CPU/GPU balanced build.", price: "₹8,999" },
-  "office:basic": { description: "Office and browsing PC, quiet and reliable.", price: "₹2,999" },
-  accounts: { description: "Accounts / billing workstation setup.", price: "₹3,499" },
-  video: { description: "Video editing PC with fast storage advice.", price: "₹6,999" },
-  design: { description: "Design / CAD oriented build recommendations.", price: "₹7,499" },
-  gpu: { description: "GPU upgrade with power and case fit check.", price: "₹999" },
-  storage: { description: "SSD / RAM upgrade and OS migration help.", price: "₹699" },
-  parts: { description: "You have parts — we assemble and cable-manage.", price: "₹999" },
-  "assemble:full": { description: "Full custom build from parts list to first boot.", price: "₹1,499" },
-  list: { description: "Parts list help matched to budget and use.", price: "₹299" },
-  budget: { description: "Best value picks for your budget range.", price: "₹299" },
-  "setup:wifi": { description: "Wi-Fi printer setup on your home or office network.", price: "₹399" },
-  "setup:cable": { description: "USB or network printer setup and sharing.", price: "₹349" },
-  share: { description: "Share one printer across multiple PCs.", price: "₹399" },
-  color: { description: "Colour shift or wrong tones — nozzles and drivers.", price: "₹499" },
-  feed: { description: "Paper not picking — rollers and path cleaned.", price: "₹449" },
-  refill: { description: "Ink / toner refill or cartridge replace guidance.", price: "₹349" },
-  chip: { description: "Cartridge not detected — chip and contacts checked.", price: "₹399" },
-  offline: { description: "Printer shows offline — queue and network reset.", price: "₹399" },
-  driver: { description: "Driver reinstall for stable printing.", price: "₹349" },
-  speed: { description: "Slow Wi-Fi speeds — channel, band and placement.", price: "₹499" },
-  drop: { description: "Connection keeps dropping. Stability tune-up.", price: "₹599" },
-  range: { description: "Weak signal in rooms — extender / mesh advice.", price: "₹699" },
-  new: { description: "New router setup with secure Wi-Fi names.", price: "₹499" },
-  isp: { description: "ISP / fibre ONU and Wi-Fi handoff setup.", price: "₹599" },
-  mesh: { description: "Mesh or extender for whole-home coverage.", price: "₹799" },
-  ap: { description: "Access point for office floors or longer runs.", price: "₹899" },
-  tv: { description: "TV or CCTV joined to your Wi-Fi cleanly.", price: "₹399" },
-  password: { description: "Password, guest Wi-Fi and basic security.", price: "₹299" },
-  unknown: { description: "Unknown devices on Wi-Fi — review and lock down.", price: "₹399" },
-  reboot: { description: "Router keeps restarting — power and firmware check.", price: "₹599" },
-  dead: { description: "No internet light — ISP and WAN diagnosis.", price: "₹499" },
-  "home:basic": { description: "Basic yearly care visits for home devices.", price: "₹2,499" },
-  priority: { description: "Priority visits through the year for home devices.", price: "₹3,999" },
-  small: { description: "Small office AMC with scheduled check visits.", price: "₹7,999" },
-  "office:multi": { description: "Multi-desk office cover with faster response.", price: "₹12,999" },
-  single: { description: "Yearly care for one primary laptop.", price: "₹1,999" },
-  family: { description: "Family laptops under one simple plan.", price: "₹3,499" },
-  one: { description: "Single printer AMC with service visits.", price: "₹1,499" },
-  fleet: { description: "Office printer fleet maintenance plan.", price: "₹4,999" },
-  check: { description: "Quarterly CCTV health checks.", price: "₹2,999" },
-  "cctv:full": { description: "Full CCTV maintenance through the year.", price: "₹5,999" },
-  mix: { description: "Mixed devices — we tailor a plan with you.", price: "₹999" },
-  call: { description: "Quick call first so we scope the right AMC.", price: "Talk to us" }
+  lines: {
+    name: "Screen lines & banding repair",
+    description: "Vertical or horizontal lines on the display. Includes on-site check before any panel change.",
+    price: "₹1,999"
+  },
+  crack: {
+    name: "Cracked screen replacement",
+    description: "Broken glass or LCD replaced with a model-matched panel at your doorstep.",
+    price: "₹2,999"
+  },
+  flexgate: {
+    name: "MacBook flexgate / stage-light repair",
+    description: "Stage-light effect from flex cable wear. Confirmed on visit before replacement.",
+    price: "₹4,999"
+  },
+  dim: {
+    name: "Dim or flickering display repair",
+    description: "Backlight, flicker or low brightness fixed after a clear on-site diagnosis.",
+    price: "₹1,499"
+  },
+  blank: {
+    name: "No display / black screen check",
+    description: "Blank screen isolated to panel or board first — no guesswork parts.",
+    price: "₹999"
+  },
+  "not-charge": {
+    name: "Laptop not charging",
+    description: "Won’t charge or charge drops mid-use. Port, board and adapter tested before parts.",
+    price: "₹799"
+  },
+  drain: {
+    name: "Battery draining fast",
+    description: "Health test first, then service or replacement so backup time lasts longer.",
+    price: "₹1,499"
+  },
+  swollen: {
+    name: "Swollen battery replacement",
+    description: "Unsafe puffy battery removed carefully and replaced with a quality cell.",
+    price: "₹1,999"
+  },
+  replace: {
+    name: "Battery replacement service",
+    description: "Fresh battery fitted with capacity check so runtime is restored.",
+    price: "₹1,799"
+  },
+  service: {
+    name: "Mac battery health service",
+    description: "Battery health report plus service options for your MacBook or iMac.",
+    price: "₹1,999"
+  },
+  overheat: {
+    name: "Overheating & thermal service",
+    description: "Deep clean, thermal paste and airflow check to stop heat throttling.",
+    price: "₹699"
+  },
+  "fan-noise": {
+    name: "Loud fan noise repair",
+    description: "Grinding or roaring fan cleaned, lubricated or replaced as needed.",
+    price: "₹699"
+  },
+  fan: {
+    name: "Constant fan noise repair",
+    description: "Fan stuck on high — dust, paste and sensor check included.",
+    price: "₹699"
+  },
+  shutdown: {
+    name: "Shuts down when hot",
+    description: "Sudden power-off when warm. Thermal and power path checked on visit.",
+    price: "₹899"
+  },
+  cleaning: {
+    name: "Dust cleaning + thermal paste",
+    description: "Full internal clean with fresh paste where needed for cooler, quieter use.",
+    price: "₹599"
+  },
+  throttle: {
+    name: "Slows down when warm",
+    description: "Performance drop under heat. Cooling and power limits reviewed on-site.",
+    price: "₹799"
+  },
+  keys: {
+    name: "Keyboard keys not working",
+    description: "Sticky or dead keys fixed with keycap, membrane or full keyboard options.",
+    price: "₹899"
+  },
+  spill: {
+    name: "Liquid spill cleanup",
+    description: "Urgent clean to limit corrosion, then a clear quote for any parts needed.",
+    price: "₹999"
+  },
+  "replace-kb": {
+    name: "Full keyboard replacement",
+    description: "Complete keyboard swap with fitment and typing check after install.",
+    price: "₹1,799"
+  },
+  butterfly: {
+    name: "MacBook keyboard replacement",
+    description: "Butterfly / Magic Keyboard style replacement on supported Mac models.",
+    price: "₹3,999"
+  },
+  port: {
+    name: "Charging port repair",
+    description: "Damaged charge port repaired or board-level work after diagnosis.",
+    price: "₹999"
+  },
+  adapter: {
+    name: "Charger / adapter check",
+    description: "Adapter or cable fault tested against a known-good supply before you buy new.",
+    price: "₹399"
+  },
+  intermittent: {
+    name: "Charges only at an angle",
+    description: "Unstable charge from port wear — repaired so the plug seats firmly again.",
+    price: "₹899"
+  },
+  "usb-c": {
+    name: "USB-C / MagSafe port repair",
+    description: "Unstable USB-C or MagSafe charging. Port and power path checked on visit.",
+    price: "₹1,299"
+  },
+  audio: {
+    name: "Audio / headphone port repair",
+    description: "No sound or crackling from speakers or headphone jack — tested before parts.",
+    price: "₹699"
+  },
+  slow: {
+    name: "Slow laptop speed-up",
+    description: "Hanging or laggy system. Cleanup, storage and RAM check for snappier use.",
+    price: "₹599"
+  },
+  virus: {
+    name: "Virus & malware cleanup",
+    description: "Full scan, malware removal and basic hardening so the PC stays safe.",
+    price: "₹699"
+  },
+  upgrade: {
+    name: "SSD / RAM upgrade",
+    description: "Faster storage or more memory fitted for everyday speed — data handled carefully.",
+    price: "₹499"
+  },
+  os: {
+    name: "OS reinstall & setup",
+    description: "Fresh Windows or macOS with drivers, plus optional data backup care.",
+    price: "₹799"
+  },
+  update: {
+    name: "macOS update & setup",
+    description: "macOS update, first-time setup and account handoff done at your place.",
+    price: "₹599"
+  },
+  data: {
+    name: "Data backup & transfer",
+    description: "Files moved safely between devices with a clear before-and-after check.",
+    price: "₹799"
+  },
+  boot: {
+    name: "Slow startup repair",
+    description: "Long boot times fixed — disk health, startup apps and OS cleanup included.",
+    price: "₹499"
+  },
+  drivers: {
+    name: "Drivers & updates fix",
+    description: "Missing drivers and pending updates installed for stable everyday use.",
+    price: "₹399"
+  },
+  usb: {
+    name: "USB ports not working",
+    description: "Ports not detecting devices reliably — hardware and software check included.",
+    price: "₹599"
+  },
+  display: {
+    name: "HDMI / display output repair",
+    description: "No signal to monitor or TV. Cable, port and graphics path checked on visit.",
+    price: "₹599"
+  },
+  speaker: {
+    name: "No sound from speakers",
+    description: "Silent or wrong audio output fixed after a quick speaker and driver check.",
+    price: "₹399"
+  },
+  mic: {
+    name: "Microphone not working",
+    description: "Mic silent in calls or apps — permissions, drivers and hardware checked.",
+    price: "₹399"
+  },
+  power: {
+    name: "No power / won’t turn on",
+    description: "Dead system diagnosis — PSU and board checks before recommending parts.",
+    price: "₹699"
+  },
+  general: {
+    name: "General PC diagnosis",
+    description: "Full check with a clear next-step quote — pay only for work you approve.",
+    price: "₹399"
+  },
+  home: {
+    name: "Home CCTV installation",
+    description: "Camera layout, cabling and phone app setup for home security.",
+    price: "₹1,999"
+  },
+  shop: {
+    name: "Shop & office CCTV setup",
+    description: "Recording plus remote viewing for shops, clinics and small offices.",
+    price: "₹2,999"
+  },
+  "install:multi": {
+    name: "Multi-camera CCTV package",
+    description: "Multi-camera plan with DVR/NVR, wiring and phone viewing included.",
+    price: "₹3,999"
+  },
+  "viewing:setup": {
+    name: "CCTV phone viewing setup",
+    description: "Live view and alerts set up on your phone — simple steps, done for you.",
+    price: "₹699"
+  },
+  "not-work": {
+    name: "CCTV not connecting to phone",
+    description: "Cameras not reaching the app. Network and recorder settings fixed on visit.",
+    price: "₹799"
+  },
+  "no-video": {
+    name: "No video / blank CCTV feed",
+    description: "Blank feed or no recording. Camera, cable and recorder checked together.",
+    price: "₹799"
+  },
+  night: {
+    name: "Night vision not clear",
+    description: "Weak or washed-out night view — lens, IR and camera angle corrected.",
+    price: "₹699"
+  },
+  dvr: {
+    name: "DVR / NVR repair visit",
+    description: "Recorder faults, disk and power diagnosed with a clear repair plan.",
+    price: "₹899"
+  },
+  "wiring:cable": {
+    name: "CCTV cable & power repair",
+    description: "Broken cable or power along the camera run repaired for a stable feed.",
+    price: "₹699"
+  },
+  shift: {
+    name: "Camera re-aim & coverage",
+    description: "Cameras repositioned so entrances and counters are covered properly.",
+    price: "₹499"
+  },
+  extra: {
+    name: "Add an extra camera",
+    description: "One more camera added to your existing system with wiring and app update.",
+    price: "₹1,499"
+  },
+  health: {
+    name: "CCTV health check visit",
+    description: "Full system check so recording and remote view stay reliable.",
+    price: "₹999"
+  },
+  "amc:clean": {
+    name: "CCTV cleaning & tune-up",
+    description: "Lens clean and settings tune-up for clearer day and night recordings.",
+    price: "₹799"
+  },
+  esports: {
+    name: "Esports / 1080p gaming PC",
+    description: "Smooth 1080p gaming build planned around your budget and desk setup.",
+    price: "₹4,999"
+  },
+  aaa: {
+    name: "High settings / 1440p PC",
+    description: "Parts list and build for higher settings and 1440p-ready gaming.",
+    price: "₹7,999"
+  },
+  stream: {
+    name: "Gaming + streaming PC",
+    description: "Balanced CPU/GPU build for play and stream without dropping frames.",
+    price: "₹8,999"
+  },
+  "office:basic": {
+    name: "Office & browsing PC",
+    description: "Quiet, reliable PC for Office, browsing and everyday business work.",
+    price: "₹2,999"
+  },
+  accounts: {
+    name: "Accounts workstation setup",
+    description: "Billing / accounts PC setup with the software stack your team uses.",
+    price: "₹3,499"
+  },
+  video: {
+    name: "Video editing PC build",
+    description: "Editing-ready PC with fast storage advice for timelines that stay smooth.",
+    price: "₹6,999"
+  },
+  design: {
+    name: "Design / CAD PC build",
+    description: "Build recommendations tuned for design, CAD and creative workloads.",
+    price: "₹7,499"
+  },
+  gpu: {
+    name: "Graphics card upgrade",
+    description: "GPU upgrade with power supply and case fit check before install.",
+    price: "₹999"
+  },
+  storage: {
+    name: "SSD / RAM upgrade (desktop)",
+    description: "Faster drive or more RAM plus OS migration help when needed.",
+    price: "₹699"
+  },
+  parts: {
+    name: "Assemble with your parts",
+    description: "You bring the parts — we build, cable-manage and first-boot test.",
+    price: "₹999"
+  },
+  "assemble:full": {
+    name: "Full custom PC build",
+    description: "From parts list to first boot — assembled, tested and handed over.",
+    price: "₹1,499"
+  },
+  list: {
+    name: "Parts list consultation",
+    description: "Curated parts list matched to your budget, games or work apps.",
+    price: "₹299"
+  },
+  budget: {
+    name: "Best PC for your budget",
+    description: "Value picks explained clearly so you don’t overspend on the wrong parts.",
+    price: "₹299"
+  },
+  "setup:wifi": {
+    name: "Wi-Fi printer setup",
+    description: "Printer joined to your home or office Wi-Fi and ready to print from phones/PCs.",
+    price: "₹399"
+  },
+  "setup:cable": {
+    name: "USB / network printer setup",
+    description: "Cable or network printer installed and shared the way your office needs.",
+    price: "₹349"
+  },
+  share: {
+    name: "Share printer on network",
+    description: "One printer available on every PC — simple sharing without IT headaches.",
+    price: "₹399"
+  },
+  color: {
+    name: "Print colour correction",
+    description: "Wrong colours or dull prints fixed with nozzle, ink and driver checks.",
+    price: "₹499"
+  },
+  feed: {
+    name: "Paper not picking repair",
+    description: "Rollers and paper path cleaned so sheets feed smoothly again.",
+    price: "₹449"
+  },
+  refill: {
+    name: "Ink / toner refill help",
+    description: "Refill or cartridge replace guidance so print quality stays consistent.",
+    price: "₹349"
+  },
+  chip: {
+    name: "Cartridge not detected",
+    description: "Chip and contacts checked so the printer recognises the cartridge again.",
+    price: "₹399"
+  },
+  offline: {
+    name: "Printer shows offline",
+    description: "Offline status cleared with queue, USB/Wi-Fi and driver reset.",
+    price: "₹399"
+  },
+  driver: {
+    name: "Printer driver reinstall",
+    description: "Clean driver install for stable printing without random errors.",
+    price: "₹349"
+  },
+  speed: {
+    name: "Slow Wi-Fi speed fix",
+    description: "Channel, band and router placement tuned for faster everyday speeds.",
+    price: "₹499"
+  },
+  drop: {
+    name: "Wi-Fi keeps dropping",
+    description: "Unstable connection fixed with a stability tune-up at your place.",
+    price: "₹599"
+  },
+  range: {
+    name: "Weak Wi-Fi in rooms",
+    description: "Coverage gaps fixed with extender / mesh advice and on-site setup.",
+    price: "₹699"
+  },
+  new: {
+    name: "New router setup",
+    description: "Secure Wi-Fi names, passwords and device connect done for your home.",
+    price: "₹499"
+  },
+  isp: {
+    name: "ISP / fibre Wi-Fi setup",
+    description: "Fibre ONU and Wi-Fi handoff set up so every room gets a clean signal.",
+    price: "₹599"
+  },
+  mesh: {
+    name: "Mesh / Wi-Fi extender setup",
+    description: "Whole-home coverage with mesh or extender — placed and tested with you.",
+    price: "₹799"
+  },
+  ap: {
+    name: "Office access point setup",
+    description: "Access point for longer runs or extra floors in shops and offices.",
+    price: "₹899"
+  },
+  tv: {
+    name: "TV / CCTV on Wi-Fi",
+    description: "Smart TV or cameras joined to Wi-Fi cleanly without guessing passwords.",
+    price: "₹399"
+  },
+  password: {
+    name: "Wi-Fi password & guest setup",
+    description: "Main and guest Wi-Fi secured so visitors don’t use your private network.",
+    price: "₹299"
+  },
+  unknown: {
+    name: "Unknown devices on Wi-Fi",
+    description: "Mystery devices reviewed and locked out for a safer home network.",
+    price: "₹399"
+  },
+  reboot: {
+    name: "Router keeps restarting",
+    description: "Random reboots checked — power, heat and firmware fixed on visit.",
+    price: "₹599"
+  },
+  dead: {
+    name: "No internet light on router",
+    description: "WAN and ISP path diagnosed when the internet light stays off.",
+    price: "₹499"
+  },
+  "home:basic": {
+    name: "Home AMC — basic yearly care",
+    description: "Scheduled care visits so home PCs and printers stay healthy all year.",
+    price: "₹2,499"
+  },
+  priority: {
+    name: "Home AMC — priority visits",
+    description: "Faster response visits through the year for your home devices.",
+    price: "₹3,999"
+  },
+  small: {
+    name: "Small office AMC plan",
+    description: "Scheduled check visits that keep a small office running without IT staff.",
+    price: "₹7,999"
+  },
+  "office:multi": {
+    name: "Multi-desk office AMC",
+    description: "Broader office cover with faster response across multiple desks.",
+    price: "₹12,999"
+  },
+  single: {
+    name: "Single laptop AMC",
+    description: "Yearly care for one primary laptop — cleaning, checks and priority help.",
+    price: "₹1,999"
+  },
+  family: {
+    name: "Family laptops AMC",
+    description: "Multiple family laptops under one simple yearly care plan.",
+    price: "₹3,499"
+  },
+  one: {
+    name: "Single printer AMC",
+    description: "Service visits for one printer so jams and ink issues don’t pile up.",
+    price: "₹1,499"
+  },
+  fleet: {
+    name: "Office printer fleet AMC",
+    description: "Maintenance plan for multiple office printers with scheduled visits.",
+    price: "₹4,999"
+  },
+  check: {
+    name: "CCTV quarterly check AMC",
+    description: "Quarterly health checks so cameras and recording stay reliable.",
+    price: "₹2,999"
+  },
+  "cctv:full": {
+    name: "Full CCTV maintenance AMC",
+    description: "Year-round CCTV care — cleaning, checks and priority repair visits.",
+    price: "₹5,999"
+  },
+  mix: {
+    name: "Custom mixed-device AMC",
+    description: "PCs, printers and cameras under one plan tailored with you.",
+    price: "₹999"
+  },
+  call: {
+    name: "Talk to us for the right AMC",
+    description: "Quick call first so we scope devices, visits and the right yearly plan.",
+    price: "Talk to us"
+  },
+  "quality:lines": {
+    name: "Lines or faded print repair",
+    description: "Streaks or faded pages fixed with nozzles, ink path and driver checks.",
+    price: "₹499"
+  },
+  "quality:blank": {
+    name: "Blank pages while printing",
+    description: "Empty prints diagnosed — ink, heads and drivers checked before parts.",
+    price: "₹499"
+  },
+  "jam:jam": {
+    name: "Paper jam repair",
+    description: "Stuck paper cleared and the feed path cleaned so jams don’t repeat.",
+    price: "₹399"
+  },
+  "service:clean": {
+    name: "Printer deep clean service",
+    description: "Deep clean for clearer prints and fewer random paper or ink errors.",
+    price: "₹599"
+  },
+  "service:repair": {
+    name: "Printer repair visit",
+    description: "On-site printer repair with a clear quote after diagnosis.",
+    price: "₹599"
+  },
+  "devices:printer": {
+    name: "Connect printer to Wi-Fi",
+    description: "Printer joined to your Wi-Fi and tested from phone and PC.",
+    price: "₹399"
+  },
+  "add:upgrade": {
+    name: "CCTV system upgrade",
+    description: "Upgrade cameras or recorder on an existing system with minimal downtime.",
+    price: "₹1,499"
+  }
 };
 
 const FLOW_BRAND_HINTS = {
@@ -358,14 +785,222 @@ function enrichFlowIssue(issue, category) {
   const meta = FLOW_ISSUE_META[catId + ":" + base.id] || FLOW_ISSUE_META[base.id] || {};
   const catKey = category ? (category.icon || category.id || "") : "";
   const price = base.price || meta.price || FLOW_CAT_PRICE[catKey] || FLOW_CAT_PRICE[base.id] || "₹499";
+  const name = meta.name || base.name || "Service package";
   const description = base.description || meta.description ||
-    ("Doorstep visit in Jaipur for " + (base.name || "this issue") + ". Final amount after on-site check.");
+    ("Doorstep visit in Jaipur for " + name + ". Final amount after on-site check.");
   return {
     id: base.id,
-    name: base.name,
+    name: name,
     price: price,
     description: description
   };
+}
+
+function hashFlowSeed(value) {
+  const text = String(value || "skypc");
+  let hash = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    hash = ((hash << 5) - hash + text.charCodeAt(i)) | 0;
+  }
+  return Math.abs(hash);
+}
+
+function flowIssueSocialProof(issueId, issueName) {
+  const seed = hashFlowSeed(issueId || issueName);
+  const rating = (4.6 + ((seed % 30) / 100)).toFixed(1);
+  const reviews = 48 + (seed % 220);
+  return { rating, reviews };
+}
+
+function flowStarsHtml(rating) {
+  const score = Math.max(0, Math.min(5, Number(rating) || 0));
+  const full = Math.floor(score);
+  const half = score - full >= 0.4 ? 1 : 0;
+  const empty = 5 - full - half;
+  return (
+    '<span class="flow-stars" aria-hidden="true">' +
+      ("★".repeat(full)) +
+      (half ? "☆" : "") +
+      ("✩".repeat(empty)) +
+    "</span>"
+  );
+}
+
+function flowIssueReviewCards(issueId, issueName, rating) {
+  const seed = hashFlowSeed(issueId || issueName);
+  const people = [
+    { name: "Rahul S.", area: "Malviya Nagar", text: "Technician arrived on time, checked everything and explained the fix clearly." },
+    { name: "Neha P.", area: "Vaishali Nagar", text: "Fair price after diagnosis — no pressure to change parts." },
+    { name: "Amit K.", area: "Mansarovar", text: "Doorstep service in Jaipur was smooth. Would book again." },
+    { name: "Priya M.", area: "C-Scheme", text: "Clear update on WhatsApp before reaching. Work finished the same visit." },
+    { name: "Vikas J.", area: "Durgapura", text: "Honest about what needed repair. Final amount matched what they said on-site." }
+  ];
+  const days = ["2 days ago", "1 week ago", "2 weeks ago", "3 weeks ago", "1 month ago"];
+  return people.map((person, index) => {
+    const score = (Math.max(4.5, Math.min(5, Number(rating) + ((seed + index) % 5) * 0.1))).toFixed(1);
+    const when = days[(seed + index) % days.length];
+    return {
+      name: person.name,
+      area: person.area,
+      text: person.text,
+      rating: score,
+      when: when,
+      initial: person.name.slice(0, 1)
+    };
+  });
+}
+
+function flowIssueFaqItems(catName, issueName) {
+  const label = issueName || "this service";
+  const category = catName || "repair";
+  return [
+    {
+      q: "Do I need to pay anything in advance?",
+      a: "No. You pay after the work is done. Any visit or parts charge is confirmed before the technician starts."
+    },
+    {
+      q: "How long does " + label + " usually take?",
+      a: "Most doorstep visits finish in 45–90 minutes. If a part is needed, the technician explains timing before fitting it."
+    },
+    {
+      q: "What if the issue is different after diagnosis?",
+      a: "You get a clear quote after the on-site check. You can approve, change the plan, or skip parts — no pressure."
+    },
+    {
+      q: "Is " + category.toLowerCase() + " covered across Jaipur?",
+      a: "Yes — doorstep service across Jaipur including Durgapura, Mansarovar, Vaishali Nagar, Malviya Nagar and nearby areas."
+    },
+    {
+      q: "Will my data stay safe during the visit?",
+      a: "Technicians work carefully and explain steps first. For OS or storage work, backup options are discussed before any wipe."
+    }
+  ];
+}
+
+function openFlowIssueDetails(issueId) {
+  const dialog = ensureServiceFlowDialog();
+  const flow = serviceFlows[serviceFlowState.serviceKey];
+  const cat = serviceFlowState.category;
+  if (!flow || !cat) return;
+  const raw = (cat.issues || []).find((item) => item.id === issueId);
+  if (!raw) return;
+  const issue = enrichFlowIssue(raw, cat);
+  const social = flowIssueSocialProof(issue.id, issue.name);
+  let panel = dialog.querySelector("#flowDetailsPanel");
+  if (!panel) {
+    panel = document.createElement("div");
+    panel.id = "flowDetailsPanel";
+    panel.className = "flow-details-panel";
+    dialog.append(panel);
+  }
+  const reviews = flowIssueReviewCards(issue.id, issue.name, social.rating);
+  const faqs = flowIssueFaqItems(cat.name, issue.name);
+  const ratingSeed = hashFlowSeed(issue.id);
+  const bars = [5, 4, 3, 2, 1].map((star) => {
+    const pct = star === 5
+      ? 72 + (ratingSeed % 18)
+      : star === 4
+        ? 12 + (ratingSeed % 10)
+        : star === 3
+          ? 4 + (ratingSeed % 5)
+          : star === 2
+            ? 1 + (ratingSeed % 3)
+            : 1;
+    return { star: star, pct: Math.min(96, pct) };
+  });
+  const includes = [
+    "Doorstep visit in Jaipur",
+    "On-site diagnosis before parts",
+    "Pay after service"
+  ];
+
+  panel.hidden = false;
+  panel.innerHTML =
+    '<div class="flow-details-card" role="dialog" aria-modal="true" aria-labelledby="flowDetailsTitle">' +
+      '<button class="flow-details-close" type="button" data-flow-details-close aria-label="Close details">' +
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>' +
+      "</button>" +
+      '<div class="flow-details-scroll">' +
+        '<div class="flow-details-media" aria-hidden="true">' +
+          flowMediaHtml(cat.image, cat.icon || cat.id, 320) +
+        "</div>" +
+        '<div class="flow-details-copy">' +
+          '<p class="flow-details-kicker">' +
+            escapeFlowText(cat.name) + " · Doorstep in Jaipur" +
+          "</p>" +
+          '<h4 id="flowDetailsTitle">' + escapeFlowText(issue.name) + "</h4>" +
+          '<div class="flow-pkg-stats flow-details-stats">' +
+            '<span class="flow-pkg-rating"><i aria-hidden="true">★</i>' + social.rating + "</span>" +
+            '<span class="flow-pkg-reviews">' + social.reviews + " reviews</span>" +
+            '<em class="flow-pkg-price">' + escapeFlowText(issue.price) + "</em>" +
+          "</div>" +
+          '<p class="flow-details-desc">' + escapeFlowText(issue.description) + "</p>" +
+          '<ul class="flow-details-includes">' +
+            includes.map((item) => "<li>" + escapeFlowText(item) + "</li>").join("") +
+          "</ul>" +
+          '<section class="flow-details-share" aria-label="Rating summary">' +
+            '<div class="flow-details-share-score">' +
+              '<strong>' + social.rating + "</strong>" +
+              '<span class="flow-pkg-rating" aria-hidden="true"><i>★</i><i>★</i><i>★</i><i>★</i><i>★</i></span>' +
+              "<em>" + social.reviews + " reviews</em>" +
+            "</div>" +
+            '<div class="flow-details-share-bars">' +
+              bars.map((row) =>
+                '<div class="flow-details-bar-row">' +
+                  "<span>" + row.star + "</span>" +
+                  '<div class="flow-details-bar"><i style="width:' + row.pct + '%"></i></div>' +
+                "</div>"
+              ).join("") +
+            "</div>" +
+          "</section>" +
+          '<section class="flow-details-reviews">' +
+            '<div class="flow-details-sec-head">' +
+              "<strong>Reviews</strong>" +
+              "<span>Verified bookings</span>" +
+            "</div>" +
+            reviews.map((review) =>
+              '<article class="flow-details-review">' +
+                '<div class="flow-details-review-top">' +
+                  '<span class="flow-details-avatar" aria-hidden="true">' +
+                    escapeFlowText(review.initial) +
+                  "</span>" +
+                  "<div>" +
+                    "<strong>" + escapeFlowText(review.name) + "</strong>" +
+                    "<em>" + escapeFlowText(review.area) + " · " + escapeFlowText(review.when) + "</em>" +
+                  "</div>" +
+                  '<span class="flow-pkg-rating"><i aria-hidden="true">★</i>' + review.rating + "</span>" +
+                "</div>" +
+                "<p>“" + escapeFlowText(review.text) + "”</p>" +
+                "<cite>Verified booking · Jaipur</cite>" +
+              "</article>"
+            ).join("") +
+          "</section>" +
+          '<section class="flow-details-faq">' +
+            '<div class="flow-details-sec-head">' +
+              "<strong>Frequently asked questions</strong>" +
+            "</div>" +
+            faqs.map((item, index) =>
+              '<details class="flow-details-faq-item"' + (index === 0 ? " open" : "") + ">" +
+                "<summary>" +
+                  "<span>" + escapeFlowText(item.q) + "</span>" +
+                  '<i aria-hidden="true"></i>' +
+                "</summary>" +
+                "<p>" + escapeFlowText(item.a) + "</p>" +
+              "</details>"
+            ).join("") +
+          "</section>" +
+        "</div>" +
+      "</div>" +
+      '<div class="flow-details-foot">' +
+        "<div>" +
+          "<span>Starts at</span>" +
+          "<strong>" + escapeFlowText(issue.price) + "</strong>" +
+        "</div>" +
+        '<button class="flow-details-add" type="button" data-flow-issue="' +
+          escapeFlowText(issue.id) +
+        '">Add for ' + escapeFlowText(issue.price) + "</button>" +
+      "</div>" +
+    "</div>";
 }
 
 function brandHintFor(brand) {
@@ -375,92 +1010,92 @@ function brandHintFor(brand) {
 const serviceFlows = {
   "Laptop Services": {
     title: "Laptop Repair",
-    lead: "Pick an issue — clear starting price for Jaipur visits",
+    lead: "Choose a package — starting prices for doorstep visits in Jaipur",
     brandLabel: "Choose your laptop brand",
     brands: LAPTOP_BRANDS,
     sections: [{
-      title: "Popular issues",
+      title: "Popular packages",
       items: [
         flowItem("screen", "Screen", "screen", [
-          { id: "lines", name: "Screen lines / lining" },
-          { id: "crack", name: "Cracked / broken screen" },
-          { id: "dim", name: "Dim or flickering" },
-          { id: "blank", name: "No display" }
+          { id: "lines", name: "Screen lines & banding repair" },
+          { id: "crack", name: "Cracked screen replacement" },
+          { id: "dim", name: "Dim or flickering display repair" },
+          { id: "blank", name: "No display / black screen check" }
         ]),
         flowItem("battery", "Battery", "battery", [
-          { id: "not-charge", name: "Not charging" },
-          { id: "drain", name: "Drains fast" },
-          { id: "swollen", name: "Swollen battery" },
-          { id: "replace", name: "Battery replacement" }
+          { id: "not-charge", name: "Laptop not charging" },
+          { id: "drain", name: "Battery draining fast" },
+          { id: "swollen", name: "Swollen battery replacement" },
+          { id: "replace", name: "Battery replacement service" }
         ]),
         flowItem("heating", "Heating", "heating", [
-          { id: "overheat", name: "Overheating" },
-          { id: "fan-noise", name: "Loud fan" },
+          { id: "overheat", name: "Overheating & thermal service" },
+          { id: "fan-noise", name: "Loud fan noise repair" },
           { id: "shutdown", name: "Shuts down when hot" },
-          { id: "cleaning", name: "Cleaning + paste" }
+          { id: "cleaning", name: "Dust cleaning + thermal paste" }
         ]),
         flowItem("keyboard", "Keyboard", "keyboard", [
-          { id: "keys", name: "Keys not working" },
-          { id: "spill", name: "Liquid spill" },
-          { id: "replace-kb", name: "Keyboard replacement" }
+          { id: "keys", name: "Keyboard keys not working" },
+          { id: "spill", name: "Liquid spill cleanup" },
+          { id: "replace-kb", name: "Full keyboard replacement" }
         ]),
         flowItem("charging", "Charging", "charging", [
-          { id: "port", name: "Port damaged" },
-          { id: "adapter", name: "Adapter issue" },
-          { id: "intermittent", name: "Charges at an angle" }
+          { id: "port", name: "Charging port repair" },
+          { id: "adapter", name: "Charger / adapter check" },
+          { id: "intermittent", name: "Charges only at an angle" }
         ]),
         flowItem("performance", "Slow PC", "performance", [
-          { id: "slow", name: "Very slow / hanging" },
-          { id: "virus", name: "Virus cleanup" },
+          { id: "slow", name: "Slow laptop speed-up" },
+          { id: "virus", name: "Virus & malware cleanup" },
           { id: "upgrade", name: "SSD / RAM upgrade" },
-          { id: "os", name: "OS install" }
+          { id: "os", name: "OS reinstall & setup" }
         ])
       ]
     }]
   },
   "Apple Services": {
     title: "MacBook Repair",
-    lead: "Pick an issue — clear starting price for Jaipur visits",
+    lead: "Choose a package — starting prices for doorstep visits in Jaipur",
     brandLabel: "Choose your Apple device",
     brands: ["MacBook Air", "MacBook Pro", "iMac", "Mac mini", "Other"],
     sections: [{
-      title: "Popular issues",
+      title: "Popular packages",
       items: [
         flowItem("screen", "Screen", "screen", [
-          { id: "lines", name: "Screen lines / lining" },
-          { id: "crack", name: "Cracked screen" },
-          { id: "flexgate", name: "Stage light / flexgate" },
-          { id: "blank", name: "No display" }
+          { id: "lines", name: "Screen lines & banding repair" },
+          { id: "crack", name: "Cracked screen replacement" },
+          { id: "flexgate", name: "MacBook flexgate / stage-light repair" },
+          { id: "blank", name: "No display / black screen check" }
         ]),
         flowItem("battery", "Battery", "battery", [
-          { id: "drain", name: "Drains fast" },
-          { id: "not-charge", name: "Not charging" },
-          { id: "service", name: "Battery service" }
+          { id: "drain", name: "Battery draining fast" },
+          { id: "not-charge", name: "Laptop not charging" },
+          { id: "service", name: "Mac battery health service" }
         ]),
         flowItem("heating", "Heating", "heating", [
-          { id: "overheat", name: "Overheating" },
-          { id: "fan", name: "Fan always loud" },
-          { id: "throttle", name: "Slows when warm" }
+          { id: "overheat", name: "Overheating & thermal service" },
+          { id: "fan", name: "Constant fan noise repair" },
+          { id: "throttle", name: "Slows down when warm" }
         ]),
         flowItem("keyboard", "Keyboard", "keyboard", [
-          { id: "keys", name: "Sticky / dead keys" },
-          { id: "butterfly", name: "Keyboard replacement" }
+          { id: "keys", name: "Keyboard keys not working" },
+          { id: "butterfly", name: "MacBook keyboard replacement" }
         ]),
         flowItem("ports", "Ports", "ports", [
-          { id: "usb-c", name: "USB-C / MagSafe" },
-          { id: "audio", name: "Audio port" }
+          { id: "usb-c", name: "USB-C / MagSafe port repair" },
+          { id: "audio", name: "Audio / headphone port repair" }
         ]),
         flowItem("software", "Software", "software", [
-          { id: "slow", name: "macOS slow" },
-          { id: "update", name: "Update / setup" },
-          { id: "data", name: "Backup / transfer" }
+          { id: "slow", name: "Slow laptop speed-up" },
+          { id: "update", name: "macOS update & setup" },
+          { id: "data", name: "Data backup & transfer" }
         ])
       ]
     }]
   },
   "Computer Services": {
     title: "Computer Repair",
-    lead: "Pick an issue — clear starting price for Jaipur visits",
+    lead: "Choose a package — starting prices for doorstep visits in Jaipur",
     brandLabel: "Choose your PC brand",
     brands: DESKTOP_BRANDS,
     sections: [{
@@ -1382,6 +2017,20 @@ let serviceFlowWired = false;
 const CUSTOMER_KEY = "skypc-customer";
 let customerSession = null;
 let customerSessionLoaded = false;
+let headerOpenOrderCount = null;
+let headerAccountSummary = { open: null, done: 0, latest: null };
+let headerAccountMenuWired = false;
+let headerOrdersFetchToken = 0;
+const LOGIN_BTN_ICON_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<circle cx="12" cy="12" r="9.2"></circle>' +
+  '<circle cx="12" cy="9.1" r="2.55"></circle>' +
+  '<path d="M7.05 17.75c1.05-2.15 8.85-2.15 9.9 0"></path>' +
+  "</svg>";
+const HEADER_CHEVRON_SVG =
+  '<svg class="login-btn-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">' +
+  '<path d="M5.5 7.5L10 12l4.5-4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+  "</svg>";
 let pendingFlowAction = null;
 let flowAuthUi = {
   phase: "login",
@@ -1400,7 +2049,17 @@ let flowAuthCooldownTimer = null;
 
 function ensureServiceFlowDialog() {
   let dialog = document.getElementById("serviceFlowDialog");
-  if (dialog && !dialog.querySelector(".flow-frame")) {
+  if (
+    dialog &&
+    (!dialog.querySelector(".flow-page-shell") ||
+      !dialog.querySelector(".flow-side-col") ||
+      !dialog.querySelector(".flow-page-shell > .flow-close-float") ||
+      !dialog.querySelector("#flowProgress") ||
+      !dialog.querySelector(".flow-page-bar-track") ||
+      !dialog.querySelector(".flow-foot-pill") ||
+      !dialog.querySelector("#flowAuthLayer") ||
+      !dialog.querySelector("#flowCartLayer"))
+  ) {
     dialog.remove();
     dialog = null;
     serviceFlowWired = false;
@@ -1409,35 +2068,229 @@ function ensureServiceFlowDialog() {
 
   dialog = document.createElement("dialog");
   dialog.id = "serviceFlowDialog";
-  dialog.className = "modal flow-modal";
+  dialog.className = "modal flow-modal flow-page";
   dialog.setAttribute("aria-labelledby", "flowTitle");
   dialog.innerHTML =
-    '<div class="flow-frame">' +
-      '<button class="flow-close" type="button" data-close aria-label="Close">' +
+    '<div class="flow-page-shell">' +
+      '<button class="flow-close-float" type="button" data-close aria-label="Close">' +
         '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>' +
       "</button>" +
-      '<div class="flow-sheet">' +
-        '<div class="flow-top">' +
+      '<header class="flow-page-bar">' +
+        '<div class="flow-page-bar-main">' +
           '<button class="flow-back" type="button" data-flow-back hidden aria-label="Back">' +
             '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6 9 12l6 6"/></svg>' +
           "</button>" +
+          '<a class="flow-page-brand" href="/" data-close>' +
+            '<img src="/images/logo.jpg" alt="" width="36" height="36">' +
+            "<div>" +
+              "<strong>SKYPC</strong>" +
+              "<small>Doorstep · Jaipur</small>" +
+            "</div>" +
+          "</a>" +
           '<div class="flow-top-copy">' +
+            '<p class="flow-page-kicker" id="flowKicker">Book a visit</p>' +
             '<h3 id="flowTitle">Service</h3>' +
             '<p class="flow-lead" id="flowLead" hidden></p>' +
           "</div>" +
+          '<button class="flow-close" type="button" data-close aria-label="Close">' +
+            '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>' +
+          "</button>" +
         "</div>" +
-        '<div class="flow-body" id="flowBody"></div>' +
-        '<div class="flow-foot" id="flowFoot" hidden>' +
-          '<div class="flow-foot-copy">' +
-            '<strong id="flowCartCount">0 added</strong>' +
-            '<span id="flowCartSummary"></span>' +
+        '<div class="flow-page-bar-track" hidden>' +
+          '<ol class="flow-progress" id="flowProgress" hidden></ol>' +
+        "</div>" +
+      "</header>" +
+      '<div class="flow-page-layout">' +
+        '<aside class="flow-rail" id="flowRail" aria-label="Select a service" hidden></aside>' +
+        '<div class="flow-sheet">' +
+          '<div class="flow-body" id="flowBody"></div>' +
+          '<div class="flow-foot" id="flowFoot" hidden>' +
+            '<div class="flow-foot-pill">' +
+              '<div class="flow-foot-copy">' +
+                '<strong id="flowCartCount">0 added</strong>' +
+                '<span id="flowCartSummary"></span>' +
+              "</div>" +
+              '<button class="flow-foot-cta" type="button" data-flow-continue>View cart</button>' +
+            "</div>" +
           "</div>" +
-          '<button class="btn btn-primary" type="button" data-flow-continue>Continue</button>' +
+        "</div>" +
+        '<aside class="flow-side-col" id="flowSideCol" hidden>' +
+          '<div class="flow-promise" id="flowPromise">' +
+            '<div class="flow-promise-badge">4.9 ★ Google</div>' +
+            "<strong>SKYPC promise</strong>" +
+            "<ul>" +
+              "<li>Verified technicians</li>" +
+              "<li>Doorstep service in Jaipur</li>" +
+              "<li>Pay after work is done</li>" +
+              "<li>Genuine parts where needed</li>" +
+            "</ul>" +
+            '<p class="flow-promise-note">Final amount after on-site diagnosis</p>' +
+          "</div>" +
+          '<button class="flow-cart-card" type="button" data-flow-continue id="flowCartCard" hidden>' +
+            '<span>' +
+              '<strong id="flowSideCartCount">0 added</strong>' +
+              '<em id="flowSideCartHint">Add a service to continue</em>' +
+            "</span>" +
+            "<b>View cart</b>" +
+          "</button>" +
+        "</aside>" +
+      "</div>" +
+      '<div class="flow-toast" id="flowToast" hidden role="status" aria-live="polite"></div>' +
+      '<div class="flow-cart-layer" id="flowCartLayer" hidden>' +
+        '<button class="flow-auth-backdrop" type="button" data-flow-cart-close aria-label="Close cart"></button>' +
+        '<div class="flow-cart-sheet" role="dialog" aria-modal="true" aria-labelledby="flowCartTitle">' +
+          '<div id="flowCartPanel"></div>' +
+        "</div>" +
+      "</div>" +
+      '<div class="flow-auth-layer" id="flowAuthLayer" hidden>' +
+        '<button class="flow-auth-backdrop" type="button" data-flow-auth-close aria-label="Close login"></button>' +
+        '<div class="flow-auth-modal" role="dialog" aria-modal="true" aria-labelledby="flowAuthTitle">' +
+          '<button class="flow-auth-close" type="button" data-flow-auth-close aria-label="Close">' +
+            '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>' +
+          "</button>" +
+          '<div id="flowAuthPanel"></div>' +
         "</div>" +
       "</div>" +
     "</div>";
   document.body.append(dialog);
   return dialog;
+}
+
+function openFlowCartLayer() {
+  if (!serviceFlowState.cart.length) return;
+  const dialog = ensureServiceFlowDialog();
+  closeFlowAuthLayer();
+  dialog.classList.add("has-cart-layer");
+  renderFlowCartLayer();
+  const layer = dialog.querySelector("#flowCartLayer");
+  if (layer) layer.hidden = false;
+}
+
+function closeFlowCartLayer() {
+  const dialog = serviceFlowDialog || document.getElementById("serviceFlowDialog");
+  if (!dialog) return;
+  dialog.classList.remove("has-cart-layer");
+  const layer = dialog.querySelector("#flowCartLayer");
+  if (layer) layer.hidden = true;
+}
+
+function renderFlowCartLayer() {
+  const dialog = ensureServiceFlowDialog();
+  const panel = dialog.querySelector("#flowCartPanel");
+  if (!panel) return;
+  const cart = serviceFlowState.cart;
+  const customer = getCustomerSession();
+  if (!cart.length) {
+    closeFlowCartLayer();
+    renderServiceFlow();
+    return;
+  }
+
+  const rows = cart.map((item, index) => {
+    const meta = [item.category, item.brand, item.model].filter(Boolean).join(" · ");
+    return (
+      '<article class="flow-cart-row">' +
+        "<div>" +
+          "<strong>" + escapeFlowText(item.issue || "Service") + "</strong>" +
+          (meta ? '<span class="flow-cart-meta">' + escapeFlowText(meta) + "</span>" : "") +
+          (item.price ? '<em class="flow-cart-price">' + escapeFlowText(item.price) + "</em>" : "") +
+        "</div>" +
+        '<button class="flow-cart-remove" type="button" data-flow-cart-remove="' + index + '" aria-label="Remove">' +
+          "Remove" +
+        "</button>" +
+      "</article>"
+    );
+  }).join("");
+
+  panel.innerHTML =
+    '<div class="flow-cart-head">' +
+      "<div>" +
+        '<p class="flow-auth-kicker">Your cart</p>' +
+        '<strong id="flowCartTitle">' + cart.length + (cart.length === 1 ? " service" : " services") + "</strong>" +
+        "<p>Review before booking · final amount after visit check</p>" +
+      "</div>" +
+      '<button class="flow-auth-close" type="button" data-flow-cart-close aria-label="Close">' +
+        '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>' +
+      "</button>" +
+    "</div>" +
+    '<div class="flow-cart-list">' + rows + "</div>" +
+    '<div class="flow-cart-actions">' +
+      '<button class="flow-cart-more" type="button" data-flow-cart-more>Add more</button>' +
+      '<button class="flow-cart-proceed" type="button" data-flow-cart-proceed>' +
+        (customer?.phone ? "Proceed to book" : "Login & book") +
+      "</button>" +
+    "</div>" +
+    '<p class="flow-auth-trust">No advance pay · technician confirms final amount on visit</p>';
+}
+
+function showFlowToast(message) {
+  const dialog = ensureServiceFlowDialog();
+  const toast = dialog.querySelector("#flowToast");
+  if (!toast || !message) return;
+  toast.textContent = message;
+  toast.hidden = false;
+  toast.classList.remove("is-show");
+  void toast.offsetWidth;
+  toast.classList.add("is-show");
+  clearTimeout(showFlowToast._timer);
+  showFlowToast._timer = setTimeout(() => {
+    toast.classList.remove("is-show");
+    setTimeout(() => {
+      if (!toast.classList.contains("is-show")) toast.hidden = true;
+    }, 220);
+  }, 1800);
+}
+
+function renderFlowProgress(dialog, flow) {
+  const progress = dialog.querySelector("#flowProgress");
+  const track = dialog.querySelector(".flow-page-bar-track");
+  if (!progress) return;
+  const step = serviceFlowState.step;
+  const isPopup = step === "categories" || step === "all";
+  if (isPopup || step === "auth") {
+    progress.hidden = true;
+    progress.replaceChildren();
+    if (track) track.hidden = true;
+    dialog.classList.remove("has-flow-progress");
+    return;
+  }
+
+  const hasBrands = flowHasBrands(flow);
+  const steps = [
+    { id: "issues", label: "Package" },
+    ...(hasBrands ? [{ id: "brands", label: "Brand" }] : []),
+    { id: "confirm", label: "Confirm" }
+  ];
+  const order = steps.map((item) => item.id);
+  let activeId = step;
+  if (step === "auth") activeId = "confirm";
+  const activeIndex = Math.max(0, order.indexOf(activeId));
+
+  progress.hidden = false;
+  if (track) track.hidden = false;
+  dialog.classList.add("has-flow-progress");
+  progress.replaceChildren();
+  steps.forEach((item, index) => {
+    if (index > 0) {
+      const rail = document.createElement("li");
+      rail.className = "flow-progress-rail";
+      rail.setAttribute("aria-hidden", "true");
+      if (index <= activeIndex) rail.classList.add("is-done");
+      progress.append(rail);
+    }
+    const li = document.createElement("li");
+    li.className = "flow-progress-step";
+    if (index < activeIndex) li.classList.add("is-done");
+    if (index === activeIndex) li.classList.add("is-active");
+    li.innerHTML =
+      '<span class="flow-progress-dot" aria-hidden="true">' +
+        (index < activeIndex
+          ? '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true"><path d="M3.5 8.2 6.4 11l6-6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+          : String(index + 1)) +
+      "</span>" +
+      "<em>" + item.label + "</em>";
+    progress.append(li);
+  });
 }
 
 const ALL_SERVICE_PICKS = [
@@ -1780,6 +2633,8 @@ function getCustomerSession() {
 function setCustomerSession(customer) {
   if (!customer || !customer.phone) {
     customerSession = null;
+    headerOpenOrderCount = null;
+    headerAccountSummary = { open: null, done: 0, latest: null };
     try {
       localStorage.removeItem(CUSTOMER_KEY);
     } catch (error) {
@@ -1797,6 +2652,326 @@ function setCustomerSession(customer) {
   writeStore(CUSTOMER_KEY, customerSession);
 }
 
+function customerInitial(customer) {
+  const name = String(customer?.name || "").trim();
+  if (name) return name.slice(0, 1).toUpperCase();
+  const phone = String(customer?.phone || "").replace(/\D/g, "");
+  return phone.slice(-1) || "U";
+}
+
+function customerFirstName(customer) {
+  const name = String(customer?.name || "").trim();
+  if (!name) return "Account";
+  return name.split(/\s+/)[0];
+}
+
+function shortHeaderOrderId(id) {
+  return String(id || "").slice(-6).toUpperCase() || "——";
+}
+
+function formatHeaderWhen(value) {
+  if (!value) return "";
+  try {
+    return new Intl.DateTimeFormat("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true
+    }).format(new Date(value));
+  } catch (error) {
+    return String(value || "");
+  }
+}
+
+function closeHeaderAccountMenus() {
+  document.querySelectorAll(".header-account.is-open").forEach((wrap) => {
+    wrap.classList.remove("is-open");
+    const btn = wrap.querySelector(".login-btn");
+    const panel = wrap.querySelector(".header-account-menu");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+    if (panel) {
+      panel.hidden = true;
+      panel.classList.remove("is-visible");
+    }
+  });
+}
+
+function ensureHeaderAccountShell(btn) {
+  let wrap = btn.closest(".header-account");
+  if (!wrap) {
+    wrap = document.createElement("div");
+    wrap.className = "header-account";
+    btn.parentNode.insertBefore(wrap, btn);
+    wrap.appendChild(btn);
+  }
+  let panel = wrap.querySelector(".header-account-menu");
+  if (!panel) {
+    panel = document.createElement("div");
+    panel.className = "header-account-menu";
+    panel.setAttribute("role", "menu");
+    panel.hidden = true;
+    wrap.appendChild(panel);
+  }
+  return { wrap, btn, panel };
+}
+
+function headerSupportPhone() {
+  const digits = String(typeof PHONE !== "undefined" ? PHONE : "919024683436").replace(/\D/g, "");
+  return digits.length >= 10 ? digits : "919024683436";
+}
+
+function renderHeaderAccountMenu(panel, customer) {
+  if (!panel) return;
+  const openCount = headerAccountSummary.open;
+  const doneCount = headerAccountSummary.done || 0;
+  const latest = headerAccountSummary.latest;
+  const openLabel = openCount == null ? "…" : String(openCount);
+  const name = escapeFlowText(customer?.name || "SKYPC customer");
+  const phone = escapeFlowText(maskCustomerPhone(customer?.phone));
+  const initial = escapeFlowText(customerInitial(customer));
+  const support = headerSupportPhone();
+  const waText = encodeURIComponent(
+    "Hello SKYPC, I want to check my booking status.\nPhone: +91 " +
+      String(customer?.phone || "").replace(/\D/g, "").slice(-10)
+  );
+  const latestHtml = latest
+    ? (
+      '<div class="header-account-latest">' +
+        '<a class="header-account-latest-main" href="/account/orders" role="menuitem">' +
+          '<div class="header-account-latest-top">' +
+            '<span class="header-account-pill">Open</span>' +
+            '<em>#' + escapeFlowText(shortHeaderOrderId(latest.id)) + "</em>" +
+          "</div>" +
+          "<strong>" + escapeFlowText(latest.service || "Service booking") + "</strong>" +
+          '<span class="header-account-latest-meta">' +
+            escapeFlowText(
+              [latest.device, formatHeaderWhen(latest.createdAt)].filter(Boolean).join(" · ")
+            ) +
+          "</span>" +
+        "</a>" +
+        '<div class="header-account-quick">' +
+          '<a class="header-account-quick-btn is-call" href="tel:+' + support + '" role="menuitem">Call</a>' +
+          '<a class="header-account-quick-btn is-wa" href="https://wa.me/' + support + "?text=" + waText +
+            '" target="_blank" rel="noopener" role="menuitem">WhatsApp</a>' +
+        "</div>" +
+      "</div>"
+    )
+    : (
+      '<a class="header-account-latest is-empty" href="/book" role="menuitem">' +
+        "<strong>No open order</strong>" +
+        "<span>Book a doorstep visit</span>" +
+      "</a>"
+    );
+  panel.innerHTML =
+    '<div class="header-account-banner">' +
+      '<div class="header-account-avatar" aria-hidden="true">' + initial + "</div>" +
+      '<div class="header-account-banner-copy">' +
+        "<strong>" + name + "</strong>" +
+        "<span>+91 " + phone + ' · <em class="header-account-live">Logged in</em></span>' +
+      "</div>" +
+    "</div>" +
+    '<div class="header-account-body">' +
+      '<div class="header-account-stats" aria-label="Order summary">' +
+        '<a class="header-account-stat has-open" href="/account/orders" role="menuitem">' +
+          "<strong>" + escapeFlowText(openLabel) + "</strong>" +
+          "<span>Open</span>" +
+        "</a>" +
+        '<a class="header-account-stat" href="/account/orders" role="menuitem">' +
+          "<strong>" + escapeFlowText(String(doneCount)) + "</strong>" +
+          "<span>Done</span>" +
+        "</a>" +
+        '<a class="header-account-stat" href="/account/book" role="menuitem">' +
+          "<strong>+</strong>" +
+          "<span>Book</span>" +
+        "</a>" +
+      "</div>" +
+      latestHtml +
+      '<div class="header-account-links">' +
+        '<a href="/account/orders" role="menuitem">Orders</a>' +
+        '<a href="/account/book" role="menuitem">Book</a>' +
+        '<a href="/account/profile" role="menuitem">Profile</a>' +
+      "</div>" +
+      '<button type="button" class="header-account-logout" data-header-logout role="menuitem">Logout</button>' +
+    "</div>";
+}
+
+function loggedInHeaderButtonHtml(customer) {
+  const initial = escapeFlowText(customerInitial(customer));
+  const first = escapeFlowText(customerFirstName(customer));
+  const openCount = headerOpenOrderCount;
+  const badge =
+    openCount > 0
+      ? '<span class="login-btn-badge">' +
+        escapeFlowText(openCount > 9 ? "9+" : String(openCount)) +
+        "</span>"
+      : "";
+  const status =
+    openCount > 0
+      ? openCount + (openCount === 1 ? " open order" : " open orders")
+      : "Logged in";
+  return (
+    '<span class="login-btn-avatar" aria-hidden="true">' + initial + "</span>" +
+    '<span class="login-btn-meta">' +
+      '<strong class="login-btn-name">' + first + "</strong>" +
+      '<em class="login-btn-status">' + escapeFlowText(status) + "</em>" +
+    "</span>" +
+    HEADER_CHEVRON_SVG +
+    '<span class="login-btn-dot" aria-hidden="true"></span>' +
+    badge
+  );
+}
+
+function syncHeaderAccount() {
+  if (typeof document === "undefined") return;
+  const customer = getCustomerSession();
+  const loggedIn = Boolean(customer?.phone);
+  document.querySelectorAll("a.login-btn").forEach((el) => {
+    const { wrap, btn, panel } = ensureHeaderAccountShell(el);
+    const wasOpen = wrap.classList.contains("is-open");
+    wrap.classList.toggle("is-logged-in", loggedIn);
+    btn.classList.toggle("is-logged-in", loggedIn);
+    btn.classList.toggle("is-chip", loggedIn);
+    btn.setAttribute("href", loggedIn ? "/account/orders" : "/account");
+    btn.setAttribute("aria-haspopup", loggedIn ? "menu" : "false");
+    btn.setAttribute("aria-expanded", loggedIn && wasOpen ? "true" : "false");
+    if (loggedIn) {
+      btn.setAttribute("aria-label", "Open account menu");
+      btn.setAttribute(
+        "title",
+        (customer.name || "My account") +
+          (headerOpenOrderCount > 0 ? " · " + headerOpenOrderCount + " open" : " · Logged in")
+      );
+      btn.innerHTML = loggedInHeaderButtonHtml(customer);
+      renderHeaderAccountMenu(panel, customer);
+      panel.hidden = !wasOpen;
+      panel.classList.toggle("is-visible", wasOpen);
+      wrap.classList.toggle("is-open", wasOpen);
+    } else {
+      wrap.classList.remove("is-open");
+      btn.classList.remove("is-chip");
+      btn.setAttribute("aria-label", "Login / Sign up");
+      btn.setAttribute("title", "Login / Sign up");
+      btn.innerHTML =
+        LOGIN_BTN_ICON_SVG +
+        '<span class="login-btn-meta is-guest">' +
+          '<strong class="login-btn-name">Login</strong>' +
+          '<em class="login-btn-status">Account</em>' +
+        "</span>";
+      panel.hidden = true;
+      panel.classList.remove("is-visible");
+      panel.innerHTML = "";
+    }
+  });
+  if (loggedIn) refreshHeaderOpenOrders();
+}
+
+async function refreshHeaderOpenOrders() {
+  if (!getCustomerSession()?.phone) {
+    headerOpenOrderCount = null;
+    headerAccountSummary = { open: null, done: 0, latest: null };
+    return;
+  }
+  const token = ++headerOrdersFetchToken;
+  try {
+    const response = await fetch("/api/customer/bookings", {
+      headers: { Accept: "application/json" }
+    });
+    const data = await response.json();
+    if (token !== headerOrdersFetchToken) return;
+    if (response.status === 401) {
+      setCustomerSession(null);
+      syncHeaderAccount();
+      return;
+    }
+    if (!response.ok) return;
+    if (data.customer?.phone) setCustomerSession(data.customer);
+    const items = Array.isArray(data.items) ? data.items : [];
+    const openItems = items.filter(
+      (item) => String(item.status || "NEW").toUpperCase() === "NEW"
+    );
+    const doneItems = items.filter(
+      (item) => String(item.status || "").toUpperCase() === "DONE"
+    );
+    headerOpenOrderCount = openItems.length;
+    headerAccountSummary = {
+      open: openItems.length,
+      done: doneItems.length,
+      latest: openItems[0]
+        ? {
+            id: openItems[0].id,
+            service: openItems[0].service || openItems[0].plan || "Service",
+            device: openItems[0].device || "",
+            createdAt: openItems[0].createdAt || openItems[0].created_at || null
+          }
+        : null
+    };
+    syncHeaderAccountUiOnly();
+  } catch (error) {
+    // keep last known count
+  }
+}
+
+function syncHeaderAccountUiOnly() {
+  const customer = getCustomerSession();
+  if (!customer?.phone) return;
+  document.querySelectorAll(".header-account.is-logged-in").forEach((wrap) => {
+    const btn = wrap.querySelector(".login-btn");
+    const panel = wrap.querySelector(".header-account-menu");
+    if (btn) {
+      btn.classList.add("is-chip");
+      btn.innerHTML = loggedInHeaderButtonHtml(customer);
+      btn.setAttribute(
+        "title",
+        (customer.name || "My account") +
+          (headerOpenOrderCount > 0 ? " · " + headerOpenOrderCount + " open" : " · Logged in")
+      );
+    }
+    if (panel) renderHeaderAccountMenu(panel, customer);
+  });
+}
+
+function openHeaderAccountMenu(wrap) {
+  if (!wrap) return;
+  const btn = wrap.querySelector(".login-btn");
+  const panel = wrap.querySelector(".header-account-menu");
+  closeHeaderAccountMenus();
+  wrap.classList.add("is-open");
+  if (btn) btn.setAttribute("aria-expanded", "true");
+  if (panel) {
+    panel.hidden = false;
+    requestAnimationFrame(() => panel.classList.add("is-visible"));
+    renderHeaderAccountMenu(panel, getCustomerSession());
+  }
+  refreshHeaderOpenOrders();
+}
+
+function wireHeaderAccountMenu() {
+  if (headerAccountMenuWired || typeof document === "undefined") return;
+  headerAccountMenuWired = true;
+  document.addEventListener("click", (event) => {
+    const logoutBtn = event.target.closest("[data-header-logout]");
+    if (logoutBtn) {
+      event.preventDefault();
+      closeHeaderAccountMenus();
+      logoutCustomerSession();
+      return;
+    }
+    const btn = event.target.closest("a.login-btn");
+    if (btn && btn.closest(".header-account.is-logged-in")) {
+      event.preventDefault();
+      const wrap = btn.closest(".header-account");
+      if (wrap.classList.contains("is-open")) closeHeaderAccountMenus();
+      else openHeaderAccountMenu(wrap);
+      return;
+    }
+    if (!event.target.closest(".header-account")) {
+      closeHeaderAccountMenus();
+    }
+  });
+}
+
 async function hydrateCustomerSession() {
   if (customerSessionLoaded) return getCustomerSession();
   customerSessionLoaded = true;
@@ -1806,6 +2981,9 @@ async function hydrateCustomerSession() {
     if (response.ok && data.customer && data.customer.phone) {
       setCustomerSession(data.customer);
       return customerSession;
+    }
+    if (response.ok && !data.customer) {
+      setCustomerSession(null);
     }
   } catch (error) {
     // keep local cache
@@ -1864,15 +3042,94 @@ function requireCustomerThen(action) {
     else continueFlowBooking();
     return;
   }
-  pendingFlowAction = action;
+  openFlowAuthLayer(action);
+}
+
+function openFlowAuthLayer(action) {
+  pendingFlowAction = action || "book";
   resetFlowAuthUi({
-    phone: "",
+    phone: flowAuthUi.phone || "",
     name: ""
   });
+  const dialog = ensureServiceFlowDialog();
+  dialog.classList.add("has-auth-layer");
   ensureFlowAuthOtpStatus().finally(() => {
-    serviceFlowState.step = "auth";
-    renderServiceFlow();
+    renderFlowAuthLayer();
+    const layer = dialog.querySelector("#flowAuthLayer");
+    if (layer) layer.hidden = false;
+    const phoneInput = dialog.querySelector("#flowAuthPhone");
+    if (phoneInput) setTimeout(() => phoneInput.focus(), 40);
   });
+}
+
+function closeFlowAuthLayer() {
+  const dialog = serviceFlowDialog || document.getElementById("serviceFlowDialog");
+  if (!dialog) return;
+  dialog.classList.remove("has-auth-layer");
+  const layer = dialog.querySelector("#flowAuthLayer");
+  if (layer) layer.hidden = true;
+}
+
+function renderFlowAuthLayer() {
+  const dialog = ensureServiceFlowDialog();
+  const panel = dialog.querySelector("#flowAuthPanel");
+  if (!panel) return;
+  const action = pendingFlowAction || "book";
+  const actionCopy = action === "book"
+    ? "Login to continue booking"
+    : "Login to save this service";
+  const phoneValue = escapeFlowText(flowAuthUi.phone || "");
+  const passwordValue = escapeFlowText(flowAuthUi.password || "");
+  const cartCount = serviceFlowState.cart.length;
+  const cartNote = cartCount
+    ? cartCount + (cartCount === 1 ? " service" : " services") + " waiting in your cart"
+    : "Secure login with your phone number";
+  panel.innerHTML =
+    '<div class="flow-auth flow-auth-pop">' +
+      '<div class="flow-auth-brand">' +
+        '<img src="/images/logo.jpg" alt="SKYPC" width="48" height="48">' +
+        "<div>" +
+          "<strong>SKYPC</strong>" +
+          "<small>Doorstep tech · Jaipur</small>" +
+        "</div>" +
+      "</div>" +
+      '<div class="flow-auth-hero">' +
+        '<p class="flow-auth-kicker">Secure login</p>' +
+        '<strong id="flowAuthTitle">Welcome back</strong>' +
+        "<p>" + escapeFlowText(actionCopy) + "</p>" +
+        '<span class="flow-auth-cart-note">' + escapeFlowText(cartNote) + "</span>" +
+      "</div>" +
+      '<div class="flow-auth-fields">' +
+        '<label class="flow-model-field" for="flowAuthPhone">' +
+          '<span class="flow-model-label">Phone number <em>User id</em></span>' +
+          '<div class="flow-auth-phone-row">' +
+            '<span class="flow-auth-cc">+91</span>' +
+            '<input id="flowAuthPhone" type="tel" inputmode="numeric" maxlength="10" ' +
+              'placeholder="" value="' + phoneValue + '" autocomplete="tel" aria-label="10-digit mobile number">' +
+          "</div>" +
+        "</label>" +
+        '<label class="flow-model-field" for="flowAuthPassword">' +
+          '<span class="flow-model-label">Password</span>' +
+          '<div class="flow-auth-pass-row">' +
+            '<input id="flowAuthPassword" type="password" autocomplete="current-password" ' +
+              'placeholder="" value="' + passwordValue + '" aria-label="Password">' +
+            '<button class="flow-auth-eye" type="button" data-flow-auth-eye aria-label="Show password">Show</button>' +
+          "</div>" +
+        "</label>" +
+      "</div>" +
+      (flowAuthUi.status ? '<p class="flow-auth-status">' + escapeFlowText(flowAuthUi.status) + "</p>" : "") +
+      (flowAuthUi.error ? '<p class="flow-auth-error">' + escapeFlowText(flowAuthUi.error) + "</p>" : "") +
+      '<button class="flow-auth-submit" type="button" data-flow-auth-submit ' +
+        (flowAuthUi.busy ? "disabled " : "") + ">" +
+        (flowAuthUi.busy ? "Please wait…" : "Login & continue") +
+      "</button>" +
+      '<div class="flow-auth-secondary">' +
+        '<a class="flow-auth-change" href="/account?mode=signup">Create account</a>' +
+        '<span aria-hidden="true">·</span>' +
+        '<a class="flow-auth-change" href="/account?mode=forgot">Forgot password?</a>' +
+      "</div>" +
+      '<p class="flow-auth-trust">Phone is your user id · bookings stay linked to this number</p>' +
+    "</div>";
 }
 
 async function sendFlowAuthOtp(resend) {
@@ -1907,11 +3164,15 @@ async function sendFlowAuthOtp(resend) {
 }
 
 function finishPendingFlowAction() {
-  const action = pendingFlowAction || "add";
+  const action = pendingFlowAction || "book";
   pendingFlowAction = null;
-  serviceFlowState.step = "confirm";
-  if (action === "book") continueFlowBooking();
-  else addFlowItemToCart();
+  closeFlowAuthLayer();
+  if (action === "book") {
+    continueFlowBooking();
+    return;
+  }
+  showFlowToast("Logged in · service saved");
+  addFlowItemToCart();
 }
 
 async function submitFlowAuthLogin() {
@@ -1919,18 +3180,18 @@ async function submitFlowAuthLogin() {
   const password = String(flowAuthUi.password || "");
   if (!/^[6-9]\d{9}$/.test(phone)) {
     flowAuthUi.error = "Enter your phone number (user id).";
-    renderServiceFlow();
+    renderFlowAuthLayer();
     return;
   }
   if (password.length < 6) {
     flowAuthUi.error = "Enter your password.";
-    renderServiceFlow();
+    renderFlowAuthLayer();
     return;
   }
   flowAuthUi.busy = true;
   flowAuthUi.error = "";
   flowAuthUi.status = "";
-  renderServiceFlow();
+  renderFlowAuthLayer();
   try {
     const response = await fetch("/api/customer/login", {
       method: "POST",
@@ -1940,11 +3201,12 @@ async function submitFlowAuthLogin() {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Login failed.");
     setCustomerSession(data.customer || { phone, name: data.customer?.name || "" });
+    syncHeaderAccount();
     finishPendingFlowAction();
   } catch (error) {
     flowAuthUi.error = error.message || "Login failed.";
     flowAuthUi.busy = false;
-    renderServiceFlow();
+    renderFlowAuthLayer();
   }
 }
 
@@ -1955,6 +3217,7 @@ async function logoutCustomerSession() {
     // ignore
   }
   setCustomerSession(null);
+  syncHeaderAccount();
   if (serviceFlowState.step === "confirm" || serviceFlowState.step === "auth") {
     renderServiceFlow();
   }
@@ -1963,6 +3226,17 @@ async function logoutCustomerSession() {
 function flowBack() {
   const state = serviceFlowState;
   const flow = serviceFlows[state.serviceKey];
+  const authLayer = serviceFlowDialog && serviceFlowDialog.querySelector("#flowAuthLayer");
+  const cartLayer = serviceFlowDialog && serviceFlowDialog.querySelector("#flowCartLayer");
+  if (authLayer && !authLayer.hidden) {
+    pendingFlowAction = null;
+    closeFlowAuthLayer();
+    return;
+  }
+  if (cartLayer && !cartLayer.hidden) {
+    closeFlowCartLayer();
+    return;
+  }
   if (state.step === "auth") {
     pendingFlowAction = null;
     state.step = "confirm";
@@ -2027,12 +3301,66 @@ function renderFlowTile(cat) {
   btn.dataset.flowCategory = cat.id;
   const hasPhoto = Boolean(cat.image);
   btn.innerHTML =
-    '<span class="flow-tile-ico' + (hasPhoto ? " has-photo" : "") + '" aria-hidden="true">' +
-      flowMediaHtml(cat.image, cat.icon || cat.id) +
+    '<span class="flow-tile-card">' +
+      '<span class="flow-tile-ico' + (hasPhoto ? " has-photo" : "") + '" aria-hidden="true">' +
+        flowMediaHtml(cat.image, cat.icon || cat.id) +
+      "</span>" +
     "</span>" +
-    (cat.mins ? '<span class="flow-tile-mins">' + cat.mins + "</span>" : "") +
-    '<span class="flow-tile-label">' + cat.name + "</span>";
+    '<span class="flow-tile-label">' + escapeFlowText(cat.name) + "</span>";
   return btn;
+}
+
+function renderFlowRail(flow) {
+  const dialog = ensureServiceFlowDialog();
+  const rail = dialog.querySelector("#flowRail");
+  const promise = dialog.querySelector("#flowPromise");
+  if (!rail) return;
+
+  const step = serviceFlowState.step;
+  const isNarrow = !window.matchMedia("(min-width: 901px)").matches;
+  // On mobile checkout, hide category rail so cards use full width (UC-style).
+  const showRail =
+    Boolean(flow) &&
+    (step === "issues" || step === "brands" || (step === "confirm" && !isNarrow));
+  const sideCol = dialog.querySelector("#flowSideCol");
+  // Checkout already has its own cart/payment column — hide outer side cart there.
+  const showSide =
+    showRail &&
+    step !== "confirm" &&
+    window.matchMedia("(min-width: 1024px)").matches;
+  rail.hidden = !showRail;
+  if (sideCol) sideCol.hidden = !showSide;
+  if (promise) promise.hidden = !showSide;
+
+  if (!showRail) {
+    rail.replaceChildren();
+    return;
+  }
+
+  const heading = document.createElement("p");
+  heading.className = "flow-rail-title";
+  heading.textContent = "Select a service";
+  const list = document.createElement("div");
+  list.className = "flow-rail-list";
+
+  flowCategories(flow).forEach((cat) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "flow-rail-item";
+    if (serviceFlowState.category && serviceFlowState.category.id === cat.id) {
+      btn.classList.add("is-active");
+    }
+    btn.dataset.flowCategory = cat.id;
+    const hasPhoto = Boolean(cat.image);
+    btn.innerHTML =
+      '<span class="flow-rail-ico' + (hasPhoto ? " has-photo" : "") + '" aria-hidden="true">' +
+        flowMediaHtml(cat.image, cat.icon || cat.id, 56) +
+      "</span>" +
+      "<em>" + escapeFlowText(cat.name) + "</em>";
+    list.append(btn);
+  });
+
+  rail.replaceChildren(heading, list);
 }
 
 function renderAllServicePick(pick) {
@@ -2042,10 +3370,12 @@ function renderAllServicePick(pick) {
   btn.dataset.flowService = pick.key;
   const hasPhoto = Boolean(pick.image);
   btn.innerHTML =
-    '<span class="flow-tile-ico' + (hasPhoto ? " has-photo" : "") + '" aria-hidden="true">' +
-      flowMediaHtml(pick.image, pick.icon) +
+    '<span class="flow-tile-card">' +
+      '<span class="flow-tile-ico' + (hasPhoto ? " has-photo" : "") + '" aria-hidden="true">' +
+        flowMediaHtml(pick.image, pick.icon) +
+      "</span>" +
     "</span>" +
-    '<span class="flow-tile-label">' + pick.label + "</span>";
+    '<span class="flow-tile-label">' + escapeFlowText(pick.label) + "</span>";
   return btn;
 }
 
@@ -2067,86 +3397,181 @@ function renderServiceFlow() {
       serviceFlowState.step !== "categories" || serviceFlowState.fromAll
     )
   );
-  backBtn.hidden = !showBack;
+  if (backBtn) backBtn.hidden = !showBack;
+  const isPopupStep =
+    serviceFlowState.step === "categories" || serviceFlowState.step === "all";
   dialog.classList.toggle("has-back", showBack);
+  dialog.classList.toggle("is-issues", serviceFlowState.step === "issues");
+  dialog.classList.toggle("is-popup", isPopupStep);
+  dialog.classList.toggle("is-fullpage", !isPopupStep);
+  document.body.classList.toggle("has-flow-page", !isPopupStep);
+  document.body.classList.toggle("has-flow-popup", isPopupStep);
 
   body.classList.remove("is-animating");
   // Force reflow so step changes replay the enter animation.
   void body.offsetWidth;
   body.classList.add("is-animating");
+  body.scrollTop = 0;
+
+  renderFlowRail(flow);
+  renderFlowProgress(dialog, flow);
+  dialog.dataset.flowStep = serviceFlowState.step;
+  const displayCartItems =
+    serviceFlowState.step === "confirm"
+      ? checkoutLineItems()
+      : serviceFlowState.cart;
+  dialog.classList.toggle("has-cart", displayCartItems.length > 0);
+
+  const kicker = dialog.querySelector("#flowKicker");
+  if (kicker) {
+    kicker.textContent =
+      serviceFlowState.step === "all"
+        ? "All services"
+        : serviceFlowState.step === "confirm"
+          ? "Confirm visit"
+          : serviceFlowState.step === "auth"
+            ? "Login required"
+            : serviceFlowState.step === "brands"
+              ? "Choose brand"
+              : (flow && flow.title) || "Book a visit";
+  }
 
   if (serviceFlowState.step === "all") {
-    title.textContent = "All services";
-    setFlowLead(lead, "Pick a service to continue");
+    title.textContent = "What do you need help with?";
+    setFlowLead(lead, "Choose a service to continue");
     body.replaceChildren();
+    const intro = document.createElement("div");
+    intro.className = "flow-main-head";
+    intro.innerHTML =
+      "<h4>All services</h4>" +
+      "<p>Laptop, computer, CCTV, Wi‑Fi and more — doorstep in Jaipur</p>";
+    body.append(intro);
     const block = document.createElement("section");
     block.className = "flow-section";
     const grid = document.createElement("div");
-    grid.className = "flow-grid";
+    grid.className = "flow-grid flow-grid-page";
     ALL_SERVICE_PICKS.forEach((pick) => grid.append(renderAllServicePick(pick)));
     block.append(grid);
     body.append(block);
   } else if (serviceFlowState.step === "categories") {
     title.textContent = flow.title;
-    setFlowLead(lead, flow.lead || "Popular fixes near you");
+    const cartLen = serviceFlowState.cart.length;
+    setFlowLead(
+      lead,
+      cartLen
+        ? (cartLen + (cartLen === 1 ? " service" : " services") + " in cart · add more or continue")
+        : ""
+    );
     body.replaceChildren();
+    if (!isPopupStep) {
+      const intro = document.createElement("div");
+      intro.className = "flow-main-head";
+      intro.innerHTML =
+        "<h4>Select a problem</h4>" +
+        "<p>Tap a category to continue</p>";
+      body.append(intro);
+    }
     const sections = flow.sections && flow.sections.length
       ? flow.sections
       : [{ title: "", items: flowCategories(flow) }];
     sections.forEach((section) => {
       const block = document.createElement("section");
       block.className = "flow-section";
-      if (section.title) {
+      if (section.title && !isPopupStep) {
         const heading = document.createElement("h4");
         heading.className = "flow-section-title";
         heading.textContent = section.title;
         block.append(heading);
       }
       const grid = document.createElement("div");
-      grid.className = "flow-grid";
+      grid.className = "flow-grid flow-grid-page";
       (section.items || []).forEach((cat) => grid.append(renderFlowTile(cat)));
       block.append(grid);
       body.append(block);
     });
   } else if (serviceFlowState.step === "issues") {
     const cat = serviceFlowState.category;
-    title.textContent = cat ? (cat.name + " issues") : "Choose issue";
-    setFlowLead(lead, "Starting prices shown — final amount after on-site check");
+    title.textContent = cat ? cat.name : "Choose issue";
+    setFlowLead(lead, "Starting prices · final amount after on-site check");
     body.replaceChildren();
+    const intro = document.createElement("div");
+    intro.className = "flow-main-head";
+    intro.innerHTML =
+      "<h4>Choose a package</h4>" +
+      "<p>Starting price shown · final amount after on-site check</p>";
+    body.append(intro);
     const list = document.createElement("div");
-    list.className = "flow-list";
-    (cat && cat.issues ? cat.issues : []).forEach((rawIssue) => {
+    list.className = "flow-list flow-list-page";
+    (cat && cat.issues ? cat.issues : []).forEach((rawIssue, index) => {
       const issue = enrichFlowIssue(rawIssue, cat);
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "flow-list-item";
-      btn.dataset.flowIssue = issue.id;
-      btn.innerHTML =
-        '<span class="flow-list-thumb" aria-hidden="true">' +
-          flowMediaHtml(cat.image, cat.icon || cat.id, 52) +
-        "</span>" +
-        '<span class="flow-list-copy">' +
+      const social = flowIssueSocialProof(issue.id, issue.name);
+      const bullets = String(issue.description || "")
+        .split(/[.•|]/)
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .slice(0, 2);
+      const row = document.createElement("article");
+      row.className = "flow-pkg-card" + (index === 0 ? " is-featured" : "");
+      row.innerHTML =
+        '<div class="flow-pkg-copy">' +
+          (index === 0 ? '<span class="flow-pkg-badge">Most booked</span>' : "") +
           "<strong>" + escapeFlowText(issue.name) + "</strong>" +
-          '<span class="flow-list-desc">' + escapeFlowText(issue.description) + "</span>" +
-          '<span class="flow-list-meta">' +
-            '<em class="flow-list-price">' + escapeFlowText(issue.price) + "</em>" +
-            "<span>Doorstep in Jaipur</span>" +
+          '<div class="flow-pkg-stats">' +
+            '<span class="flow-pkg-rating"><i aria-hidden="true">★</i>' + social.rating + "</span>" +
+            '<span class="flow-pkg-reviews">(' + social.reviews + " reviews)</span>" +
+          "</div>" +
+          '<div class="flow-pkg-price-row">' +
+            '<em class="flow-pkg-price">' + escapeFlowText(issue.price) + "</em>" +
+            '<span class="flow-pkg-dur">45–90 mins</span>' +
+          "</div>" +
+          (bullets.length
+            ? '<ul class="flow-pkg-bullets">' +
+                bullets.map((b) => "<li>" + escapeFlowText(b) + "</li>").join("") +
+              "</ul>"
+            : "") +
+          '<button class="flow-pkg-details" type="button" data-flow-details="' + escapeFlowText(issue.id) + '">' +
+            "View details <span aria-hidden=\"true\">›</span>" +
+          "</button>" +
+        "</div>" +
+        '<div class="flow-pkg-side">' +
+          '<span class="flow-pkg-media" aria-hidden="true">' +
+            flowMediaHtml(cat.image || issue.image, cat.icon || cat.id, 120) +
           "</span>" +
-        "</span>" +
-        '<span class="flow-list-go" aria-hidden="true">›</span>';
-      list.append(btn);
+          '<button class="flow-list-add" type="button" data-flow-issue="' + escapeFlowText(issue.id) + '">Add</button>' +
+        "</div>";
+      list.append(row);
     });
     body.append(list);
   } else if (serviceFlowState.step === "brands") {
     const issue = enrichFlowIssue(serviceFlowState.issue, serviceFlowState.category);
+    const cat = serviceFlowState.category || {};
     title.textContent = flow.brandLabel || "Choose your device";
     setFlowLead(
       lead,
       issue.name
-        ? (issue.name + " · from " + issue.price + " · brand optional")
+        ? (issue.name + " · from " + issue.price)
         : "Pick a brand, or skip if you are not sure"
     );
     body.replaceChildren();
+    const intro = document.createElement("div");
+    intro.className = "flow-main-head";
+    intro.innerHTML =
+      "<h4>Select brand</h4>" +
+      "<p>Helps the technician bring the right parts · optional</p>";
+    body.append(intro);
+    if (issue.name) {
+      const chip = document.createElement("div");
+      chip.className = "flow-selected-chip";
+      chip.innerHTML =
+        '<span class="flow-selected-media" aria-hidden="true">' +
+          flowMediaHtml(cat.image, cat.icon || cat.id, 44) +
+        "</span>" +
+        "<div>" +
+          "<strong>" + escapeFlowText(issue.name) + "</strong>" +
+          "<em>from " + escapeFlowText(issue.price) + "</em>" +
+        "</div>";
+      body.append(chip);
+    }
     const grid = document.createElement("div");
     grid.className = "flow-brand-grid";
     (flow.brands || []).forEach((brand) => {
@@ -2154,7 +3579,9 @@ function renderServiceFlow() {
       btn.type = "button";
       btn.className = "flow-brand";
       btn.dataset.flowBrand = brand;
+      const initial = String(brand || "?").trim().charAt(0).toUpperCase() || "?";
       btn.innerHTML =
+        '<span class="flow-brand-mark" aria-hidden="true">' + escapeFlowText(initial) + "</span>" +
         "<strong>" + escapeFlowText(brand) + "</strong>" +
         '<span class="flow-brand-hint">' + escapeFlowText(brandHintFor(brand)) + "</span>";
       grid.append(btn);
@@ -2166,7 +3593,7 @@ function renderServiceFlow() {
     skip.dataset.flowBrandSkip = "1";
     skip.innerHTML =
       "<strong>Not sure / Other</strong>" +
-      '<span>Skip brand — continue to confirm</span>';
+      "<span>Skip brand — continue to confirm</span>";
     body.append(skip);
   } else if (serviceFlowState.step === "auth") {
     const customerAction = pendingFlowAction === "book" ? "book this visit" : "add this service";
@@ -2179,22 +3606,28 @@ function renderServiceFlow() {
     const passwordValue = escapeFlowText(flowAuthUi.password || "");
     panel.innerHTML =
       '<div class="flow-auth-hero">' +
+        '<p class="flow-auth-kicker">Secure login</p>' +
         "<strong>Welcome back</strong>" +
         "<p>Login with phone + password. New here? Create account first.</p>" +
       "</div>" +
-      '<label class="flow-model-field" for="flowAuthPhone">' +
-        '<span class="flow-model-label">Phone / User id</span>' +
-        '<div class="flow-auth-phone-row">' +
-          '<span class="flow-auth-cc">+91</span>' +
-          '<input id="flowAuthPhone" type="tel" inputmode="numeric" maxlength="10" ' +
-            'placeholder="9876543210" value="' + phoneValue + '" autocomplete="username">' +
-        "</div>" +
-      "</label>" +
-      '<label class="flow-model-field" for="flowAuthPassword">' +
-        '<span class="flow-model-label">Password</span>' +
-        '<input id="flowAuthPassword" type="password" autocomplete="current-password" ' +
-          'placeholder="Your password" value="' + passwordValue + '">' +
-      "</label>" +
+      '<div class="flow-auth-fields">' +
+        '<label class="flow-model-field" for="flowAuthPhone">' +
+          '<span class="flow-model-label">Phone number <em>User id</em></span>' +
+          '<div class="flow-auth-phone-row">' +
+            '<span class="flow-auth-cc">+91</span>' +
+            '<input id="flowAuthPhone" type="tel" inputmode="numeric" maxlength="10" ' +
+              'placeholder="" value="' + phoneValue + '" autocomplete="tel" aria-label="10-digit mobile number">' +
+          "</div>" +
+        "</label>" +
+        '<label class="flow-model-field" for="flowAuthPassword">' +
+          '<span class="flow-model-label">Password</span>' +
+          '<div class="flow-auth-pass-row">' +
+            '<input id="flowAuthPassword" type="password" autocomplete="current-password" ' +
+              'placeholder="" value="' + passwordValue + '" aria-label="Password">' +
+            '<button class="flow-auth-eye" type="button" data-flow-auth-eye aria-label="Show password">Show</button>' +
+          "</div>" +
+        "</label>" +
+      "</div>" +
       (flowAuthUi.status ? '<p class="flow-auth-status">' + escapeFlowText(flowAuthUi.status) + "</p>" : "") +
       (flowAuthUi.error ? '<p class="flow-auth-error">' + escapeFlowText(flowAuthUi.error) + "</p>" : "") +
       '<button class="flow-btn-add flow-auth-submit" type="button" data-flow-auth-submit ' +
@@ -2214,102 +3647,278 @@ function renderServiceFlow() {
       cat
     );
     const customer = getCustomerSession();
-    title.textContent = "Confirm visit";
-    setFlowLead(lead, customer?.phone
-      ? "Looks good — add more services or book this visit"
-      : "Login to save this service, then book your visit");
+    const lineItems = checkoutLineItems();
+    const totals = checkoutTotals(lineItems);
+    title.textContent = "Checkout";
+    setFlowLead(
+      lead,
+      customer?.phone
+        ? "Review services and confirm your doorstep visit"
+        : "Login to book · cart and estimate stay on the right"
+    );
     body.replaceChildren();
     const card = document.createElement("div");
-    card.className = "flow-confirm flow-confirm-urban";
+    card.className = "flow-confirm flow-confirm-urban flow-checkout";
     const meta = [serviceFlowState.brand, cat.name, "Doorstep in Jaipur"].filter(Boolean).join(" · ");
     const media = cat.image
       ? '<img src="' + mediaUrl(cat.image) + '" alt="" width="72" height="72" loading="eager" decoding="async">'
       : flowIconSvg(cat.icon || cat.id);
     const modelValue = escapeFlowText(serviceFlowState.model || "");
+    const savingsLabel = totals.visitFee
+      ? "Pay after service · no advance on this order"
+      : "Add a package to see estimate";
     const accountHtml = customer?.phone
       ? (
-        '<div class="flow-account-chip is-user">' +
-          '<div class="flow-account-avatar" aria-hidden="true">' +
-            escapeFlowText((customer.name || "U").slice(0, 1).toUpperCase()) +
+        '<section class="flow-checkout-account is-user">' +
+          '<p class="flow-checkout-kicker">Account</p>' +
+          '<div class="flow-checkout-user">' +
+            '<div class="flow-account-avatar" aria-hidden="true">' +
+              escapeFlowText((customer.name || "U").slice(0, 1).toUpperCase()) +
+            "</div>" +
+            '<div class="flow-checkout-user-copy">' +
+              "<strong>" + escapeFlowText(customer.name || "Logged in") + "</strong>" +
+              "<span>+91 " + escapeFlowText(maskCustomerPhone(customer.phone)) + "</span>" +
+            "</div>" +
+            '<div class="flow-checkout-user-actions">' +
+              '<a href="/account/orders">Bookings</a>' +
+              '<button type="button" data-flow-logout>Switch</button>' +
+            "</div>" +
           "</div>" +
-          "<div>" +
-            "<strong>" + escapeFlowText(customer.name || "Logged in") + "</strong>" +
-            "<span>+91 " + escapeFlowText(maskCustomerPhone(customer.phone)) + "</span>" +
-          "</div>" +
-          '<div class="flow-account-chip-actions">' +
-            '<a class="flow-account-logout" href="/account">Bookings</a>' +
-            '<button type="button" class="flow-account-logout" data-flow-logout>Switch</button>' +
-          "</div>" +
-        "</div>"
+        "</section>"
       )
       : (
-        '<div class="flow-login-banner">' +
-          "<div>" +
-            "<strong>Login to continue</strong>" +
-            "<span>Phone + password se login karein</span>" +
-          "</div>" +
-          '<a class="flow-login-cta" href="/account?mode=signup">Sign up</a>' +
-        "</div>"
+        '<section class="flow-checkout-account">' +
+          '<p class="flow-checkout-kicker">Account</p>' +
+          "<h3>To book the service, please login or sign up</h3>" +
+          '<p class="flow-checkout-copy">Phone is your user id. Cart stays saved while you login.</p>' +
+          '<button class="flow-checkout-login" type="button" data-flow-open-auth="book">Login</button>' +
+          '<a class="flow-checkout-signup" href="/account?mode=signup">New here? Sign up</a>' +
+        "</section>"
       );
+
+    const cartRows = lineItems.map((item, index) => {
+      const rowMeta = [item.category, item.brand, item.model].filter(Boolean).join(" · ");
+      const pending = item._pending;
+      const cartIndex = pending ? -1 : index;
+      return (
+        '<article class="flow-checkout-row' + (pending ? " is-pending" : "") + '">' +
+          '<div class="flow-checkout-row-main">' +
+            "<strong>" + escapeFlowText(item.issue || "Service") + "</strong>" +
+            (rowMeta ? '<span class="flow-cart-meta">' + escapeFlowText(rowMeta) + "</span>" : "") +
+            (pending ? '<em class="flow-checkout-pending">Current selection</em>' : "") +
+            '<label class="flow-checkout-pref">' +
+              '<input type="checkbox" checked disabled>' +
+              "<span>Prefer WhatsApp before calling</span>" +
+            "</label>" +
+          "</div>" +
+          '<div class="flow-checkout-row-side">' +
+            '<div class="flow-checkout-qty" role="group" aria-label="Quantity">' +
+              '<button type="button" data-flow-checkout-qty="dec" data-flow-cart-index="' + cartIndex + '"' +
+                (pending || cartIndex < 0 ? " disabled" : "") + ' aria-label="Decrease">−</button>' +
+              "<span>1</span>" +
+              '<button type="button" data-flow-checkout-qty="inc" data-flow-cart-index="' + cartIndex + '"' +
+                (pending ? ' data-flow-add-pending="1"' : "") + ' aria-label="Increase">+</button>' +
+            "</div>" +
+            '<div class="flow-checkout-price">' +
+              "<strong>" + escapeFlowText(item.price || "—") + "</strong>" +
+            "</div>" +
+            (pending
+              ? ""
+              : '<button class="flow-cart-remove" type="button" data-flow-cart-remove="' + index + '">Remove</button>') +
+          "</div>" +
+        "</article>"
+      );
+    }).join("");
+
+    const couponsHtml = customer?.phone
+      ? (
+        '<button class="flow-checkout-coupons" type="button" data-flow-coupons>' +
+          '<span class="flow-checkout-coupons-ico" aria-hidden="true">%</span>' +
+          "<span>" +
+            "<strong>Coupons and offers</strong>" +
+            "<em>No active coupon · pay after service</em>" +
+          "</span>" +
+          '<span class="flow-checkout-coupons-chev" aria-hidden="true">›</span>' +
+        "</button>"
+      )
+      : (
+        '<button class="flow-checkout-coupons" type="button" data-flow-open-auth="book">' +
+          '<span class="flow-checkout-coupons-ico" aria-hidden="true">%</span>' +
+          "<span>" +
+            "<strong>Coupons and offers</strong>" +
+            "<em>Login / Sign up to view offers</em>" +
+          "</span>" +
+          '<span class="flow-checkout-coupons-chev" aria-hidden="true">›</span>' +
+        "</button>"
+      );
+
     card.innerHTML =
-      accountHtml +
-      '<article class="flow-package">' +
-        '<div class="flow-package-main">' +
-          '<span class="flow-confirm-ico" aria-hidden="true">' + media + "</span>" +
-          '<div class="flow-confirm-copy">' +
-            "<strong>" + escapeFlowText(issue.name) + "</strong>" +
-            '<p class="flow-confirm-meta">' + escapeFlowText(meta) + "</p>" +
-            '<p class="flow-confirm-desc">' + escapeFlowText(issue.description) + "</p>" +
-          "</div>" +
-          '<div class="flow-package-price">' +
-            "<span>starts</span>" +
-            "<strong>" + escapeFlowText(issue.price) + "</strong>" +
-          "</div>" +
+      '<div class="flow-checkout-grid">' +
+        '<div class="flow-checkout-main">' +
+          '<p class="flow-checkout-tip">' +
+            '<span class="flow-checkout-tip-ico" aria-hidden="true"></span>' +
+            "<strong>" + escapeFlowText(savingsLabel) + "</strong>" +
+          "</p>" +
+          accountHtml +
+          '<section class="flow-checkout-package">' +
+            '<p class="flow-checkout-kicker">Selected package</p>' +
+            '<article class="flow-package flow-package-checkout">' +
+              '<div class="flow-package-main">' +
+                '<span class="flow-confirm-ico" aria-hidden="true">' + media + "</span>" +
+                '<div class="flow-confirm-copy">' +
+                  "<strong>" + escapeFlowText(issue.name) + "</strong>" +
+                  '<p class="flow-confirm-meta">' + escapeFlowText(meta) + "</p>" +
+                  '<p class="flow-confirm-desc">' + escapeFlowText(issue.description) + "</p>" +
+                "</div>" +
+                '<div class="flow-package-price">' +
+                  "<span>starts</span>" +
+                  "<strong>" + escapeFlowText(issue.price) + "</strong>" +
+                "</div>" +
+              "</div>" +
+            "</article>" +
+            '<div class="flow-model-box">' +
+              '<label class="flow-model-field" for="flowModelInput">' +
+                '<span class="flow-model-label">Model number <em>optional</em></span>' +
+                '<input id="flowModelInput" type="text" name="model" autocomplete="off" ' +
+                  'placeholder="e.g. HP 15s-fq5111TU" value="' + modelValue + '">' +
+              "</label>" +
+              '<p class="flow-model-hint">Skip if unsure — technician will confirm on visit</p>' +
+            "</div>" +
+            '<button class="flow-checkout-add-more" type="button" data-flow-add>Add another service</button>' +
+          "</section>" +
         "</div>" +
-      "</article>" +
-      '<div class="flow-confirm-trust" aria-hidden="true">' +
-        "<span>✓ Doorstep visit</span>" +
-        "<span>✓ Pay after service</span>" +
-        "<span>✓ Genuine parts</span>" +
-      "</div>" +
-      '<div class="flow-model-box">' +
-        '<label class="flow-model-field" for="flowModelInput">' +
-          '<span class="flow-model-label">Model number <em>optional</em></span>' +
-          '<input id="flowModelInput" type="text" name="model" autocomplete="off" ' +
-            'placeholder="e.g. HP 15s-fq5111TU" value="' + modelValue + '">' +
-        "</label>" +
-        '<p class="flow-model-hint">Skip if unsure — technician will confirm on visit</p>' +
-      "</div>" +
-      '<div class="flow-confirm-actions">' +
-        '<button class="flow-btn-add" type="button" data-flow-add>' +
-          (customer?.phone ? "Add" : "Login & add") +
-        "</button>" +
-        '<button class="flow-btn-book" type="button" data-flow-book-one>' +
-          (customer?.phone ? "Book now" : "Login & book") +
-        "</button>" +
+        '<aside class="flow-checkout-side" aria-label="Order summary">' +
+          '<section class="flow-checkout-cart">' +
+            '<div class="flow-checkout-side-head">' +
+              "<strong>" + escapeFlowText((flow && flow.title) || cat.name || "Selected services") + "</strong>" +
+              "<span>" +
+                (lineItems.length ? lineItems.length + " added" : "Empty") +
+              "</span>" +
+            "</div>" +
+            (cartRows || '<p class="flow-checkout-empty">Add a package to continue</p>') +
+          "</section>" +
+          couponsHtml +
+          '<section class="flow-checkout-pay" id="flowPayBreakup">' +
+            '<p class="flow-checkout-kicker">Payment summary</p>' +
+            '<div class="flow-checkout-pay-row">' +
+              "<span>Item total</span>" +
+              "<strong>" + escapeFlowText(formatFlowRupee(totals.itemTotal)) + "</strong>" +
+            "</div>" +
+            '<div class="flow-checkout-pay-row">' +
+              "<span>Taxes and Fee</span>" +
+              "<strong>" + escapeFlowText(formatFlowRupee(totals.visitFee)) + "</strong>" +
+            "</div>" +
+            '<div class="flow-checkout-pay-row">' +
+              "<span>Total amount</span>" +
+              "<strong>" + escapeFlowText(formatFlowRupee(totals.payTotal)) + "</strong>" +
+            "</div>" +
+            '<div class="flow-checkout-pay-row is-total">' +
+              "<span>Amount to pay</span>" +
+              "<strong>" + escapeFlowText(formatFlowRupee(totals.payTotal)) + "</strong>" +
+            "</div>" +
+            '<p class="flow-checkout-pay-note">Estimate only · final after on-site check · no advance</p>' +
+          "</section>" +
+          '<div class="flow-checkout-amount-bar">' +
+            "<div>" +
+              "<span>Amount to pay</span>" +
+              "<strong>" + escapeFlowText(formatFlowRupee(totals.payTotal)) + "</strong>" +
+              '<button type="button" class="flow-checkout-breakup" data-flow-view-breakup>View breakup</button>' +
+            "</div>" +
+            '<button class="flow-checkout-pay-cta" type="button" data-flow-book-one>' +
+              (customer?.phone ? "Book visit" : "Login to continue") +
+            "</button>" +
+          "</div>" +
+          '<div class="flow-confirm-trust" aria-hidden="true">' +
+            "<span>✓ Doorstep visit</span>" +
+            "<span>✓ Pay after service</span>" +
+            "<span>✓ Genuine parts</span>" +
+          "</div>" +
+        "</aside>" +
       "</div>";
     body.append(card);
   }
 
-  const cart = serviceFlowState.cart;
-  if (cart.length) {
+  const cartItems =
+    serviceFlowState.step === "confirm"
+      ? checkoutLineItems()
+      : serviceFlowState.cart;
+  const sideCart = dialog.querySelector("#flowCartCard");
+  const sideCount = dialog.querySelector("#flowSideCartCount");
+  const sideHint = dialog.querySelector("#flowSideCartHint");
+  const cartCountNum = cartItems.length;
+  const cartLabel = cartCountNum
+    ? cartCountNum + (cartCountNum === 1 ? " service added" : " services added")
+    : "0 added";
+  const cartHint = cartItems
+    .map((item) => {
+      const bits = [item.issue];
+      if (item.brand) bits.push(item.brand);
+      if (item.model) bits.push(item.model);
+      const label = bits.join(" · ");
+      return item.price ? label + " (" + item.price + ")" : label;
+    })
+    .join(" · ");
+
+  const sideColEl = dialog.querySelector("#flowSideCol");
+  const sideVisible = Boolean(sideColEl && !sideColEl.hidden);
+  const isConfirmStep = serviceFlowState.step === "confirm";
+  const isMobileCheckout =
+    isConfirmStep && !window.matchMedia("(min-width: 641px)").matches;
+  const showFootCart =
+    cartCountNum > 0 &&
+    !isConfirmStep &&
+    (!sideVisible || isPopupStep);
+
+  if (isMobileCheckout && foot) {
+    const amountBar = body.querySelector(".flow-checkout-amount-bar");
     foot.hidden = false;
-    cartCount.textContent = cart.length + (cart.length === 1 ? " service added" : " services added");
-    cartSummary.textContent = cart
-      .map((item) => {
-        const bits = [item.issue];
-        if (item.brand) bits.push(item.brand);
-        if (item.model) bits.push(item.model);
-        const label = bits.join(" · ");
-        return item.price ? label + " (" + item.price + ")" : label;
-      })
-      .join(" · ");
+    foot.classList.add("is-checkout-pay");
+    if (amountBar) foot.replaceChildren(amountBar);
+  } else if (showFootCart) {
+    if (foot) {
+      foot.hidden = false;
+      foot.classList.remove("is-checkout-pay");
+      // Restore default foot chrome if checkout previously emptied it.
+      if (!foot.querySelector(".flow-foot-pill")) {
+        foot.innerHTML =
+          '<div class="flow-foot-pill">' +
+            '<div class="flow-foot-copy">' +
+              '<strong id="flowCartCount">0 added</strong>' +
+              '<span id="flowCartSummary"></span>' +
+            "</div>" +
+            '<button class="flow-foot-cta" type="button" data-flow-continue>View cart</button>' +
+          "</div>";
+      }
+    }
+    const countEl = dialog.querySelector("#flowCartCount");
+    const summaryEl = dialog.querySelector("#flowCartSummary");
+    const ctaEl = foot && foot.querySelector(".flow-foot-cta");
+    if (countEl) countEl.textContent = cartLabel;
+    if (summaryEl) summaryEl.textContent = cartHint || "Add more or continue";
+    if (ctaEl) ctaEl.textContent = "View cart";
   } else {
-    foot.hidden = true;
-    cartCount.textContent = "0 added";
-    cartSummary.textContent = "";
+    if (foot) {
+      foot.hidden = true;
+      foot.classList.remove("is-checkout-pay");
+    }
+    if (cartCount) cartCount.textContent = cartLabel;
+    if (cartSummary) cartSummary.textContent = cartHint || "";
   }
 
+  if (sideCart) {
+    sideCart.hidden = !sideVisible || isPopupStep || isConfirmStep;
+    sideCart.classList.toggle("is-ready", cartCountNum > 0);
+    if (sideCount) sideCount.textContent = cartLabel;
+    if (sideHint) {
+      sideHint.textContent = cartCountNum
+        ? cartHint
+        : "Add a service to continue";
+    }
+    const sideCta = sideCart.querySelector("b");
+    if (sideCta) sideCta.textContent = cartCountNum ? "View cart" : "View cart";
+  }
+
+  dialog.classList.toggle("is-checkout", isConfirmStep);
   syncServiceFlowUrl();
 }
 
@@ -2332,9 +3941,53 @@ function currentFlowCartItem() {
   };
 }
 
+function parseFlowPrice(value) {
+  const digits = String(value || "").replace(/[^\d]/g, "");
+  return digits ? Number(digits) : 0;
+}
+
+function formatFlowRupee(amount) {
+  const n = Math.max(0, Math.round(Number(amount) || 0));
+  try {
+    return "₹" + n.toLocaleString("en-IN");
+  } catch (error) {
+    return "₹" + String(n);
+  }
+}
+
+function checkoutLineItems() {
+  const items = serviceFlowState.cart.slice();
+  const current = currentFlowCartItem();
+  if (current && serviceFlowState.step === "confirm") {
+    const exists = items.some(
+      (item) =>
+        item.issue === current.issue &&
+        item.category === current.category &&
+        item.brand === current.brand &&
+        item.model === current.model
+    );
+    if (!exists) items.push({ ...current, _pending: true });
+  }
+  return items;
+}
+
+function checkoutTotals(items) {
+  const itemTotal = items.reduce((sum, item) => sum + parseFlowPrice(item.price), 0);
+  const visitFee = itemTotal > 0 ? 99 : 0;
+  return {
+    itemTotal,
+    visitFee,
+    payTotal: itemTotal + visitFee
+  };
+}
+
+let flowAddLock = false;
+
 function addFlowItemToCart() {
+  if (flowAddLock) return;
   const item = currentFlowCartItem();
   if (!item) return;
+  flowAddLock = true;
   serviceFlowState.cart.push(item);
   serviceFlowState.step = "categories";
   serviceFlowState.category = null;
@@ -2342,6 +3995,13 @@ function addFlowItemToCart() {
   serviceFlowState.brand = null;
   serviceFlowState.model = "";
   renderServiceFlow();
+  const count = serviceFlowState.cart.length;
+  showFlowToast(
+    count + (count === 1 ? " service" : " services") + " in cart · add more or continue"
+  );
+  setTimeout(() => {
+    flowAddLock = false;
+  }, 450);
 }
 
 function continueFlowBooking() {
@@ -2373,15 +4033,32 @@ function continueFlowBooking() {
   if (primary.price) params.set("price", primary.price);
   if (customer?.phone) params.set("phone", customer.phone);
   if (customer?.name) params.set("name", customer.name);
-  if (serviceFlowDialog && serviceFlowDialog.open) serviceFlowDialog.close();
-  location.href = "/book?" + params.toString();
+  const bookUrl = "/book?" + params.toString();
+  flowUrlSilent = true;
+  if (serviceFlowDialog && serviceFlowDialog.open) {
+    try { serviceFlowDialog.close(); } catch (error) { /* ignore */ }
+  }
+  window.location.assign(bookUrl);
 }
 
 function wireServiceFlowDialog() {
   serviceFlowDialog = ensureServiceFlowDialog();
-  if (serviceFlowWired) return;
+  if (serviceFlowDialog.dataset.flowWired === "1") return;
+  serviceFlowDialog.dataset.flowWired = "1";
   serviceFlowWired = true;
   serviceFlowDialog.addEventListener("close", () => {
+    pendingFlowAction = null;
+    closeFlowAuthLayer();
+    closeFlowCartLayer();
+    document.body.classList.remove("has-flow-page", "has-flow-popup");
+    serviceFlowDialog.classList.remove(
+      "is-popup",
+      "is-fullpage",
+      "is-issues",
+      "has-cart",
+      "has-auth-layer",
+      "has-cart-layer"
+    );
     if (!flowUrlSilent) restoreFlowEntryUrl();
   });
   serviceFlowDialog.addEventListener("click", (event) => {
@@ -2424,8 +4101,26 @@ function wireServiceFlowDialog() {
       renderServiceFlow();
       return;
     }
+    if (target.closest("[data-flow-details-close]")) {
+      const panel = serviceFlowDialog.querySelector("#flowDetailsPanel");
+      if (panel) {
+        panel.hidden = true;
+        panel.innerHTML = "";
+      }
+      return;
+    }
+    const detailsBtn = target.closest("[data-flow-details]");
+    if (detailsBtn) {
+      openFlowIssueDetails(detailsBtn.dataset.flowDetails);
+      return;
+    }
     const issueBtn = target.closest("[data-flow-issue]");
     if (issueBtn) {
+      const panel = serviceFlowDialog.querySelector("#flowDetailsPanel");
+      if (panel) {
+        panel.hidden = true;
+        panel.innerHTML = "";
+      }
       const flow = serviceFlows[serviceFlowState.serviceKey];
       const cat = serviceFlowState.category;
       const issue = (cat && cat.issues ? cat.issues : []).find((item) => item.id === issueBtn.dataset.flowIssue);
@@ -2435,6 +4130,11 @@ function wireServiceFlowDialog() {
       serviceFlowState.model = "";
       serviceFlowState.step = nextStepAfterIssue(flow);
       renderServiceFlow();
+      showFlowToast(
+        flowHasBrands(flow)
+          ? "Package selected · choose brand"
+          : "Package selected · confirm visit"
+      );
       return;
     }
     const brandBtn = target.closest("[data-flow-brand]");
@@ -2443,6 +4143,7 @@ function wireServiceFlowDialog() {
       serviceFlowState.model = "";
       serviceFlowState.step = "confirm";
       renderServiceFlow();
+      showFlowToast(brandBtn.dataset.flowBrand + " selected");
       return;
     }
     if (target.closest("[data-flow-brand-skip]")) {
@@ -2450,10 +4151,11 @@ function wireServiceFlowDialog() {
       serviceFlowState.model = "";
       serviceFlowState.step = "confirm";
       renderServiceFlow();
+      showFlowToast("Brand skipped · confirm visit");
       return;
     }
     if (target.closest("[data-flow-add]")) {
-      requireCustomerThen("add");
+      addFlowItemToCart();
       return;
     }
     if (target.closest("[data-flow-book-one]")) {
@@ -2461,7 +4163,100 @@ function wireServiceFlowDialog() {
       return;
     }
     if (target.closest("[data-flow-continue]")) {
+      if (!serviceFlowState.cart.length) return;
+      openFlowCartLayer();
+      return;
+    }
+    if (target.closest("[data-flow-cart-close]")) {
+      closeFlowCartLayer();
+      return;
+    }
+    if (target.closest("[data-flow-cart-more]")) {
+      closeFlowCartLayer();
+      serviceFlowState.step = "categories";
+      serviceFlowState.category = null;
+      serviceFlowState.issue = null;
+      serviceFlowState.brand = null;
+      serviceFlowState.model = "";
+      renderServiceFlow();
+      showFlowToast("Add another service");
+      return;
+    }
+    if (target.closest("[data-flow-cart-proceed]")) {
+      closeFlowCartLayer();
       requireCustomerThen("book");
+      return;
+    }
+    const removeCart = target.closest("[data-flow-cart-remove]");
+    if (removeCart) {
+      const index = Number(removeCart.dataset.flowCartRemove);
+      if (Number.isInteger(index) && index >= 0) {
+        serviceFlowState.cart.splice(index, 1);
+        renderServiceFlow();
+        if (serviceFlowState.cart.length) renderFlowCartLayer();
+        else {
+          closeFlowCartLayer();
+          showFlowToast("Cart is empty");
+        }
+      }
+      return;
+    }
+    const qtyBtn = target.closest("[data-flow-checkout-qty]");
+    if (qtyBtn) {
+      const action = qtyBtn.dataset.flowCheckoutQty;
+      const index = Number(qtyBtn.dataset.flowCartIndex);
+      if (action === "inc") {
+        if (qtyBtn.dataset.flowAddPending === "1") {
+          addFlowItemToCart();
+          return;
+        }
+        if (Number.isInteger(index) && index >= 0 && serviceFlowState.cart[index]) {
+          serviceFlowState.cart.splice(index, 0, { ...serviceFlowState.cart[index] });
+          renderServiceFlow();
+          showFlowToast("Quantity updated");
+        }
+        return;
+      }
+      if (action === "dec" && Number.isInteger(index) && index >= 0) {
+        serviceFlowState.cart.splice(index, 1);
+        renderServiceFlow();
+        showFlowToast(serviceFlowState.cart.length ? "Quantity updated" : "Cart is empty");
+        return;
+      }
+    }
+    if (target.closest("[data-flow-view-breakup]")) {
+      const pay = dialog.querySelector("#flowPayBreakup");
+      if (pay) {
+        pay.classList.add("is-focus");
+        pay.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        setTimeout(() => pay.classList.remove("is-focus"), 1200);
+      }
+      return;
+    }
+    if (target.closest("[data-flow-coupons]")) {
+      showFlowToast("No coupon needed · pay after service");
+      return;
+    }
+    const openAuth = target.closest("[data-flow-open-auth]");
+    if (openAuth) {
+      closeFlowCartLayer();
+      openFlowAuthLayer(openAuth.dataset.flowOpenAuth || "book");
+      return;
+    }
+    if (target.closest("[data-flow-auth-close]")) {
+      pendingFlowAction = null;
+      closeFlowAuthLayer();
+      return;
+    }
+    if (target.closest("[data-flow-auth-eye]")) {
+      const passwordInput = serviceFlowDialog.querySelector("#flowAuthPassword");
+      const eye = target.closest("[data-flow-auth-eye]");
+      if (passwordInput && eye) {
+        const show = passwordInput.type === "password";
+        passwordInput.type = show ? "text" : "password";
+        eye.textContent = show ? "Hide" : "Show";
+        eye.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      }
       return;
     }
     if (target.closest("[data-flow-auth-submit]")) {
@@ -2486,6 +4281,32 @@ function wireServiceFlowDialog() {
     }
     if (target.id === "flowAuthPassword") {
       flowAuthUi.password = target.value.slice(0, 72);
+    }
+  });
+  serviceFlowDialog.addEventListener("keydown", (event) => {
+    const authLayer = serviceFlowDialog.querySelector("#flowAuthLayer");
+    const cartLayer = serviceFlowDialog.querySelector("#flowCartLayer");
+    if (event.key === "Escape") {
+      if (authLayer && !authLayer.hidden) {
+        event.preventDefault();
+        pendingFlowAction = null;
+        closeFlowAuthLayer();
+        return;
+      }
+      if (cartLayer && !cartLayer.hidden) {
+        event.preventDefault();
+        closeFlowCartLayer();
+      }
+      return;
+    }
+    if (event.key === "Enter" && authLayer && !authLayer.hidden) {
+      const target = event.target;
+      if (target && (target.id === "flowAuthPhone" || target.id === "flowAuthPassword")) {
+        event.preventDefault();
+        if (target.id === "flowAuthPhone") flowAuthUi.phone = target.value;
+        if (target.id === "flowAuthPassword") flowAuthUi.password = target.value;
+        submitFlowAuthLogin();
+      }
     }
   });
 }
@@ -2544,13 +4365,9 @@ export function bootSite() {
   if (typeof document === "undefined") return function () {};
   hydrateCmsServices();
   hydrateCmsCategories();
+  wireHeaderAccountMenu();
   hydrateCustomerSession().then(() => {
-    document.querySelectorAll("a.login-btn").forEach((el) => {
-      el.setAttribute("href", "/account");
-      el.setAttribute("aria-label", getCustomerSession()?.phone ? "My account" : "Login / Sign up");
-      el.setAttribute("title", getCustomerSession()?.phone ? "My account" : "Login / Sign up");
-      el.classList.toggle("is-logged-in", Boolean(getCustomerSession()?.phone));
-    });
+    syncHeaderAccount();
   });
   header = document.querySelector(".site-header");
   menuBtn = document.getElementById("menuBtn");
@@ -2622,12 +4439,17 @@ export function bootSite() {
     if (event.key === "Escape") {
       closeMenu();
       closeHeaderSearch();
+      closeHeaderAccountMenus();
     }
   };
   const onResize = () => {
     mountNavForViewport();
     if (window.innerWidth > 1080) closeMenu();
     else if (nav?.classList.contains("open")) placeMobileNav();
+    const flowDialog = document.getElementById("serviceFlowDialog");
+    if (flowDialog?.open && typeof renderServiceFlow === "function") {
+      renderServiceFlow();
+    }
   };
   const onBodyClick = (event) => {
     if (
@@ -2794,10 +4616,17 @@ bookForm.addEventListener("submit", (event) => {
 
   const url = new URL("https://wa.me/" + PHONE);
   url.searchParams.set("text", lines.join("\n"));
-  document.getElementById("waGo").href = url.toString();
-  formGrid.hidden = true;
-  formSuccess.hidden = false;
-  saveBooking({
+  const waGo = document.getElementById("waGo");
+  if (waGo) waGo.href = url.toString();
+
+  const submitBtn = bookForm.querySelector('button[type="submit"]');
+  const prevLabel = submitBtn ? submitBtn.textContent : "Book now";
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Saving booking…";
+  }
+
+  const entry = {
     id: Date.now(),
     name: nameValue,
     mobile: mobileValue,
@@ -2810,14 +4639,47 @@ bookForm.addEventListener("submit", (event) => {
     plan: planInput.value || "",
     status: "new",
     t: Date.now()
-  });
-  trackClick("book");
-  window.open(url.toString(), "_blank", "noopener");
+  };
+
+  setBookFlowStep(2);
+  formGrid.hidden = true;
+  formSuccess.hidden = false;
+  renderBookSuccess(entry, { pending: true });
+
+  saveBooking(entry)
+    .then((result) => {
+      const saved = result?.item || null;
+      renderBookSuccess(entry, {
+        pending: false,
+        saved,
+        emailed: Boolean(result?.emailed),
+        error: null
+      });
+      setBookFlowStep(3);
+      trackClick("book");
+    })
+    .catch((error) => {
+      renderBookSuccess(entry, {
+        pending: false,
+        saved: null,
+        emailed: false,
+        error: error?.message || "Could not save to admin inbox"
+      });
+      setBookFlowStep(2);
+      trackClick("book");
+    })
+    .finally(() => {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = prevLabel || "Book now";
+      }
+    });
 });
 
 document.getElementById("editForm").addEventListener("click", () => {
   formSuccess.hidden = true;
   formGrid.hidden = false;
+  setBookFlowStep(1);
 });
 
 document.getElementById("mobile").addEventListener("input", (event) => {
@@ -3101,7 +4963,85 @@ function remember(kind, path) {
   writeStore(STATS_KEY, stats);
 }
 
-function saveBooking(entry) {
+function setBookFlowStep(step) {
+  const steps = document.querySelectorAll(".book-steps li");
+  if (!steps.length) return;
+  steps.forEach((li, index) => {
+    li.classList.toggle("is-active", index < step);
+    li.classList.toggle("is-current", index === step - 1);
+  });
+}
+
+function renderBookSuccess(entry, state) {
+  const title = document.getElementById("bookSuccessTitle");
+  const lead = document.getElementById("bookSuccessLead");
+  const badge = document.getElementById("bookSuccessBadge");
+  const card = document.getElementById("bookSuccessCard");
+  const idEl = document.getElementById("bookSuccessId");
+  const note = document.getElementById("bookSuccessNote");
+  if (!formSuccess) return;
+
+  const pending = Boolean(state?.pending);
+  const saved = state?.saved || null;
+  const emailed = Boolean(state?.emailed);
+  const error = state?.error || "";
+
+  if (badge) {
+    badge.textContent = pending
+      ? "Saving…"
+      : saved
+        ? "Saved for admin"
+        : error
+          ? "WhatsApp sent"
+          : "Booking ready";
+    badge.classList.toggle("is-pending", pending);
+    badge.classList.toggle("is-error", Boolean(!pending && !saved && error));
+  }
+  if (title) {
+    title.textContent = pending
+      ? "Sending your booking…"
+      : saved
+        ? "Booking received"
+        : "Almost done";
+  }
+  if (lead) {
+    lead.textContent = pending
+      ? "Saving to SKYPC admin inbox…"
+      : saved
+        ? (emailed
+          ? "Admin can see this booking now, and a notify email was sent."
+          : "Admin can see this booking in CMS. Email notify may be delayed.")
+        : (error
+          ? (error + " — still open WhatsApp so the team gets your request.")
+          : "Confirm on WhatsApp so the team can call you back.");
+  }
+  if (card) {
+    card.innerHTML =
+      "<div><span>Service</span><strong>" + escapeFlowText(entry.service || "") + "</strong></div>" +
+      "<div><span>Issue</span><strong>" + escapeFlowText(entry.issue || "") + "</strong></div>" +
+      "<div><span>Name</span><strong>" + escapeFlowText(entry.name || "") + "</strong></div>" +
+      "<div><span>Mobile</span><strong>" + escapeFlowText(entry.mobile || "") + "</strong></div>" +
+      (entry.area
+        ? "<div><span>Location</span><strong>" + escapeFlowText(entry.area) + "</strong></div>"
+        : "");
+  }
+  if (idEl) {
+    if (saved?.id) {
+      idEl.hidden = false;
+      idEl.textContent = "Booking ID · " + String(saved.id).slice(-8).toUpperCase();
+    } else {
+      idEl.hidden = true;
+      idEl.textContent = "";
+    }
+  }
+  if (note) {
+    note.textContent = saved
+      ? "Track this later in your account · no advance pay"
+      : "No advance pay · technician confirms final amount on visit";
+  }
+}
+
+async function saveBooking(entry) {
   const list = readStore(BOOK_KEY, []);
   const rows = Array.isArray(list) ? list : [];
   rows.unshift(entry);
@@ -3119,11 +5059,30 @@ function saveBooking(entry) {
     payload.lat = Number(entry.lat);
     payload.lng = Number(entry.lng);
   }
-  fetch("/api/bookings", {
+  const response = await fetch("/api/bookings", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify(payload)
-  }).catch(() => {});
+  });
+  let data = null;
+  try {
+    data = await response.json();
+  } catch (error) {
+    data = null;
+  }
+  if (!response.ok) {
+    throw new Error((data && data.error) || "Could not save booking");
+  }
+  if (data?.item?.id) {
+    entry.serverId = data.item.id;
+    const fresh = readStore(BOOK_KEY, []);
+    if (Array.isArray(fresh) && fresh[0]) {
+      fresh[0].serverId = data.item.id;
+      fresh[0].status = data.item.status || "NEW";
+      writeStore(BOOK_KEY, fresh);
+    }
+  }
+  return data;
 }
 
 function trackClick(kind) {

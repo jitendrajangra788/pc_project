@@ -1,5 +1,4 @@
-import { Suspense } from "react";
-import CustomerAccount from "@/components/CustomerAccount";
+import CustomerAccountGate from "@/components/CustomerAccountGate";
 
 export const metadata = {
   title: "My account | SKYPC",
@@ -8,17 +7,5 @@ export const metadata = {
 };
 
 export default function AccountPage() {
-  return (
-    <Suspense
-      fallback={
-        <main className="account-page">
-          <div className="account-shell">
-            <p className="account-muted">Loading your account…</p>
-          </div>
-        </main>
-      }
-    >
-      <CustomerAccount />
-    </Suspense>
-  );
+  return <CustomerAccountGate />;
 }
