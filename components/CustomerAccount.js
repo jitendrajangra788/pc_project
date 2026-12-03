@@ -31,6 +31,49 @@ function statusTone(status) {
   return "new";
 }
 
+function statusLabel(status) {
+  const key = String(status || "NEW").toUpperCase();
+  if (key === "DONE") return "Completed";
+  if (key === "CANCELLED") return "Cancelled";
+  return "In progress";
+}
+
+function orderTimeline(status) {
+  const key = String(status || "NEW").toUpperCase();
+  const steps = [
+    { id: "placed", label: "Placed" },
+    { id: "confirm", label: "Confirmed" },
+    { id: "visit", label: "On the way" },
+    { id: "done", label: "Done" }
+  ];
+  if (key === "CANCELLED") {
+    return { steps, active: 0, cancelled: true, banner: "This order was cancelled" };
+  }
+  if (key === "DONE") {
+    return {
+      steps,
+      active: 3,
+      cancelled: false,
+      banner: "Service completed · Rate your experience next visit"
+    };
+  }
+  // NEW / open bookings
+  return {
+    steps,
+    active: 1,
+    cancelled: false,
+    banner: "Order confirmed · Engineer will arrive at your address"
+  };
+}
+
+function serviceThumb(name) {
+  return String(name || "S").trim().charAt(0).toUpperCase() || "S";
+}
+
+function shortOrderId(id) {
+  return String(id || "").slice(-6).toUpperCase() || "——";
+}
+
 function storeCustomer(customer) {
   if (!customer?.phone) {
     localStorage.removeItem("skypc-customer");
@@ -85,9 +128,13 @@ export default function CustomerAccount() {
   const [boot, setBoot] = useState(true);
   const [mode, setMode] = useState(initialMode);
   const [signupStep, setSignupStep] = useState(1);
+  const [dashTab, setDashTab] = useState("orders");
+  const [bookingFilter, setBookingFilter] = useState("all");
   const [customer, setCustomer] = useState(null);
   const [bookings, setBookings] = useState([]);
+  const [services, setServices] = useState([]);
   const [loadingBooks, setLoadingBooks] = useState(false);
+  const [loadingServices, setLoadingServices] = useState(false);
   const [login, setLogin] = useState(emptyLogin);
   const [signup, setSignup] = useState(emptySignup);
   const [forgot, setForgot] = useState(emptyForgot);
@@ -123,6 +170,21 @@ export default function CustomerAccount() {
     }
   }, []);
 
+  const loadServices = useCallback(async () => {
+    setLoadingServices(true);
+    try {
+      const response = await fetch("/api/catalog/services", {
+        headers: { Accept: "application/json" }
+      });
+      const data = await response.json();
+      setServices(Array.isArray(data.items) ? data.items : []);
+    } catch {
+      setServices([]);
+    } finally {
+      setLoadingServices(false);
+    }
+  }, []);
+
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -144,7 +206,7 @@ export default function CustomerAccount() {
             pincode: me.customer.pincode || ""
           });
           storeCustomer(me.customer);
-          await loadBookings();
+          await Promise.all([loadBookings(), loadServices()]);
         }
       } catch {
         // guest
@@ -155,7 +217,7 @@ export default function CustomerAccount() {
     return () => {
       alive = false;
     };
-  }, [loadBookings]);
+  }, [loadBookings, loadServices]);
 
   useEffect(() => {
     if (!(signup.cooldown > 0 || forgot.cooldown > 0)) return undefined;
@@ -170,6 +232,22 @@ export default function CustomerAccount() {
     () => bookings.filter((item) => String(item.status || "NEW").toUpperCase() === "NEW").length,
     [bookings]
   );
+
+  const filteredBookings = useMemo(() => {
+    if (bookingFilter === "open") {
+      return bookings.filter((item) => String(item.status || "NEW").toUpperCase() === "NEW");
+    }
+    if (bookingFilter === "past") {
+      return bookings.filter((item) => String(item.status || "NEW").toUpperCase() !== "NEW");
+    }
+    return bookings;
+  }, [bookings, bookingFilter]);
+
+  const initials = useMemo(() => {
+    const parts = String(customer?.name || "U").trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return "U";
+    return parts.slice(0, 2).map((part) => part[0]?.toUpperCase() || "").join("") || "U";
+  }, [customer?.name]);
 
   async function submitLogin(event) {
     event.preventDefault();
@@ -195,7 +273,8 @@ export default function CustomerAccount() {
       storeCustomer(data.customer);
       setNotice(data.message || "Logged in");
       setLogin(emptyLogin);
-      await loadBookings();
+      setDashTab("orders");
+      await Promise.all([loadBookings(), loadServices()]);
     } catch (error) {
       setLogin((prev) => ({ ...prev, busy: false, error: error.message || "Login failed." }));
     }
@@ -301,7 +380,8 @@ export default function CustomerAccount() {
       setNotice(data.message || "Account created");
       setSignupStep(1);
       setSignup((prev) => ({ ...emptySignup, otpRequired: prev.otpRequired }));
-      await loadBookings();
+      setDashTab("services");
+      await Promise.all([loadBookings(), loadServices()]);
     } catch (error) {
       setSignup((prev) => ({ ...prev, busy: false, error: error.message || "Signup failed." }));
     }
@@ -370,7 +450,8 @@ export default function CustomerAccount() {
       storeCustomer(data.customer);
       setNotice(data.message || "Password updated");
       setForgot(emptyForgot);
-      await loadBookings();
+      setDashTab("orders");
+      await Promise.all([loadBookings(), loadServices()]);
     } catch (error) {
       setForgot((prev) => ({ ...prev, busy: false, error: error.message || "Reset failed." }));
     }
@@ -817,125 +898,352 @@ export default function CustomerAccount() {
     );
   }
 
+  function serviceHref(item) {
+    const slug = String(item?.slug || "").trim();
+    if (slug) return `/${encodeURIComponent(slug)}`;
+    return `/book?service=${encodeURIComponent(item?.name || "")}`;
+  }
+
+  function rebookHref(item) {
+    const match = services.find(
+      (svc) =>
+        String(svc.name || "").toLowerCase() === String(item.service || "").toLowerCase()
+    );
+    if (match?.slug) {
+      const q = item.issue ? `?issue=${encodeURIComponent(item.issue)}` : "";
+      return `/${encodeURIComponent(match.slug)}${q}`;
+    }
+    return `/book?service=${encodeURIComponent(item.service || "")}&issue=${encodeURIComponent(item.issue || "")}`;
+  }
+
+  const servicesPanel = (
+    <section className="account-panel account-panel-book">
+      <div className="account-panel-head account-panel-head-row">
+        <div>
+          <h2>Add &amp; Book</h2>
+          <p>Pick a service · choose issue · confirm visit</p>
+        </div>
+        {dashTab !== "services" ? (
+          <button type="button" className="account-linkish" onClick={() => setDashTab("services")}>
+            Full catalogue →
+          </button>
+        ) : null}
+      </div>
+      {loadingServices ? <p className="account-muted">Loading services…</p> : null}
+      <div className={`account-service-grid${dashTab === "orders" || dashTab === "profile" ? " is-compact" : ""}`}>
+        {(dashTab === "services" ? services : services.slice(0, 8)).map((item) => (
+          <Link key={item.id} className={`account-service-card${dashTab !== "services" ? " is-row" : ""}`} href={serviceHref(item)}>
+            <div className="account-service-media">
+              {item.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={item.imageUrl} alt="" loading="lazy" />
+              ) : (
+                <span>{serviceThumb(item.name)}</span>
+              )}
+            </div>
+            <div className="account-service-copy">
+              <strong>{item.name}</strong>
+              <p>{item.shortDescription || item.category || "Doorstep service in Jaipur"}</p>
+              <div className="account-service-foot">
+                <em>{item.startingPrice ? `From ${item.startingPrice}` : "Get quote"}</em>
+                <span>Add →</span>
+              </div>
+              <span className="account-service-cta">Add &amp; Book</span>
+            </div>
+          </Link>
+        ))}
+      </div>
+      {!loadingServices && !services.length ? (
+        <div className="account-empty">
+          <strong>No services listed</strong>
+          <p>Open the homepage to browse the catalogue.</p>
+          <Link className="account-primary" href="/">
+            Go to home
+          </Link>
+        </div>
+      ) : null}
+    </section>
+  );
+
   return (
-    <main className="account-page">
-      <div className="account-shell">
-        <div className="account-top">
+    <main className="account-page account-page-dash">
+      <header className="account-appbar">
+        <div className="account-appbar-inner">
           <Link className="account-back" href="/">
             ← Home
           </Link>
-          <button type="button" className="account-ghost account-logout" onClick={logout}>
+          <strong className="account-appbar-title">My SKYPC</strong>
+          <button type="button" className="account-appbar-logout" onClick={logout}>
             Logout
           </button>
         </div>
+      </header>
 
-        <section className="account-hero">
-          <div>
-            <p className="account-kicker">My SKYPC</p>
-            <h1>{customer.name || "Welcome back"}</h1>
-            <p className="account-lead">User id · +91 {maskPhone(customer.phone)}</p>
+      <div className="account-shell account-shell-dash">
+        <section className="account-profile-hero">
+          <div className="account-avatar" aria-hidden="true">{initials}</div>
+          <div className="account-profile-copy">
+            <p className="account-hello">Hello,</p>
+            <h1>{customer.name || "Welcome"}</h1>
+            <p>+91 {maskPhone(customer.phone)}</p>
+            {customer.address || customer.pincode ? (
+              <span className="account-profile-loc">
+                {[customer.address, customer.pincode].filter(Boolean).join(" · ")}
+              </span>
+            ) : (
+              <button type="button" className="account-profile-loc-btn" onClick={() => setDashTab("profile")}>
+                Add address for faster booking →
+              </button>
+            )}
           </div>
-          <Link className="account-primary account-book-link" href="/book">
-            Book again
+          <div className="account-hero-stats">
+            <div>
+              <strong>{bookings.length}</strong>
+              <span>Orders</span>
+            </div>
+            <div>
+              <strong>{openCount}</strong>
+              <span>Open</span>
+            </div>
+          </div>
+          <Link className="account-hero-book" href="#account-book">
+            Add &amp; Book
           </Link>
         </section>
 
-        <section className="account-card">
-          <h2>Profile</h2>
-          <label className="account-field">
-            Name
-            <input
-              type="text"
-              maxLength={80}
-              value={profile.name}
-              onChange={(event) => setProfile((prev) => ({ ...prev, name: event.target.value.slice(0, 80) }))}
-            />
-          </label>
-          <label className="account-field">
-            Address
-            <input
-              type="text"
-              maxLength={200}
-              value={profile.address}
-              onChange={(event) =>
-                setProfile((prev) => ({ ...prev, address: event.target.value.slice(0, 200) }))
-              }
-            />
-          </label>
-          <label className="account-field">
-            PIN code
-            <input
-              type="tel"
-              inputMode="numeric"
-              maxLength={6}
-              value={profile.pincode}
-              onChange={(event) =>
-                setProfile((prev) => ({
-                  ...prev,
-                  pincode: event.target.value.replace(/\D/g, "").slice(0, 6)
-                }))
-              }
-            />
-          </label>
-          <button type="button" className="account-ghost" disabled={savingProfile} onClick={saveProfile}>
-            {savingProfile ? "Saving…" : "Save profile"}
+        <div className="account-dash-tabs account-dash-tabs-3" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            className={dashTab === "orders" ? "is-active" : ""}
+            onClick={() => setDashTab("orders")}
+          >
+            Orders {bookings.length ? `(${bookings.length})` : ""}
           </button>
           <button
             type="button"
-            className="account-text"
-            onClick={async () => {
-              await fetch("/api/customer/logout", { method: "POST" });
-              storeCustomer(null);
-              setCustomer(null);
-              setBookings([]);
-              setMode("forgot");
-              setNotice("");
+            role="tab"
+            className={dashTab === "services" ? "is-active" : ""}
+            onClick={() => {
+              setDashTab("services");
+              if (!services.length) loadServices();
             }}
           >
-            Forgot / change password
+            Add &amp; Book
           </button>
-        </section>
+          <button
+            type="button"
+            role="tab"
+            className={dashTab === "profile" ? "is-active" : ""}
+            onClick={() => setDashTab("profile")}
+          >
+            Profile
+          </button>
+        </div>
 
-        <section className="account-card">
-          <div className="account-card-head">
-            <h2>Your bookings</h2>
-            <span className="account-chip">{openCount} open</span>
-          </div>
-          {notice ? <p className="account-status">{notice}</p> : null}
-          {loadingBooks ? <p className="account-muted">Loading bookings…</p> : null}
-          {!loadingBooks && !bookings.length ? (
-            <div className="account-empty">
-              <strong>No bookings yet</strong>
-              <p>When you book a visit, it will show up here with status updates.</p>
-              <Link className="account-primary" href="/">
-                Browse services
-              </Link>
+        {dashTab === "services" ? (
+          <div id="account-book">{servicesPanel}</div>
+        ) : (
+          <div className="account-dash-layout">
+            <div className="account-dash-main">
+              {dashTab === "profile" ? (
+                <section className="account-panel">
+                  <div className="account-panel-head">
+                    <h2>Profile details</h2>
+                    <p>Saved for doorstep visits and support</p>
+                  </div>
+                  <label className="account-field">
+                    Name
+                    <input
+                      type="text"
+                      maxLength={80}
+                      value={profile.name}
+                      onChange={(event) =>
+                        setProfile((prev) => ({ ...prev, name: event.target.value.slice(0, 80) }))
+                      }
+                    />
+                  </label>
+                  <label className="account-field">
+                    Address
+                    <input
+                      type="text"
+                      maxLength={200}
+                      placeholder="House, street, area · Jaipur"
+                      value={profile.address}
+                      onChange={(event) =>
+                        setProfile((prev) => ({ ...prev, address: event.target.value.slice(0, 200) }))
+                      }
+                    />
+                  </label>
+                  <label className="account-field">
+                    PIN code
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={6}
+                      placeholder="302018"
+                      value={profile.pincode}
+                      onChange={(event) =>
+                        setProfile((prev) => ({
+                          ...prev,
+                          pincode: event.target.value.replace(/\D/g, "").slice(0, 6)
+                        }))
+                      }
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="account-primary"
+                    disabled={savingProfile}
+                    onClick={saveProfile}
+                  >
+                    {savingProfile ? "Saving…" : "Save profile"}
+                  </button>
+                  <button
+                    type="button"
+                    className="account-text"
+                    onClick={async () => {
+                      await fetch("/api/customer/logout", { method: "POST" });
+                      storeCustomer(null);
+                      setCustomer(null);
+                      setBookings([]);
+                      setMode("forgot");
+                      setNotice("");
+                    }}
+                  >
+                    Change password
+                  </button>
+                  {notice ? <p className="account-status">{notice}</p> : null}
+                </section>
+              ) : (
+                <section className="account-panel">
+                  <div className="account-panel-head">
+                    <h2>Your orders</h2>
+                    <p>Track visits like Amazon · rebook in one tap</p>
+                  </div>
+
+                  <div className="account-filter-row">
+                    <button
+                      type="button"
+                      className={bookingFilter === "all" ? "is-on" : ""}
+                      onClick={() => setBookingFilter("all")}
+                    >
+                      All
+                    </button>
+                    <button
+                      type="button"
+                      className={bookingFilter === "open" ? "is-on" : ""}
+                      onClick={() => setBookingFilter("open")}
+                    >
+                      In progress
+                    </button>
+                    <button
+                      type="button"
+                      className={bookingFilter === "past" ? "is-on" : ""}
+                      onClick={() => setBookingFilter("past")}
+                    >
+                      Past
+                    </button>
+                  </div>
+
+                  {notice ? <p className="account-status">{notice}</p> : null}
+                  {loadingBooks ? <p className="account-muted">Loading orders…</p> : null}
+
+                  {!loadingBooks && !filteredBookings.length ? (
+                    <div className="account-empty">
+                      <div className="account-empty-ico" aria-hidden="true">
+                        📦
+                      </div>
+                      <strong>No orders yet</strong>
+                      <p>Pick a service and book a doorstep visit — it will appear here.</p>
+                      <button type="button" className="account-primary" onClick={() => setDashTab("services")}>
+                        Add &amp; Book
+                      </button>
+                    </div>
+                  ) : null}
+
+                  <ul className="account-order-list">
+                    {filteredBookings.map((item) => {
+                      const timeline = orderTimeline(item.status);
+                      return (
+                        <li key={item.id} className="account-order">
+                          <div className="account-order-top">
+                            <div className="account-order-identity">
+                              <span className="account-order-thumb" aria-hidden="true">
+                                {serviceThumb(item.service)}
+                              </span>
+                              <div>
+                                <p className="account-order-id">Order #{shortOrderId(item.id)}</p>
+                                <strong>{item.service}</strong>
+                                <p className="account-order-issue">
+                                  {item.issue || item.device || "Doorstep visit"}
+                                </p>
+                              </div>
+                            </div>
+                            <span className={`account-pill ${statusTone(item.status)}`}>
+                              {statusLabel(item.status)}
+                            </span>
+                          </div>
+
+                          <div
+                            className={`account-order-banner${timeline.cancelled ? " is-bad" : ""}${
+                              String(item.status || "").toUpperCase() === "DONE" ? " is-ok" : ""
+                            }`}
+                          >
+                            {timeline.banner}
+                          </div>
+
+                          <div className={`account-timeline${timeline.cancelled ? " is-cancelled" : ""}`}>
+                            {timeline.steps.map((step, index) => (
+                              <div
+                                key={step.id}
+                                className={
+                                  "account-timeline-step" +
+                                  (timeline.cancelled
+                                    ? ""
+                                    : index < timeline.active
+                                      ? " is-done"
+                                      : index === timeline.active
+                                        ? " is-current"
+                                        : "")
+                                }
+                              >
+                                <i />
+                                <span>{step.label}</span>
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="account-order-meta">
+                            <span>{formatWhen(item.createdAt)}</span>
+                            {item.area ? <span>{item.area}</span> : null}
+                            {item.device ? <span>{item.device}</span> : null}
+                          </div>
+
+                          <div className="account-order-actions">
+                            <Link className="account-order-btn is-primary" href={rebookHref(item)}>
+                              Book again
+                            </Link>
+                            <Link
+                              className="account-order-btn"
+                              href={`/?service=${encodeURIComponent(item.service || "")}`}
+                            >
+                              Track / details
+                            </Link>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
             </div>
-          ) : null}
-          <ul className="account-booking-list">
-            {bookings.map((item) => (
-              <li key={item.id} className="account-booking">
-                <div className="account-booking-top">
-                  <strong>{item.service}</strong>
-                  <span className={`account-pill ${statusTone(item.status)}`}>
-                    {item.status || "NEW"}
-                  </span>
-                </div>
-                <p>{item.issue || item.device || "Doorstep visit"}</p>
-                <div className="account-booking-meta">
-                  <span>{formatWhen(item.createdAt)}</span>
-                  {item.area ? <span>{item.area}</span> : null}
-                </div>
-                <Link
-                  className="account-text"
-                  href={`/book?service=${encodeURIComponent(item.service || "")}&issue=${encodeURIComponent(item.issue || "")}`}
-                >
-                  Book similar →
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+
+            <aside className="account-dash-side" id="account-book">
+              {servicesPanel}
+            </aside>
+          </div>
+        )}
       </div>
     </main>
   );

@@ -728,10 +728,81 @@ function onScroll() {
   header.classList.toggle("scrolled", window.scrollY > 4);
 }
 
+let navLockY = 0;
+let navAnchor = null;
+
+function unlockNavScroll() {
+  if (!document.body.classList.contains("nav-scroll-lock")) return;
+  document.body.classList.remove("nav-scroll-lock");
+  document.body.style.position = "";
+  document.body.style.top = "";
+  document.body.style.width = "";
+  window.scrollTo(0, navLockY || 0);
+}
+
+function lockNavScroll() {
+  if (document.body.classList.contains("nav-scroll-lock")) return;
+  navLockY = window.scrollY || window.pageYOffset || 0;
+  document.body.classList.add("nav-scroll-lock");
+  document.body.style.position = "fixed";
+  document.body.style.top = `-${navLockY}px`;
+  document.body.style.width = "100%";
+}
+
+function ensureNavAnchor() {
+  if (!nav || navAnchor) return;
+  navAnchor = document.createComment("siteNav-anchor");
+  nav.parentNode.insertBefore(navAnchor, nav);
+}
+
+function mountNavForViewport() {
+  if (!nav) return;
+  ensureNavAnchor();
+  const mobile = window.innerWidth <= 1080;
+  if (mobile) {
+    // Leave blurred header so dropdown is not clipped after scroll.
+    if (nav.parentElement !== document.body) {
+      document.body.appendChild(nav);
+    }
+    nav.classList.add("is-mobile-sheet");
+    return;
+  }
+  nav.classList.remove("is-mobile-sheet");
+  nav.style.top = "";
+  nav.style.maxHeight = "";
+  if (navAnchor && navAnchor.parentNode && nav.parentElement !== navAnchor.parentNode) {
+    navAnchor.parentNode.insertBefore(nav, navAnchor);
+  }
+}
+
+function placeMobileNav() {
+  if (!nav || !header || window.innerWidth > 1080) {
+    if (nav) {
+      nav.style.top = "";
+      nav.style.maxHeight = "";
+    }
+    return;
+  }
+  if (nav.parentElement !== document.body) {
+    ensureNavAnchor();
+    document.body.appendChild(nav);
+    nav.classList.add("is-mobile-sheet");
+  }
+  const rect = header.getBoundingClientRect();
+  const top = Math.max(8, Math.round(rect.bottom + 8));
+  nav.style.top = `${top}px`;
+  nav.style.maxHeight = `calc(100dvh - ${top + 16}px)`;
+}
+
 function closeMenu() {
-  if (nav) nav.classList.remove("open");
+  if (nav) {
+    nav.classList.remove("open");
+    nav.style.top = "";
+    nav.style.maxHeight = "";
+  }
   if (menuBtn) menuBtn.setAttribute("aria-expanded", "false");
   document.body.classList.remove("nav-open");
+  unlockNavScroll();
 }
 
 function setError(input, message) {
@@ -2175,7 +2246,7 @@ function renderServiceFlow() {
         '<div class="flow-login-banner">' +
           "<div>" +
             "<strong>Login to continue</strong>" +
-            "<span>Phone + password · like Urban Company</span>" +
+            "<span>Phone + password se login karein</span>" +
           "</div>" +
           '<a class="flow-login-cta" href="/account?mode=signup">Sign up</a>' +
         "</div>"
@@ -2525,10 +2596,22 @@ export function bootSite() {
     window.addEventListener("scroll", onScroll, { passive: true });
   }
   if (menuBtn && nav) {
-    menuBtn.addEventListener("click", () => {
-      const open = nav.classList.toggle("open");
+    mountNavForViewport();
+    menuBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const open = !nav.classList.contains("open");
+      nav.classList.toggle("open", open);
       menuBtn.setAttribute("aria-expanded", String(open));
       document.body.classList.toggle("nav-open", open);
+      if (open) {
+        placeMobileNav();
+        lockNavScroll();
+      } else {
+        unlockNavScroll();
+        nav.style.top = "";
+        nav.style.maxHeight = "";
+      }
     });
     nav.addEventListener("click", (event) => {
       if (event.target.closest("a")) closeMenu();
@@ -2542,7 +2625,9 @@ export function bootSite() {
     }
   };
   const onResize = () => {
+    mountNavForViewport();
     if (window.innerWidth > 1080) closeMenu();
+    else if (nav?.classList.contains("open")) placeMobileNav();
   };
   const onBodyClick = (event) => {
     if (
@@ -2866,18 +2951,10 @@ navLinks.forEach((link) => {
 
   function onBookBarScroll() {
     if (bookingFormVisible) return;
-    if (window.matchMedia && !window.matchMedia("(max-width: 900px)").matches) {
-      bookBar.classList.remove("is-scroll-hidden");
-      return;
-    }
-    const y = window.scrollY || 0;
-    if (Math.abs(y - lastBookBarY) < 2) return;
-    lastBookBarY = y;
-    bookBar.classList.add("is-scroll-hidden");
+    // Keep Book now bar visible on phone — do not hide while scrolling.
+    bookBar.classList.remove("is-scroll-hidden");
+    lastBookBarY = window.scrollY || 0;
     window.clearTimeout(bookBarScrollTimer);
-    bookBarScrollTimer = window.setTimeout(() => {
-      if (!bookingFormVisible) bookBar.classList.remove("is-scroll-hidden");
-    }, 160);
   }
 
   window.addEventListener("scroll", onBookBarScroll, { passive: true });

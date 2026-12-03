@@ -12,9 +12,16 @@ export async function GET() {
       return Response.json({ items: [], customer: session });
     }
     const prisma = getPrisma();
+    const customer =
+      (session.id
+        ? await prisma.customer.findUnique({ where: { id: session.id } })
+        : null) ||
+      (await prisma.customer.findUnique({ where: { phone: session.phone } }));
+
     const items = await prisma.booking.findMany({
       where: {
         OR: [
+          ...(customer?.id ? [{ customerId: customer.id }] : []),
           ...(session.id ? [{ customerId: session.id }] : []),
           { mobile: session.phone }
         ]
@@ -24,9 +31,11 @@ export async function GET() {
     return Response.json({
       ok: true,
       customer: {
-        id: session.id,
-        phone: session.phone,
-        name: session.name || ""
+        id: customer?.id || session.id,
+        phone: customer?.phone || session.phone,
+        name: customer?.name || session.name || "",
+        address: customer?.address || "",
+        pincode: customer?.pincode || ""
       },
       items
     });

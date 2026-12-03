@@ -19,7 +19,7 @@ export default async function AdminHomepagePage() {
   return (
     <CmsShell
       title="Homepage Builder"
-      lead="Urban-style editor: add sections, manage slides, reorder, hide/show, then publish to the live site."
+      lead="Homepage editor: add sections, manage slides, reorder, hide/show, then publish to the live site."
       actions={
         <>
           <Link className="cms-btn cms-btn-ghost" href="/admin/media">
