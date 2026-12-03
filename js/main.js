@@ -2432,19 +2432,11 @@ function shallowSetUrl(url, options) {
 }
 
 function syncServiceFlowUrl() {
-  if (typeof history === "undefined" || flowUrlSilent) return;
-  const dialogOpen = Boolean(serviceFlowDialog && serviceFlowDialog.open);
-  if (!dialogOpen) return;
-  const nextPath = buildServiceFlowPath(serviceFlowState);
-  if (!nextPath) return;
-  const current = location.pathname.replace(/\/$/, "") || "/";
-  const normalizedNext = nextPath.replace(/\/$/, "") || "/";
-  if (current === normalizedNext && !location.search) {
-    const label = flowTitleFromState(serviceFlowState);
-    if (label) document.title = label + " | SKYPC";
-    return;
-  }
-  shallowSetUrl(normalizedNext, { state: { path: normalizedNext } });
+  // CRITICAL: do NOT push/replace pathname while the modal is open.
+  // Next.js App Router treats path changes as soft-nav, remounts SiteFrame,
+  // and the booking dialog resets back to the homepage shell (Dell brand bug).
+  // Deep links still work on first load via applyServiceFlowFromPath().
+  if (flowUrlSilent) return;
   const label = flowTitleFromState(serviceFlowState);
   if (label) document.title = label + " | SKYPC";
 }
@@ -2608,10 +2600,7 @@ function applyServiceFlowFromPath(pathname, options) {
   renderServiceFlow();
   flowUrlSilent = false;
   if (!serviceFlowDialog.open) showDialog(serviceFlowDialog);
-  if (opts.replaceUrl !== false) {
-    const path = buildServiceFlowPath(serviceFlowState);
-    if (path) shallowSetUrl(path, { replace: true, state: { path } });
-  }
+  // Keep the landing deep-link URL as-is. Never rewrite path on step changes.
   const label = flowTitleFromState(serviceFlowState);
   if (label) document.title = label + " | SKYPC";
   return true;
@@ -5099,7 +5088,9 @@ navLinks.forEach((link) => {
   placeVisitor();
   window.addEventListener("storage", applyDesk);
   return function (cleanupOpts) {
-    const soft = Boolean(cleanupOpts && cleanupOpts.soft);
+    // Soft remount must be a no-op — removing listeners/closing the dialog
+    // is what made brand select look like a refresh back to home.
+    if (cleanupOpts && cleanupOpts.soft) return;
     window.removeEventListener("storage", applyDesk);
     window.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", onResize);
@@ -5111,16 +5102,7 @@ navLinks.forEach((link) => {
     window.clearTimeout(bookBarScrollTimer);
     window.removeEventListener("scroll", onBookBarScroll);
     if (bookBar && bookBar.isConnected) bookBar.remove();
-    document.body.classList.remove("has-book-bar", "nav-open");
-    // Soft remount (home ↔ flow catch-all): keep dialog/cart/URL classes intact.
-    if (soft) {
-      stopServiceRail();
-      stopHeroSlider();
-      stopHeaderSearch();
-      stopFaqsHelp();
-      return;
-    }
-    document.body.classList.remove("has-flow-page", "has-flow-popup");
+    document.body.classList.remove("has-book-bar", "has-flow-page", "has-flow-popup", "nav-open");
     const openFlow = document.getElementById("serviceFlowDialog");
     if (openFlow?.open) {
       flowUrlSilent = true;

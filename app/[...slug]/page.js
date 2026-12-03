@@ -72,9 +72,9 @@ export default async function FlowShellPage() {
     if (categories.length) {
       html = injectCategoriesData(html, categories);
     }
-    return <SiteFrame html={html} kind="site" shell="home" />;
+    return <SiteFrame html={html} kind="site" />;
   } catch (error) {
     console.error("flow shell render failed", error);
-    return <SiteFrame html={legacy.html} kind="site" shell="home" />;
+    return <SiteFrame html={legacy.html} kind="site" />;
   }
 }
