@@ -5248,9 +5248,18 @@ body.has-flow-page .wa-float {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .flow-brand-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .flow-brand {
+  min-width: 0;
   min-height: 108px;
   padding: 14px 12px;
   border: 1px solid #e7ebf0;
@@ -9950,11 +9959,23 @@ body.has-flow-page .wa-float {
   }
 
   .flow-page-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     gap: 0;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     min-height: 0;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: hidden;
+  }
+
+  .flow-rail,
+  .flow-sheet,
+  .flow-body {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
   }
 
   .flow-rail {
@@ -9967,7 +9988,7 @@ body.has-flow-page .wa-float {
     border-top: 0;
     box-shadow: 0 8px 18px rgba(16, 40, 80, 0.04);
     padding: 10px 12px 6px;
-    overflow: visible;
+    overflow: hidden;
     flex: none;
     background: rgba(255, 255, 255, 0.96);
     backdrop-filter: blur(10px);
@@ -9976,6 +9997,7 @@ body.has-flow-page .wa-float {
 
   .flow-sheet {
     min-height: 0;
+    overflow: hidden;
   }
 
   .flow-rail-list {
@@ -9983,9 +10005,14 @@ body.has-flow-page .wa-float {
     grid-auto-flow: column;
     grid-auto-columns: 86px;
     gap: 8px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     overflow-x: auto;
+    overflow-y: hidden;
     padding-bottom: 8px;
     scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
   }
 
   .flow-rail-item {
@@ -10147,6 +10174,43 @@ body.has-flow-page .wa-float {
 
   .flow-brand-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .flow-brand {
+    min-width: 0;
+    width: 100%;
+    min-height: 96px;
+    padding: 12px 10px;
+    border-radius: 16px;
+  }
+
+  .flow-brand strong {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .flow-brand-hint {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .flow-brand-skip {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .flow-selected-chip {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .flow-selected-chip > div {
+    min-width: 0;
   }
 
   .flow-confirm,

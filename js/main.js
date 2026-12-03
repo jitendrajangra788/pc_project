@@ -3333,10 +3333,10 @@ function renderFlowRail(flow) {
 
   const step = serviceFlowState.step;
   const isNarrow = !window.matchMedia("(min-width: 901px)").matches;
-  // On mobile checkout, hide category rail so cards use full width (UC-style).
+  // On mobile, keep rail only for package pick — brand/confirm need full width.
   const showRail =
     Boolean(flow) &&
-    (step === "issues" || step === "brands" || (step === "confirm" && !isNarrow));
+    (step === "issues" || ((step === "brands" || step === "confirm") && !isNarrow));
   const sideCol = dialog.querySelector("#flowSideCol");
   // Checkout already has its own cart/payment column — hide outer side cart there.
   const showSide =
@@ -3427,6 +3427,11 @@ function renderServiceFlow() {
   void body.offsetWidth;
   body.classList.add("is-animating");
   body.scrollTop = 0;
+  // Horizontal rail content must not leave the layout scrolled sideways on phones.
+  const layout = dialog.querySelector(".flow-page-layout");
+  if (layout) layout.scrollLeft = 0;
+  const sheet = dialog.querySelector(".flow-sheet");
+  if (sheet) sheet.scrollLeft = 0;
 
   renderFlowRail(flow);
   renderFlowProgress(dialog, flow);
