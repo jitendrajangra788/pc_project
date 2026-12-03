@@ -374,7 +374,6 @@ async function main() {
 
   console.log("Seed complete.");
   console.log("Admin login:", email);
-  console.log("Admin password:", password);
 }
 
 main()

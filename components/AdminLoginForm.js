@@ -18,18 +18,20 @@ export default function AdminLoginForm() {
     event.preventDefault();
     setLoading(true);
     setError("");
+    const callbackUrl = params.get("callbackUrl") || "/admin";
     const result = await signIn("credentials", {
-      email,
+      email: email.trim().toLowerCase(),
       password,
-      redirect: false
+      redirect: false,
+      callbackUrl
     });
     setLoading(false);
     if (result?.error) {
       setError("Invalid email or password.");
       return;
     }
-    router.replace(params.get("callbackUrl") || "/admin");
-    router.refresh();
+    // Full navigation so the session cookie is picked up by middleware.
+    window.location.assign(callbackUrl.startsWith("/") ? callbackUrl : "/admin");
   }
 
   return (

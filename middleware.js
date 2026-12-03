@@ -8,6 +8,14 @@ import {
   SITE_URL
 } from "@/lib/site";
 
+if (process.env.VERCEL) {
+  const authUrl = String(process.env.AUTH_URL || process.env.NEXTAUTH_URL || "");
+  if (/localhost|127\.0\.0\.1/i.test(authUrl)) {
+    delete process.env.AUTH_URL;
+    delete process.env.NEXTAUTH_URL;
+  }
+}
+
 const { auth } = NextAuth(authConfig);
 
 export default auth((req) => {

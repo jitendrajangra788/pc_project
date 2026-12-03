@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+.dev.db
+*.db
+*.db-journal
+node_modules
+.next
+.git
+agent-transcripts
+terminals

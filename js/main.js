@@ -2051,6 +2051,10 @@ let flowAuthCooldownTimer = null;
 
 function ensureServiceFlowDialog() {
   let dialog = document.getElementById("serviceFlowDialog");
+  // NOTE: do NOT require `.flow-foot-pill` — mobile checkout moves the pay bar
+  // into #flowFoot and temporarily removes the pill. Requiring it caused
+  // ensureServiceFlowDialog() (via showFlowToast right after brand select)
+  // to tear down the open dialog and look like a home refresh.
   if (
     dialog &&
     (!dialog.querySelector(".flow-page-shell") ||
@@ -2058,7 +2062,7 @@ function ensureServiceFlowDialog() {
       !dialog.querySelector(".flow-page-shell > .flow-close-float") ||
       !dialog.querySelector("#flowProgress") ||
       !dialog.querySelector(".flow-page-bar-track") ||
-      !dialog.querySelector(".flow-foot-pill") ||
+      !dialog.querySelector("#flowFoot") ||
       !dialog.querySelector("#flowAuthLayer") ||
       !dialog.querySelector("#flowCartLayer"))
   ) {
@@ -2072,6 +2076,9 @@ function ensureServiceFlowDialog() {
   dialog.id = "serviceFlowDialog";
   dialog.className = "modal flow-modal flow-page";
   dialog.setAttribute("aria-labelledby", "flowTitle");
+  // Full-page steps must not light-dismiss: replacing brand/package DOM mid-click
+  // makes the same tap hit the dialog backdrop and close checkout (Dell bug).
+  dialog.setAttribute("closedby", "closerequest");
   dialog.innerHTML =
     '<div class="flow-page-shell">' +
       '<button class="flow-close-float" type="button" data-close aria-label="Close">' +
@@ -3475,6 +3482,8 @@ function renderServiceFlow() {
   dialog.classList.toggle("is-issues", serviceFlowState.step === "issues");
   dialog.classList.toggle("is-popup", isPopupStep);
   dialog.classList.toggle("is-fullpage", !isPopupStep);
+  // Popup categories may dismiss on backdrop; full-page booking must not.
+  dialog.setAttribute("closedby", isPopupStep ? "any" : "closerequest");
   document.body.classList.toggle("has-flow-page", !isPopupStep);
   document.body.classList.toggle("has-flow-popup", isPopupStep);
 
@@ -3955,7 +3964,14 @@ function renderServiceFlow() {
     const amountBar = body.querySelector(".flow-checkout-amount-bar");
     foot.hidden = false;
     foot.classList.add("is-checkout-pay");
-    if (amountBar) foot.replaceChildren(amountBar);
+    // Clone — never move — so checkout DOM stays intact for ensure*() checks
+    // and desktop layout if the viewport crosses the mobile breakpoint.
+    if (amountBar) {
+      const pinned = amountBar.cloneNode(true);
+      pinned.classList.add("is-foot-clone");
+      foot.replaceChildren(pinned);
+      amountBar.hidden = true;
+    }
   } else if (showFootCart) {
     if (foot) {
       foot.hidden = false;
@@ -4188,8 +4204,29 @@ function wireServiceFlowDialog() {
     };
     if (!flowUrlSilent) restoreFlowEntryUrl();
   });
+  // While we swap step DOM, ignore cancel/light-dismiss from the same tap.
+  let flowStepClickGuard = 0;
+  const armFlowStepClickGuard = () => {
+    flowStepClickGuard += 1;
+    window.setTimeout(() => {
+      flowStepClickGuard = Math.max(0, flowStepClickGuard - 1);
+    }, 400);
+  };
+  serviceFlowDialog.addEventListener("cancel", (event) => {
+    if (flowStepClickGuard > 0 || !serviceFlowDialog.classList.contains("is-popup")) {
+      // Full-page booking uses the X button; block ghost backdrop dismiss.
+      event.preventDefault();
+    }
+  });
   serviceFlowDialog.addEventListener("click", (event) => {
     const target = event.target;
+    // Backdrop dismiss only while the categories popup is showing.
+    if (target === serviceFlowDialog) {
+      if (serviceFlowDialog.classList.contains("is-popup") && flowStepClickGuard === 0) {
+        try { serviceFlowDialog.close(); } catch (error) { /* ignore */ }
+      }
+      return;
+    }
     if (target.closest("[data-flow-back]")) {
       flowBack();
       return;
@@ -4256,29 +4293,40 @@ function wireServiceFlowDialog() {
       serviceFlowState.brand = flowHasBrands(flow) ? null : "";
       serviceFlowState.model = "";
       serviceFlowState.step = nextStepAfterIssue(flow);
-      renderServiceFlow();
-      showFlowToast(
-        flowHasBrands(flow)
-          ? "Package selected · choose brand"
-          : "Package selected · confirm visit"
-      );
+      // Defer DOM swap until after this click ends — otherwise light-dismiss
+      // sees empty dialog space under the finger and closes the modal.
+      const toastMsg = flowHasBrands(flow)
+        ? "Package selected · choose brand"
+        : "Package selected · confirm visit";
+      armFlowStepClickGuard();
+      window.setTimeout(() => {
+        renderServiceFlow();
+        showFlowToast(toastMsg);
+      }, 0);
       return;
     }
     const brandBtn = target.closest("[data-flow-brand]");
     if (brandBtn) {
-      serviceFlowState.brand = brandBtn.dataset.flowBrand;
+      const brandName = brandBtn.dataset.flowBrand;
+      serviceFlowState.brand = brandName;
       serviceFlowState.model = "";
       serviceFlowState.step = "confirm";
-      renderServiceFlow();
-      showFlowToast(brandBtn.dataset.flowBrand + " selected");
+      armFlowStepClickGuard();
+      window.setTimeout(() => {
+        renderServiceFlow();
+        showFlowToast(brandName + " selected");
+      }, 0);
       return;
     }
     if (target.closest("[data-flow-brand-skip]")) {
       serviceFlowState.brand = "";
       serviceFlowState.model = "";
       serviceFlowState.step = "confirm";
-      renderServiceFlow();
-      showFlowToast("Brand skipped · confirm visit");
+      armFlowStepClickGuard();
+      window.setTimeout(() => {
+        renderServiceFlow();
+        showFlowToast("Brand skipped · confirm visit");
+      }, 0);
       return;
     }
     if (target.closest("[data-flow-add]")) {
@@ -4579,8 +4627,7 @@ export function bootSite() {
     serviceDialog,
     policyDialog,
     supportDialog,
-    document.getElementById("comingSoonDialog"),
-    document.getElementById("serviceFlowDialog")
+    document.getElementById("comingSoonDialog")
   );
   normalizeSiteLinks();
   decorateServiceSlugLinks();
