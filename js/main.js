@@ -2402,6 +2402,23 @@ function rememberFlowEntryUrl() {
   flowEntryUrl = location.pathname + location.search + location.hash;
 }
 
+/**
+ * Next.js 15 patches history.pushState and soft-navigates on URL changes.
+ * Flow deep links are middleware rewrites of `/` — that soft-nav remounts the
+ * homepage and jumps the address bar to `/`. Mark entries with __NA so Next
+ * skips router sync while the URL still updates for shareable steps.
+ */
+function flowHistoryState(extra) {
+  const prev = (typeof history !== "undefined" && history.state) || {};
+  return {
+    ...prev,
+    __NA: true,
+    __PRIVATE_NEXTJS_INTERNALS_TREE: prev.__PRIVATE_NEXTJS_INTERNALS_TREE,
+    skypcFlow: true,
+    ...(extra || {})
+  };
+}
+
 function syncServiceFlowUrl() {
   if (typeof history === "undefined" || flowUrlSilent) return;
   const dialogOpen = Boolean(serviceFlowDialog && serviceFlowDialog.open);
@@ -2415,7 +2432,7 @@ function syncServiceFlowUrl() {
     if (label) document.title = label + " | SKYPC";
     return;
   }
-  history.pushState({ skypcFlow: true, path: normalizedNext }, "", normalizedNext);
+  history.pushState(flowHistoryState({ path: normalizedNext }), "", normalizedNext);
   const label = flowTitleFromState(serviceFlowState);
   if (label) document.title = label + " | SKYPC";
 }
@@ -2430,7 +2447,8 @@ function restoreFlowEntryUrl() {
   }
   const now = location.pathname + location.search + location.hash;
   if (now !== target) {
-    history.pushState({ skypcFlow: false }, "", target);
+    // Keep __NA so closing the flow does not trigger a Next soft-nav remount.
+    history.pushState(flowHistoryState({ skypcFlow: false, path: target }), "", target);
   }
   if (flowPageTitle) {
     document.title = flowPageTitle;
@@ -2543,7 +2561,7 @@ function applyServiceFlowFromPath(pathname, options) {
   if (!serviceFlowDialog.open) showDialog(serviceFlowDialog);
   if (opts.replaceUrl !== false) {
     const path = buildServiceFlowPath(serviceFlowState);
-    if (path) history.replaceState({ skypcFlow: true, path }, "", path);
+    if (path) history.replaceState(flowHistoryState({ path }), "", path);
   }
   const label = flowTitleFromState(serviceFlowState);
   if (label) document.title = label + " | SKYPC";
