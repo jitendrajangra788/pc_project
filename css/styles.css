@@ -11,6 +11,8 @@
   --gold: #e2a510;
   --card: #ffffff;
   --danger: #b42318;
+  --btn-brand: linear-gradient(135deg, #798291 0%, #125bd4 50%, #798291 100%);
+  --btn-brand-shadow: 0 12px 28px rgba(18, 91, 212, 0.32);
   --display: Outfit, "Segoe UI", sans-serif;
   --sans: Manrope, "Segoe UI", sans-serif;
   --serif: Fraunces, Georgia, serif;
@@ -13063,6 +13065,61 @@ body.has-map-picker {
   .map-picker-fields,
   .location-address-grid {
     grid-template-columns: 1fr;
+  }
+
+  /* Phone: one brand fill for every solid CTA */
+  .btn.btn-primary,
+  .btn.btn-green,
+  .btn.btn-ink,
+  .btn.wa-btn,
+  .book-panel .btn-primary,
+  .location-picker-actions .btn-primary,
+  .location-gps-btn,
+  .location-map-open,
+  .account-map-btn,
+  .account-primary,
+  .account-page-auth .account-primary,
+  .account-page-dash .account-primary,
+  .map-picker-confirm,
+  .flow-checkout-pay-cta,
+  .flow-checkout-login,
+  .flow-foot-cta,
+  .flow-auth-submit,
+  .flow-btn-otp,
+  .flow-list-add:hover,
+  .flow-checkout-amount-bar .flow-checkout-pay-cta,
+  .flow-modal.is-checkout .flow-checkout-pay-cta,
+  .support-form .btn-primary,
+  .coming-soon-actions .btn-primary,
+  .coming-soon-modal .coming-soon-actions .btn-primary,
+  .help-actions .btn-green,
+  .book-bar {
+    background: var(--btn-brand) !important;
+    color: #fff !important;
+    border-color: transparent !important;
+    box-shadow: var(--btn-brand-shadow) !important;
+  }
+
+  .btn.btn-primary:hover,
+  .btn.btn-green:hover,
+  .btn.btn-ink:hover,
+  .account-primary:hover,
+  .flow-checkout-pay-cta:hover,
+  .flow-checkout-login:hover,
+  .flow-foot-cta:hover,
+  .flow-auth-submit:hover,
+  .map-picker-confirm:hover {
+    filter: brightness(1.04);
+  }
+
+  .btn.btn-ghost,
+  .account-ghost,
+  .location-link,
+  .flow-list-add {
+    background: #fff !important;
+    color: #125bd4 !important;
+    border-color: rgba(18, 91, 212, 0.28) !important;
+    box-shadow: none !important;
   }
 }
 
