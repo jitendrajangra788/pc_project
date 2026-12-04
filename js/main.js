@@ -1,3 +1,5 @@
+import "./skypc-map-picker.js";
+
 let PHONE = "919024683436";
 
 const services = {
@@ -2013,7 +2015,8 @@ let serviceFlowState = {
   issue: null,
   brand: null,
   model: "",
-  cart: []
+  cart: [],
+  visitLocation: null
 };
 let serviceFlowWired = false;
 const CUSTOMER_KEY = "skypc-customer";
@@ -3782,6 +3785,43 @@ function renderServiceFlow() {
         "</section>"
       );
 
+    if (!serviceFlowState.visitLocation && customer?.address) {
+      serviceFlowState.visitLocation = {
+        plotNo: "",
+        streetAddress: customer.address,
+        address: customer.address,
+        pincode: customer.pincode || "",
+        lat: null,
+        lng: null
+      };
+    }
+    const visit = serviceFlowState.visitLocation || null;
+    const visitLabel = visit && (visit.address || visit.streetAddress)
+      ? (visit.address || formatBookingFullAddress(visit.plotNo, visit.streetAddress))
+      : "";
+    const locationHtml =
+      '<section class="flow-checkout-location">' +
+        '<p class="flow-checkout-kicker">Visit address</p>' +
+        '<div class="flow-checkout-location-row">' +
+          '<span class="flow-checkout-location-pin" aria-hidden="true">⊕</span>' +
+          "<div>" +
+            "<strong>" + escapeFlowText(visitLabel || "Pin your Jaipur address on map") + "</strong>" +
+            "<p>" +
+              escapeFlowText(
+                visitLabel
+                  ? "Technician will come here · edit plot no on map if needed"
+                  : "Same Google map pin as signup · plot no + full address"
+              ) +
+            "</p>" +
+          "</div>" +
+        "</div>" +
+        '<div class="flow-checkout-location-actions">' +
+          '<button class="btn location-map-open" type="button" data-flow-open-map>' +
+            (visitLabel ? "Change on map" : "Open map · pin & search") +
+          "</button>" +
+        "</div>" +
+      "</section>";
+
     const qtyRows = checkoutQtyRows();
     const cartRows = qtyRows.map((row) => {
       const item = row.item;
@@ -3852,6 +3892,7 @@ function renderServiceFlow() {
             "<strong>" + escapeFlowText(savingsLabel) + "</strong>" +
           "</p>" +
           accountHtml +
+          locationHtml +
           '<section class="flow-checkout-package">' +
             '<p class="flow-checkout-kicker">Selected package</p>' +
             '<article class="flow-package flow-package-checkout">' +
@@ -4163,6 +4204,30 @@ function continueFlowBooking() {
   if (primary.price) params.set("price", primary.price);
   if (customer?.phone) params.set("phone", customer.phone);
   if (customer?.name) params.set("name", customer.name);
+  const visit = serviceFlowState.visitLocation;
+  if (visit && (visit.address || visit.streetAddress)) {
+    try {
+      sessionStorage.setItem("skypc-visit-location", JSON.stringify(visit));
+    } catch (error) {
+      /* ignore */
+    }
+  } else if (customer?.address) {
+    try {
+      sessionStorage.setItem(
+        "skypc-visit-location",
+        JSON.stringify({
+          plotNo: "",
+          streetAddress: customer.address,
+          address: customer.address,
+          pincode: customer.pincode || "",
+          lat: null,
+          lng: null
+        })
+      );
+    } catch (error) {
+      /* ignore */
+    }
+  }
   const bookUrl = "/book?" + params.toString();
   flowUrlSilent = true;
   if (serviceFlowDialog && serviceFlowDialog.open) {
@@ -4201,6 +4266,7 @@ function wireServiceFlowDialog() {
       brand: null,
       model: "",
       cart: Array.isArray(serviceFlowState.cart) ? serviceFlowState.cart : [],
+      visitLocation: serviceFlowState.visitLocation || null,
       fromAll: false
     };
     if (!flowUrlSilent) restoreFlowEntryUrl();
@@ -4332,6 +4398,52 @@ function wireServiceFlowDialog() {
     }
     if (target.closest("[data-flow-add]")) {
       addFlowItemToCart();
+      return;
+    }
+    if (target.closest("[data-flow-open-map]")) {
+      const seed = serviceFlowState.visitLocation || {};
+      const customer = getCustomerSession();
+      const openFlowMap = () => {
+        if (!window.SkypcMapPicker || typeof window.SkypcMapPicker.open !== "function") {
+          showFlowToast("Map is loading… try again");
+          return;
+        }
+        window.SkypcMapPicker.open({
+          plotNo: seed.plotNo || "",
+          streetAddress: seed.streetAddress || customer?.address || "",
+          address: seed.address || customer?.address || "",
+          lat: seed.lat,
+          lng: seed.lng,
+          pincode: seed.pincode || customer?.pincode || "",
+          onConfirm: (place) => {
+            serviceFlowState.visitLocation = {
+              plotNo: place.plotNo || "",
+              streetAddress: place.streetAddress || "",
+              address: place.address || "",
+              pincode: place.pincode || "",
+              lat: place.lat,
+              lng: place.lng
+            };
+            try {
+              sessionStorage.setItem(
+                "skypc-visit-location",
+                JSON.stringify(serviceFlowState.visitLocation)
+              );
+            } catch (error) {
+              /* ignore */
+            }
+            if (document.getElementById("bookForm")) applyBookingMapPlace(place);
+            showFlowToast("Visit address saved");
+            renderServiceFlow();
+          }
+        });
+      };
+      if (window.SkypcMapPicker && window.SkypcMapPicker.open) openFlowMap();
+      else {
+        import("./skypc-map-picker.js")
+          .then(() => openFlowMap())
+          .catch(() => showFlowToast("Could not open map"));
+      }
       return;
     }
     if (target.closest("[data-flow-book-one]")) {
@@ -4803,7 +4915,8 @@ bookForm.addEventListener("submit", (event) => {
   const issue = document.getElementById("issue");
   const nameValue = name.value.trim();
   const mobileValue = mobile.value.replace(/\D/g, "");
-  let areaValue = area.value.trim();
+  const plot = document.getElementById("bookingPlot");
+  let areaValue = formatBookingFullAddress(plot && plot.value, area.value).trim() || area.value.trim();
   const issueValue = issue.value.trim();
 
   setError(name, nameValue.length < 2 ? "Please enter your name." : "");
@@ -4817,12 +4930,12 @@ bookForm.addEventListener("submit", (event) => {
     && confirmed.value !== "1"
     && area.dataset.manual !== "1";
   if (gpsReadyUnconfirmed) {
-        setError(area, "Tap “Confirm & continue” for the detected location.");
+    setError(area, "Tap Confirm location, or Open map to pin.");
     locationCard.scrollIntoView({ behavior: "smooth", block: "center" });
     return;
   }
   if (areaValue.length < 2) {
-    setError(area, "Allow GPS, or enter your Jaipur area manually.");
+    setError(area, "Open map to pin your location, or enter Jaipur address.");
   } else if (!isJaipurLocationText(areaValue) && area.dataset.jaipurOk !== "1") {
     setError(area, "");
     // Other fields can still be validated, but non-Jaipur opens Coming Soon popup.
@@ -4834,8 +4947,7 @@ bookForm.addEventListener("submit", (event) => {
     setError(area, "Bookings are available in Jaipur only.");
   } else {
     if (!isJaipurLocationText(areaValue) && area.dataset.jaipurOk === "1") {
-      areaValue = (areaValue + ", Jaipur").slice(0, area.maxLength || 120);
-      area.value = areaValue;
+      areaValue = (areaValue + ", Jaipur").slice(0, 200);
     }
     setError(area, "");
   }
@@ -6112,6 +6224,112 @@ function setLocationStatus(message, isError) {
   status.classList.toggle("is-error", Boolean(isError));
 }
 
+function formatBookingFullAddress(plotNo, street) {
+  if (window.SkypcMapPicker && typeof window.SkypcMapPicker.formatFullAddress === "function") {
+    return window.SkypcMapPicker.formatFullAddress(plotNo, street);
+  }
+  const plot = String(plotNo || "").trim();
+  const area = String(street || "").trim();
+  if (plot && area) {
+    if (area.toLowerCase().startsWith(plot.toLowerCase())) return area.slice(0, 200);
+    return (plot + ", " + area).slice(0, 200);
+  }
+  return (area || plot || "").slice(0, 200);
+}
+
+function syncBookingFullPreview() {
+  const plot = document.getElementById("bookingPlot");
+  const area = document.getElementById("area");
+  const preview = document.getElementById("locationFullPreview");
+  const address = document.getElementById("locationConfirmAddress");
+  const full = formatBookingFullAddress(plot && plot.value, area && area.value);
+  if (preview) {
+    if (full) {
+      preview.hidden = false;
+      preview.textContent = full;
+    } else {
+      preview.hidden = true;
+      preview.textContent = "";
+    }
+  }
+  if (address && full) address.textContent = full;
+  const mapBtn = document.getElementById("openBookingMap");
+  if (mapBtn) {
+    mapBtn.textContent = full ? "Change on map" : "Open map · pin & search";
+  }
+  return full;
+}
+
+function applyBookingMapPlace(place) {
+  const plot = document.getElementById("bookingPlot");
+  const area = document.getElementById("area");
+  const full = place.address || formatBookingFullAddress(place.plotNo, place.streetAddress);
+  if (plot) plot.value = String(place.plotNo || "").slice(0, 40);
+  if (area) {
+    area.value = String(place.streetAddress || full || "").slice(0, area.maxLength || 200);
+    area.dataset.manual = "0";
+    area.dataset.jaipurOk = isJaipurLocationText(full) || isJaipurLocationText(area.value) ? "1" : "0";
+    setError(area, "");
+  }
+  if (Number.isFinite(Number(place.lat)) && Number.isFinite(Number(place.lng))) {
+    setBookingCoords(place.lat, place.lng);
+  }
+  const confirmed = document.getElementById("locationConfirmed");
+  if (confirmed) confirmed.value = "1";
+  const href =
+    Number.isFinite(Number(place.lat)) && Number.isFinite(Number(place.lng))
+      ? "https://www.google.com/maps/search/?api=1&query=" + place.lat + "," + place.lng
+      : undefined;
+  setLocationCardState("confirmed", {
+    label: full || "Jaipur",
+    lat: place.lat,
+    lng: place.lng,
+    href
+  });
+  syncBookingFullPreview();
+  setLocationStatus("Map location saved — edit plot no if needed.", false);
+  try {
+    sessionStorage.setItem(
+      "skypc-visit-location",
+      JSON.stringify({
+        plotNo: place.plotNo || "",
+        streetAddress: place.streetAddress || "",
+        address: full,
+        pincode: place.pincode || "",
+        lat: place.lat,
+        lng: place.lng
+      })
+    );
+  } catch (error) {
+    /* ignore */
+  }
+}
+
+async function openBookingMapPicker(seed) {
+  const start = seed || {};
+  const plot = document.getElementById("bookingPlot");
+  const area = document.getElementById("area");
+  const coords = getBookingCoords();
+  if (!window.SkypcMapPicker || typeof window.SkypcMapPicker.open !== "function") {
+    setLocationStatus("Map picker is loading… try again in a moment.", true);
+    try {
+      await import("./skypc-map-picker.js");
+    } catch (error) {
+      setLocationStatus("Could not open map. Check connection and try again.", true);
+      return;
+    }
+  }
+  window.SkypcMapPicker.open({
+    plotNo: start.plotNo != null ? start.plotNo : plot && plot.value,
+    streetAddress: start.streetAddress != null ? start.streetAddress : area && area.value,
+    address: start.address,
+    lat: start.lat != null ? start.lat : coords && coords.lat,
+    lng: start.lng != null ? start.lng : coords && coords.lng,
+    pincode: start.pincode || "",
+    onConfirm: applyBookingMapPlace
+  });
+}
+
 function getBookingCoords() {
   const latEl = document.getElementById("bookingLat");
   const lngEl = document.getElementById("bookingLng");
@@ -6215,25 +6433,28 @@ function showLocationConfirm(label, lat, lng, href) {
 
 function confirmDetectedLocation() {
   const area = document.getElementById("area");
+  const plot = document.getElementById("bookingPlot");
   const address = document.getElementById("locationConfirmAddress");
   const confirmed = document.getElementById("locationConfirmed");
-  const label = ((address && address.textContent) || (area && area.value) || "").trim();
-  if (area && label) {
-    area.value = label.slice(0, area.maxLength || 120);
+  const street = ((area && area.value) || (address && address.textContent) || "").trim();
+  const full = formatBookingFullAddress(plot && plot.value, street) || street;
+  if (area && street) {
+    area.value = street.slice(0, area.maxLength || 200);
     area.dataset.manual = "0";
-    area.dataset.jaipurOk = isJaipurLocationText(label) || area.dataset.jaipurOk === "1" ? "1" : "0";
+    area.dataset.jaipurOk = isJaipurLocationText(full) || area.dataset.jaipurOk === "1" ? "1" : "0";
     setError(area, "");
   }
   if (confirmed) confirmed.value = "1";
   const coords = getBookingCoords();
   setLocationCardState("confirmed", {
-    label: label || "Jaipur",
+    label: full || "Jaipur",
     lat: coords && coords.lat,
     lng: coords && coords.lng,
     href: coords
       ? ("https://www.google.com/maps/search/?api=1&query=" + coords.lat + "," + coords.lng)
       : undefined
   });
+  syncBookingFullPreview();
   setLocationStatus("", false);
 }
 
@@ -6275,6 +6496,10 @@ function wireBookingLocation() {
   if (detectBtn) {
     detectBtn.addEventListener("click", () => useCurrentBookingLocation(detectBtn));
   }
+  const mapBtn = document.getElementById("openBookingMap");
+  if (mapBtn) {
+    mapBtn.addEventListener("click", () => openBookingMapPicker());
+  }
   const confirmBtn = document.getElementById("confirmLocationBtn");
   if (confirmBtn) {
     confirmBtn.addEventListener("click", confirmDetectedLocation);
@@ -6287,13 +6512,41 @@ function wireBookingLocation() {
       else closeManualLocation();
     });
   }
+  const plot = document.getElementById("bookingPlot");
+  const area = document.getElementById("area");
+  if (plot) {
+    plot.addEventListener("input", () => {
+      syncBookingFullPreview();
+      const confirmed = document.getElementById("locationConfirmed");
+      if (confirmed && formatBookingFullAddress(plot.value, area && area.value).length >= 5) {
+        confirmed.value = "1";
+      }
+    });
+  }
+  if (area) {
+    area.addEventListener("input", () => syncBookingFullPreview());
+  }
 
-  setLocationCardState("idle", { label: "Detecting your Jaipur address…" });
+  // Restore map pin saved from service-flow checkout / earlier visit.
+  try {
+    const raw = sessionStorage.getItem("skypc-visit-location");
+    const saved = raw ? JSON.parse(raw) : null;
+    if (saved && (saved.address || saved.streetAddress)) {
+      applyBookingMapPlace(saved);
+      setLocationStatus("", false);
+      return;
+    }
+  } catch (error) {
+    /* ignore */
+  }
+
+  setLocationCardState("idle", { label: "Open map to pin your Jaipur address" });
+  syncBookingFullPreview();
   // Auto GPS when already allowed. If browser needs a tap, button stays ready.
   readGeoPermission().then((state) => {
     if (state === "denied") {
       setLocationCardState("idle", { label: "Location is blocked in browser" });
-      setLocationStatus("Allow Location for this site, then tap Detect — or enter manually.", true);
+      setLocationStatus("Open map to pin, or allow Location then tap Use current location.", true);
       return;
     }
     useCurrentBookingLocation(detectBtn, { auto: true });
@@ -6334,10 +6587,14 @@ function readVisitorPlace(lat, lng, options) {
     .then((response) => (response.ok ? response.json() : null))
     .then((data) => {
       const address = data && data.address ? data.address : null;
-      let label = address ? placeLabel(address) : "";
+      let label =
+        (data && (data.streetAddress || data.label)) ||
+        (address ? placeLabel(address) : "") ||
+        "";
       if (!label && data && data.displayName) {
-        label = String(data.displayName).split(",").slice(0, 3).join(",").trim();
+        label = String(data.displayName).split(",").slice(0, 4).join(",").trim();
       }
+      const plotNo = data && data.plotNo ? String(data.plotNo) : "";
       const jaipurOk = inBounds || isJaipurAddress(address) || isJaipurLocationText(label);
       if (jaipurOk && label && !isJaipurLocationText(label)) label += ", Jaipur";
       if (!label && jaipurOk) label = "Jaipur";
@@ -6355,10 +6612,15 @@ function readVisitorPlace(lat, lng, options) {
         });
       }
       if (opts.force && jaipurOk) {
+        const plotEl = document.getElementById("bookingPlot");
+        if (plotEl && plotNo && !String(plotEl.value || "").trim()) {
+          plotEl.value = plotNo.slice(0, 40);
+        }
         showLocationConfirm(label || "Jaipur", lat, lng, href);
-        setLocationStatus("Location found — tap Use this location.", false);
+        syncBookingFullPreview();
+        setLocationStatus("Location found — confirm, or Change on map.", false);
       }
-      return { ok: jaipurOk, label, lat, lng };
+      return { ok: jaipurOk, label, lat, lng, plotNo };
     })
     .catch(() => {
       if (opts.force) {

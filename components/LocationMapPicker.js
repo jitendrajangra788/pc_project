@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatFullAddress } from "@/lib/geo-format";
 import { JAIPUR, loadGoogleMaps } from "@/lib/google-maps-loader";
@@ -34,6 +34,8 @@ export default function LocationMapPicker({
   });
   const [error, setError] = useState("");
   const [mapReady, setMapReady] = useState(false);
+
+  const fullPreview = useMemo(() => formatFullAddress(plotNo, street), [plotNo, street]);
 
   useEffect(() => {
     setMounted(true);
@@ -307,7 +309,7 @@ export default function LocationMapPicker({
   if (!mounted || !open) return null;
 
   return createPortal(
-    <div className="map-picker" role="dialog" aria-modal="true" aria-label="Pick location on map">
+    <div className="map-picker map-picker-v2" role="dialog" aria-modal="true" aria-label="Pick location on map">
       <div className="map-picker-top">
         <button type="button" className="map-picker-back" onClick={onClose} aria-label="Close">
           ←
@@ -317,7 +319,7 @@ export default function LocationMapPicker({
           <input
             type="search"
             value={query}
-            placeholder="Search address"
+            placeholder="Search area, landmark, colony"
             onChange={(event) => onSearchChange(event.target.value)}
             autoComplete="off"
           />
@@ -339,6 +341,7 @@ export default function LocationMapPicker({
       <div className="map-picker-stage">
         <div ref={mapRef} className="map-picker-map" />
         {!mapReady ? <div className="map-picker-loading">Loading Google Maps…</div> : null}
+        <p className="map-picker-tip">Drag the pin or tap the map</p>
         <button
           type="button"
           className="map-picker-locate"
@@ -351,27 +354,33 @@ export default function LocationMapPicker({
       </div>
 
       <div className="map-picker-sheet">
+        <div className="map-picker-sheet-handle" aria-hidden="true" />
         <p className="map-picker-kicker">{busy ? "Updating address…" : "Selected location"}</p>
-        <label className="map-picker-field">
-          Plot / Flat no
-          <input
-            type="text"
-            maxLength={40}
-            placeholder="e.g. GH-2, A-302, Plot 14"
-            value={plotNo}
-            onChange={(event) => setPlotNo(event.target.value.slice(0, 40))}
-          />
-        </label>
-        <label className="map-picker-field">
-          Address
-          <textarea
-            rows={3}
-            maxLength={200}
-            value={street}
-            onChange={(event) => setStreet(event.target.value.slice(0, 200))}
-            placeholder="Street, area, Jaipur"
-          />
-        </label>
+        <p className={`map-picker-full${fullPreview ? "" : " is-empty"}`}>
+          {fullPreview || "Pin a spot to fill address"}
+        </p>
+        <div className="map-picker-fields">
+          <label className="map-picker-field">
+            Plot / Flat no
+            <input
+              type="text"
+              maxLength={40}
+              placeholder="e.g. GH-2, A-302"
+              value={plotNo}
+              onChange={(event) => setPlotNo(event.target.value.slice(0, 40))}
+            />
+          </label>
+          <label className="map-picker-field map-picker-field-grow">
+            Area address
+            <textarea
+              rows={2}
+              maxLength={200}
+              value={street}
+              onChange={(event) => setStreet(event.target.value.slice(0, 200))}
+              placeholder="Street, area, Jaipur"
+            />
+          </label>
+        </div>
         {error ? <p className="map-picker-error">{error}</p> : null}
         <button type="button" className="map-picker-confirm" onClick={confirm} disabled={busy}>
           Use this location

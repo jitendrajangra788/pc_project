@@ -133,7 +133,7 @@
                 <small class="err" hidden>Enter a 10-digit mobile number.</small>
               </label>
               <div class="field location-field" id="locationField">
-                <span>Location <small class="field-hint">Jaipur only</small></span>
+                <span>Location <small class="field-hint">Jaipur only · pin on map</small></span>
 
                 <div class="location-picker" id="locationCard">
                   <div class="location-picker-row">
@@ -141,19 +141,33 @@
                       <svg class="icon"><use href="#i-pin"/></svg>
                     </span>
                     <div class="location-picker-copy">
-                      <p class="location-card-kicker" id="locationCardKicker">Current location</p>
-                      <strong id="locationConfirmAddress">Fetching your address…</strong>
+                      <p class="location-card-kicker" id="locationCardKicker">Visit address</p>
+                      <strong id="locationConfirmAddress">Open map to pin your location</strong>
                       <p class="location-confirm-coords" id="locationConfirmCoords" hidden></p>
                     </div>
                   </div>
+                  <div class="location-address-grid" id="locationAddressGrid">
+                    <label>
+                      Plot / Flat no
+                      <input id="bookingPlot" name="plotNo" maxlength="40" placeholder="e.g. A-302" autocomplete="address-line1">
+                    </label>
+                    <label>
+                      Area address
+                      <input id="area" name="area" autocomplete="street-address" maxlength="200" placeholder="Street, colony · Jaipur">
+                    </label>
+                  </div>
+                  <p class="location-full-preview" id="locationFullPreview" hidden></p>
                   <div class="location-picker-actions" id="locationCardActions">
+                    <button class="btn location-map-open" type="button" id="openBookingMap">
+                      Open map · pin &amp; search
+                    </button>
                     <button class="btn btn-primary location-gps-btn" type="button" id="useCurrentLocation">
                       <span id="useCurrentLocationLabel">Use current location</span>
                     </button>
                     <button class="btn btn-primary" type="button" id="confirmLocationBtn" hidden>Confirm location</button>
                     <div class="location-picker-links">
-                      <a class="location-link" id="locationConfirmMap" href="#" target="_blank" rel="noopener" hidden>Map</a>
-                      <button class="location-link" type="button" id="toggleManualLocation">Enter manually</button>
+                      <a class="location-link" id="locationConfirmMap" href="#" target="_blank" rel="noopener" hidden>Open in Maps</a>
+                      <button class="location-link" type="button" id="toggleManualLocation">Edit address text</button>
                     </div>
                   </div>
                 </div>
@@ -163,13 +177,10 @@
                 <input type="hidden" id="locationConfirmed" name="locationConfirmed" value="0">
 
                 <div class="location-manual-panel" id="locationManualPanel" hidden>
-                  <label class="location-search" for="area">
-                    <svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>
-                    <input id="area" name="area" autocomplete="address-level3" maxlength="120" placeholder="Area in Jaipur">
-                  </label>
+                  <p class="form-note">Edit plot / area above, or search on the map for a better pin.</p>
                 </div>
 
-                <small class="err" hidden>Allow location, or enter your Jaipur area.</small>
+                <small class="err" hidden>Open map to pin location, or enter your Jaipur address.</small>
                 <small class="otp-status" id="locationStatus" hidden></small>
               </div>
               <label class="field">
@@ -230,6 +241,9 @@
     </div>
   </dialog>
 
-  <script src="../js/main.js?v=52"></script>
+  <script type="module">
+    import { bootSite } from "../js/main.js?v=53";
+    bootSite();
+  </script>
 </body>
 </html>

@@ -12675,7 +12675,7 @@ body.has-flow-page .wa-float {
   }
 }
 
-/* —— Map location picker (signup / profile) —— */
+/* —— Map location picker (signup / profile / book) —— */
 body.has-map-picker {
   overflow: hidden;
 }
@@ -12685,9 +12685,9 @@ body.has-map-picker {
   inset: 0;
   z-index: 2147483000;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  background: #0b1220;
-  color: #fff;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: #e8eef5;
+  color: #102033;
 }
 
 .map-picker-loading {
@@ -12696,13 +12696,14 @@ body.has-map-picker {
   z-index: 2;
   display: grid;
   place-items: center;
-  background: rgba(11, 18, 32, 0.72);
-  color: rgba(255, 255, 255, 0.85);
+  background: rgba(232, 238, 245, 0.88);
+  color: #334155;
   font-size: 14px;
   font-weight: 700;
 }
 
-.account-map-btn {
+.account-map-btn,
+.location-map-open {
   width: 100%;
   min-height: 44px;
   border-radius: 999px !important;
@@ -12716,9 +12717,10 @@ body.has-map-picker {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 12px calc(10px + env(safe-area-inset-top, 0px));
-  background: rgba(11, 18, 32, 0.96);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px;
+  background: #fff;
+  border-bottom: 1px solid rgba(16, 32, 51, 0.08);
+  box-shadow: 0 8px 24px rgba(16, 32, 51, 0.06);
 }
 
 .map-picker-back {
@@ -12726,8 +12728,8 @@ body.has-map-picker {
   height: 40px;
   border: 0;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  background: #f1f5f9;
+  color: #102033;
   font-size: 18px;
   cursor: pointer;
 }
@@ -12741,12 +12743,12 @@ body.has-map-picker {
   height: 44px;
   padding: 0 14px;
   border-radius: 999px;
-  background: #1a2334;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #f1f5f9;
+  border: 1px solid rgba(16, 32, 51, 0.08);
 }
 
 .map-picker-search span {
-  opacity: 0.7;
+  opacity: 0.55;
   font-size: 16px;
 }
 
@@ -12756,7 +12758,7 @@ body.has-map-picker {
   border: 0;
   outline: 0;
   background: transparent;
-  color: #fff;
+  color: #102033;
   font: inherit;
   font-size: 15px;
 }
@@ -12771,11 +12773,15 @@ body.has-map-picker {
   padding: 6px;
   list-style: none;
   border-radius: 16px;
-  background: #151e2f;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  background: #fff;
+  border: 1px solid rgba(16, 32, 51, 0.08);
+  box-shadow: 0 18px 40px rgba(16, 32, 51, 0.16);
   max-height: 42vh;
   overflow: auto;
+}
+
+.map-picker-hints[hidden] {
+  display: none !important;
 }
 
 .map-picker-hints button {
@@ -12783,7 +12789,7 @@ body.has-map-picker {
   text-align: left;
   border: 0;
   background: transparent;
-  color: #e8eef8;
+  color: #1e293b;
   padding: 12px 10px;
   border-radius: 12px;
   font: inherit;
@@ -12793,7 +12799,7 @@ body.has-map-picker {
 }
 
 .map-picker-hints button:hover {
-  background: rgba(42, 116, 240, 0.18);
+  background: rgba(18, 91, 212, 0.08);
 }
 
 .map-picker-stage {
@@ -12804,7 +12810,25 @@ body.has-map-picker {
 .map-picker-map {
   position: absolute;
   inset: 0;
-  background: #0b1220;
+  background: #dbe4ef;
+}
+
+.map-picker-tip {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  z-index: 3;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(16, 32, 51, 0.12);
+  pointer-events: none;
+  white-space: nowrap;
 }
 
 .map-picker-pin {
@@ -12841,60 +12865,100 @@ body.has-map-picker {
   height: 46px;
   border: 0;
   border-radius: 50%;
-  background: #1a2334;
-  color: #2a74f0;
+  background: #fff;
+  color: #125bd4;
   font-size: 20px;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 10px 24px rgba(16, 32, 51, 0.18);
   cursor: pointer;
 }
 
 .map-picker-sheet {
-  padding: 14px 14px calc(16px + env(safe-area-inset-bottom, 0px));
-  background: #121a2a;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 8px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: #fff;
+  border-top: 1px solid rgba(16, 32, 51, 0.06);
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -12px 36px rgba(16, 32, 51, 0.12);
   display: grid;
   gap: 10px;
 }
 
+.map-picker-sheet-handle {
+  width: 42px;
+  height: 4px;
+  margin: 2px auto 4px;
+  border-radius: 999px;
+  background: #d7dee8;
+}
+
 .map-picker-kicker {
   margin: 0;
-  color: rgba(255, 255, 255, 0.62);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.map-picker-full {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f1f6ff;
+  color: #0f2f66;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.map-picker-full.is-empty {
+  color: #64748b;
+  font-weight: 600;
+  background: #f8fafc;
+}
+
+.map-picker-fields {
+  display: grid;
+  grid-template-columns: minmax(96px, 0.38fr) minmax(0, 1fr);
+  gap: 10px;
 }
 
 .map-picker-field {
   display: grid;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.72);
+  color: #475569;
 }
 
 .map-picker-field input,
 .map-picker-field textarea {
   width: 100%;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(16, 32, 51, 0.12);
   border-radius: 12px;
-  background: #0b1220;
-  color: #fff;
+  background: #f8fafc;
+  color: #102033;
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  padding: 12px 12px;
+  padding: 12px;
   resize: none;
+}
+
+.map-picker-field input:focus,
+.map-picker-field textarea:focus {
+  outline: 2px solid rgba(18, 91, 212, 0.25);
+  border-color: rgba(18, 91, 212, 0.45);
+  background: #fff;
 }
 
 .map-picker-error {
   margin: 0;
-  color: #ff8f8f;
+  color: #b42318;
   font-size: 13px;
 }
 
 .map-picker-confirm {
-  height: 48px;
+  height: 50px;
   border: 0;
   border-radius: 14px;
   background: linear-gradient(135deg, #798291 0%, #125bd4 50%, #798291 100%);
@@ -12908,6 +12972,98 @@ body.has-map-picker {
 .map-picker-confirm:disabled {
   opacity: 0.65;
   cursor: wait;
+}
+
+.location-address-grid {
+  display: grid;
+  grid-template-columns: minmax(88px, 0.34fr) minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.location-address-grid .account-field,
+.location-address-grid label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.location-address-grid input {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid rgba(16, 32, 51, 0.12);
+  border-radius: 12px;
+  background: #fff;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #102033;
+}
+
+.location-full-preview {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f1f6ff;
+  color: #0f2f66;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.flow-checkout-location {
+  margin: 0 0 12px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(16, 32, 51, 0.08);
+  background: #fff;
+}
+
+.flow-checkout-location-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+}
+
+.flow-checkout-location-pin {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #eef4ff;
+  color: #125bd4;
+  font-size: 18px;
+}
+
+.flow-checkout-location strong {
+  display: block;
+  font-size: 14px;
+  line-height: 1.35;
+  color: #102033;
+}
+
+.flow-checkout-location p {
+  margin: 4px 0 0;
+  color: #64748b;
+  font-size: 12.5px;
+}
+
+.flow-checkout-location-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+@media (max-width: 640px) {
+  .map-picker-fields,
+  .location-address-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
