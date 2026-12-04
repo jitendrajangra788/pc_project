@@ -44,16 +44,25 @@ export default function LocationMapPicker({
     if (!open) return undefined;
     setPlotNo(initialPlotNo || "");
     setStreet(initialStreet || "");
+    setPincode("");
     setError("");
     setHints([]);
     setQuery("");
+    setMapReady(false);
     document.body.classList.add("has-map-picker");
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const onKey = (event) => {
+      if (event.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", onKey);
     return () => {
       document.body.classList.remove("has-map-picker");
       document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
     };
+    // onClose is stable enough for Escape; omit from deps to avoid remount loops.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialPlotNo, initialStreet]);
 
   async function reverseAt(lat, lng, opts = {}) {

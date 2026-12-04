@@ -9,7 +9,11 @@ import { formatFullAddress } from "@/lib/geo-format";
 
 const LocationMapPicker = dynamic(() => import("@/components/LocationMapPicker"), {
   ssr: false,
-  loading: () => null
+  loading: () => (
+    <div className="map-picker" role="dialog" aria-modal="true" aria-label="Loading map">
+      <div className="map-picker-loading">Opening map…</div>
+    </div>
+  )
 });
 
 function maskPhone(phone) {
@@ -658,12 +662,15 @@ export default function CustomerAccount({ section = null }) {
   function openSignupMap(event) {
     event?.preventDefault?.();
     event?.stopPropagation?.();
+    // Warm leaflet chunk while opening.
+    import("@/components/LocationMapPicker");
     setMapPicker({ open: true, target: "signup" });
   }
 
   function openProfileMap(event) {
     event?.preventDefault?.();
     event?.stopPropagation?.();
+    import("@/components/LocationMapPicker");
     setMapPicker({ open: true, target: "profile" });
   }
 
@@ -890,12 +897,29 @@ export default function CustomerAccount({ section = null }) {
     router.push("/account");
   }
 
+  const locationMap = mapPicker.open ? (
+    <LocationMapPicker
+      open
+      initialLat={mapPicker.target === "profile" ? profile.lat : signup.lat}
+      initialLng={mapPicker.target === "profile" ? profile.lng : signup.lng}
+      initialPlotNo={mapPicker.target === "profile" ? profile.plotNo : signup.plotNo}
+      initialStreet={
+        mapPicker.target === "profile"
+          ? profile.streetAddress || profile.address
+          : signup.streetAddress || signup.address
+      }
+      onClose={() => setMapPicker({ open: false, target: mapPicker.target || "signup" })}
+      onConfirm={applyMapPick}
+    />
+  ) : null;
+
   if (boot) {
     return <AccountLoading />;
   }
 
   if (!customer?.phone) {
     return (
+      <>
       <main className="account-page account-page-auth">
         <div className="account-auth-bg" aria-hidden="true">
           <span className="account-orb account-orb-a" />
@@ -1327,6 +1351,8 @@ export default function CustomerAccount({ section = null }) {
           </section>
         </div>
       </main>
+      {locationMap}
+      </>
     );
   }
 
@@ -1850,21 +1876,7 @@ export default function CustomerAccount({ section = null }) {
         ) : null}
       </div>
 
-      {mapPicker.open ? (
-        <LocationMapPicker
-          open
-          initialLat={mapPicker.target === "profile" ? profile.lat : signup.lat}
-          initialLng={mapPicker.target === "profile" ? profile.lng : signup.lng}
-          initialPlotNo={mapPicker.target === "profile" ? profile.plotNo : signup.plotNo}
-          initialStreet={
-            mapPicker.target === "profile"
-              ? profile.streetAddress || profile.address
-              : signup.streetAddress || signup.address
-          }
-          onClose={() => setMapPicker({ open: false, target: "signup" })}
-          onConfirm={applyMapPick}
-        />
-      ) : null}
+      {locationMap}
     </main>
   );
 }
