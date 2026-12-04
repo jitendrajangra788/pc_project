@@ -6357,7 +6357,7 @@ async function openBookingMapPicker(seed) {
   const area = document.getElementById("area");
   const coords = getBookingCoords();
   if (!window.SkypcMapPicker || typeof window.SkypcMapPicker.open !== "function") {
-    setLocationStatus("Map picker is loading… try again in a moment.", true);
+    setLocationStatus("Opening map…", false);
     try {
       await import("./skypc-map-picker.js");
     } catch (error) {
@@ -6365,10 +6365,16 @@ async function openBookingMapPicker(seed) {
       return;
     }
   }
+  if (!window.SkypcMapPicker || typeof window.SkypcMapPicker.open !== "function") {
+    setLocationStatus("Map could not load. Refresh and try again.", true);
+    return;
+  }
+  setLocationStatus("", false);
   window.SkypcMapPicker.open({
     plotNo: start.plotNo != null ? start.plotNo : plot && plot.value,
     streetAddress: start.streetAddress != null ? start.streetAddress : area && area.value,
     address: start.address,
+    // Prefer saved pin; otherwise start in Jaipur so GPS outside city does not blank the map.
     lat: start.lat != null ? start.lat : coords && coords.lat,
     lng: start.lng != null ? start.lng : coords && coords.lng,
     pincode: start.pincode || "",
