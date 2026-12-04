@@ -2062,8 +2062,13 @@ let serviceFlowState = {
   brand: null,
   model: "",
   cart: [],
-  visitLocation: null
+  visitLocation: null,
+  guestName: "",
+  guestPhone: "",
+  paymentMethod: "after_service",
+  lastBooking: null
 };
+let flowCheckoutBusy = false;
 let serviceFlowWired = false;
 const CUSTOMER_KEY = "skypc-customer";
 let customerSession = null;
@@ -2317,12 +2322,17 @@ function renderFlowProgress(dialog, flow) {
   const steps = [
     { id: "issues", label: "Package" },
     ...(hasBrands ? [{ id: "brands", label: "Brand" }] : []),
-    { id: "confirm", label: "Confirm" }
+    { id: "confirm", label: "Cart" },
+    { id: "payment", label: "Pay" }
   ];
   const order = steps.map((item) => item.id);
   let activeId = step;
   if (step === "auth") activeId = "confirm";
-  const activeIndex = Math.max(0, order.indexOf(activeId));
+  const bookingDone = step === "done";
+  if (bookingDone) activeId = "payment";
+  const activeIndex = bookingDone
+    ? order.length
+    : Math.max(0, order.indexOf(activeId));
 
   progress.hidden = false;
   if (track) track.hidden = false;
@@ -2338,11 +2348,11 @@ function renderFlowProgress(dialog, flow) {
     }
     const li = document.createElement("li");
     li.className = "flow-progress-step";
-    if (index < activeIndex) li.classList.add("is-done");
-    if (index === activeIndex) li.classList.add("is-active");
+    if (index < activeIndex || bookingDone) li.classList.add("is-done");
+    if (index === activeIndex && !bookingDone) li.classList.add("is-active");
     li.innerHTML =
       '<span class="flow-progress-dot" aria-hidden="true">' +
-        (index < activeIndex
+        (index < activeIndex || bookingDone
           ? '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true"><path d="M3.5 8.2 6.4 11l6-6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
           : String(index + 1)) +
       "</span>" +
@@ -2417,20 +2427,49 @@ function resolveServiceKeyFromSlug(slug) {
   return resolveServiceFlowKey(clean.replace(/-/g, " ")) || "";
 }
 
+function isFlowAuthOpen() {
+  const dialog = serviceFlowDialog || document.getElementById("serviceFlowDialog");
+  return Boolean(
+    (dialog && dialog.classList.contains("has-auth-layer")) ||
+      serviceFlowState.step === "auth"
+  );
+}
+
 function buildServiceFlowPath(state) {
   if (!state) return "";
   if (state.step === "all") return "/all-services";
   if (!state.serviceKey) return "";
+  const authOpen = isFlowAuthOpen();
+  // While login overlay is open, keep checkout segments in the path.
+  const stepForPath = state.step === "auth" ? "confirm" : state.step;
   const parts = [serviceSlugForKey(state.serviceKey)];
-  if (state.category && state.step !== "categories") {
+  const pastCategories =
+    stepForPath !== "categories" &&
+    stepForPath !== "all";
+  if (state.category && pastCategories) {
     parts.push(slugifyFlowPart(state.category.name || state.category.id));
   }
-  if (state.issue && (state.step === "brands" || state.step === "confirm")) {
+  const pastIssues =
+    stepForPath === "brands" ||
+    stepForPath === "confirm" ||
+    stepForPath === "payment" ||
+    stepForPath === "done" ||
+    authOpen;
+  if (state.issue && pastIssues) {
     parts.push(slugifyFlowPart(state.issue.name || state.issue.id));
   }
-  if (state.brand && state.step === "confirm") {
+  if (
+    state.brand &&
+    (stepForPath === "confirm" ||
+      stepForPath === "payment" ||
+      stepForPath === "done" ||
+      authOpen)
+  ) {
     parts.push(slugifyFlowPart(state.brand));
   }
+  if (stepForPath === "payment") parts.push("pay");
+  if (stepForPath === "done") parts.push("done");
+  if (authOpen || state.step === "auth") parts.push("login");
   return "/" + parts.join("/");
 }
 
@@ -2483,18 +2522,32 @@ function shallowSetUrl(url, options) {
   const now = location.pathname + location.search + location.hash;
   if (now === next) return;
   const state = shallowHistoryState(opts.state || { path: next });
-  if (opts.replace) history.replaceState(state, "", next);
-  else history.pushState(state, "", next);
+  // Use native History methods — Next.js patches history.* and soft-navigates.
+  const native = Object.getPrototypeOf(history);
+  const replaceFn =
+    (native && native.replaceState) || History.prototype.replaceState;
+  const pushFn = (native && native.pushState) || History.prototype.pushState;
+  if (opts.replace) replaceFn.call(history, state, "", next);
+  else pushFn.call(history, state, "", next);
 }
 
 function syncServiceFlowUrl() {
-  // CRITICAL: do NOT push/replace pathname while the modal is open.
-  // Next.js App Router treats path changes as soft-nav, remounts SiteFrame,
-  // and the booking dialog resets back to the homepage shell (Dell brand bug).
-  // Deep links still work on first load via applyServiceFlowFromPath().
   if (flowUrlSilent) return;
   const label = flowTitleFromState(serviceFlowState);
   if (label) document.title = label + " | SKYPC";
+
+  const dialog = serviceFlowDialog || document.getElementById("serviceFlowDialog");
+  if (!dialog || !dialog.open) return;
+
+  const path = buildServiceFlowPath(serviceFlowState);
+  if (!path) return;
+
+  // Shallow replace with __NA so Next.js does not soft-nav / remount SiteFrame.
+  // Address bar shows /laptop-repair/screen/... while the dialog stays open.
+  shallowSetUrl(path, {
+    replace: true,
+    state: { path, step: serviceFlowState.step || "" }
+  });
 }
 
 function restoreFlowEntryUrl() {
@@ -2602,32 +2655,47 @@ function parseServiceFlowPath(pathname) {
     fromAll: false,
     cart: serviceFlowState.cart || []
   };
-  if (parts[1]) {
-    const category = findFlowCategoryBySlug(flow, parts[1]);
+  const tail = parts[parts.length - 1];
+  const wantsLogin = tail === "login";
+  const wantsPay = tail === "pay";
+  const wantsDone = tail === "done";
+  const pathParts =
+    wantsLogin || wantsPay || wantsDone ? parts.slice(0, -1) : parts;
+
+  if (pathParts[1]) {
+    const category = findFlowCategoryBySlug(flow, pathParts[1]);
     if (!category) return state;
     state.category = category;
     if (category.issues && category.issues.length) state.step = "issues";
     else state.step = nextStepAfterIssue(flow);
   }
-  if (parts[2] && state.category) {
-    const issue = findFlowIssueBySlug(state.category, parts[2]);
+  if (pathParts[2] && state.category) {
+    const issue = findFlowIssueBySlug(state.category, pathParts[2]);
     if (issue) {
       state.issue = issue;
       state.step = nextStepAfterIssue(flow);
     } else {
-      const brand = findFlowBrandBySlug(flow, parts[2]);
+      const brand = findFlowBrandBySlug(flow, pathParts[2]);
       if (brand) {
         state.brand = brand;
         state.step = "confirm";
       }
     }
   }
-  if (parts[3] && state.issue) {
-    const brand = findFlowBrandBySlug(flow, parts[3]);
+  if (pathParts[3] && state.issue) {
+    const brand = findFlowBrandBySlug(flow, pathParts[3]);
     if (brand) {
       state.brand = brand;
       state.step = "confirm";
     }
+  }
+  if (wantsPay && (state.issue || state.category || (serviceFlowState.cart || []).length)) {
+    state.step = "payment";
+  }
+  if (wantsDone) state.step = "done";
+  if (wantsLogin) {
+    state.step = state.step === "categories" ? "confirm" : state.step;
+    state.openAuth = true;
   }
   return state;
 }
@@ -2648,15 +2716,22 @@ function applyServiceFlowFromPath(pathname, options) {
     category: parsed.category,
     issue: parsed.issue,
     brand: parsed.brand,
-    model: parsed.model || "",
-    cart: parsed.cart || [],
+    model: parsed.model || serviceFlowState.model || "",
+    cart: parsed.cart || serviceFlowState.cart || [],
+    visitLocation: serviceFlowState.visitLocation || null,
+    guestName: serviceFlowState.guestName || "",
+    guestPhone: serviceFlowState.guestPhone || "",
+    paymentMethod: serviceFlowState.paymentMethod || "after_service",
+    lastBooking: serviceFlowState.lastBooking || null,
     fromAll: Boolean(parsed.fromAll)
   };
   flowUrlSilent = true;
   renderServiceFlow();
   flowUrlSilent = false;
   if (!serviceFlowDialog.open) showDialog(serviceFlowDialog);
-  // Keep the landing deep-link URL as-is. Never rewrite path on step changes.
+  if (parsed.openAuth && !getCustomerSession()?.phone) {
+    openFlowAuthLayer("book");
+  }
   const label = flowTitleFromState(serviceFlowState);
   if (label) document.title = label + " | SKYPC";
   return true;
@@ -3181,12 +3256,14 @@ function openFlowAuthLayer(action) {
   });
   const dialog = ensureServiceFlowDialog();
   dialog.classList.add("has-auth-layer");
+  syncServiceFlowUrl();
   ensureFlowAuthOtpStatus().finally(() => {
     renderFlowAuthLayer();
     const layer = dialog.querySelector("#flowAuthLayer");
     if (layer) layer.hidden = false;
     const phoneInput = dialog.querySelector("#flowAuthPhone");
     if (phoneInput) setTimeout(() => phoneInput.focus(), 40);
+    syncServiceFlowUrl();
   });
 }
 
@@ -3196,6 +3273,7 @@ function closeFlowAuthLayer() {
   dialog.classList.remove("has-auth-layer");
   const layer = dialog.querySelector("#flowAuthLayer");
   if (layer) layer.hidden = true;
+  syncServiceFlowUrl();
 }
 
 function renderFlowAuthLayer() {
@@ -3371,6 +3449,16 @@ function flowBack() {
     renderServiceFlow();
     return;
   }
+  if (state.step === "done") {
+    state.step = "confirm";
+    renderServiceFlow();
+    return;
+  }
+  if (state.step === "payment") {
+    state.step = "confirm";
+    renderServiceFlow();
+    return;
+  }
   if (state.step === "brands") {
     state.brand = null;
     state.model = "";
@@ -3521,7 +3609,8 @@ function renderServiceFlow() {
   const cartSummary = dialog.querySelector("#flowCartSummary");
 
   const showBack = serviceFlowState.step === "auth" || (
-    serviceFlowState.step !== "all" && (
+    serviceFlowState.step !== "all" &&
+    serviceFlowState.step !== "done" && (
       serviceFlowState.step !== "categories" || serviceFlowState.fromAll
     )
   );
@@ -3532,6 +3621,8 @@ function renderServiceFlow() {
   dialog.classList.toggle("is-issues", serviceFlowState.step === "issues");
   dialog.classList.toggle("is-popup", isPopupStep);
   dialog.classList.toggle("is-fullpage", !isPopupStep);
+  dialog.classList.toggle("is-booked", serviceFlowState.step === "done");
+  dialog.classList.toggle("is-payment", serviceFlowState.step === "payment");
   // Popup categories may dismiss on backdrop; full-page booking must not.
   dialog.setAttribute("closedby", isPopupStep ? "any" : "closerequest");
   document.body.classList.toggle("has-flow-page", !isPopupStep);
@@ -3562,16 +3653,75 @@ function renderServiceFlow() {
     kicker.textContent =
       serviceFlowState.step === "all"
         ? "All services"
-        : serviceFlowState.step === "confirm"
-          ? "Confirm visit"
-          : serviceFlowState.step === "auth"
-            ? "Login required"
-            : serviceFlowState.step === "brands"
-              ? "Choose brand"
-              : (flow && flow.title) || "Book a visit";
+        : serviceFlowState.step === "done"
+          ? "Booking confirmed"
+          : serviceFlowState.step === "payment"
+            ? "Payment"
+            : serviceFlowState.step === "confirm"
+              ? "Confirm visit"
+              : serviceFlowState.step === "auth"
+                ? "Login required"
+                : serviceFlowState.step === "brands"
+                  ? "Choose brand"
+                  : (flow && flow.title) || "Book a visit";
   }
 
-  if (serviceFlowState.step === "all") {
+  if (serviceFlowState.step === "done") {
+    const booking = serviceFlowState.lastBooking || {};
+    const entry = booking.entry || {};
+    const totals = booking.totals || {};
+    const payLabel = paymentMethodLabel(booking.paymentMethod || serviceFlowState.paymentMethod);
+    const bookingCode = booking.savedId
+      ? String(booking.savedId).slice(-8).toUpperCase()
+      : String(entry.id || Date.now()).slice(-8).toUpperCase();
+    title.textContent = "Booking confirmed";
+    setFlowLead(lead, "You will get a call from SKYPC to confirm the visit time");
+    body.replaceChildren();
+    const done = document.createElement("div");
+    done.className = "flow-book-done";
+    done.innerHTML =
+      '<div class="flow-book-done-hero" aria-hidden="true">' +
+        '<span class="flow-book-done-check">✓</span>' +
+      "</div>" +
+      "<h3>Booking confirmed</h3>" +
+      '<p class="flow-book-done-lead">Your service request is placed. Our team will call you shortly to confirm the slot.</p>' +
+      '<section class="flow-book-done-card">' +
+        '<p class="flow-checkout-kicker">Booking summary</p>' +
+        '<div class="flow-book-done-code"><span>Booking ID</span><strong>' +
+          escapeFlowText(bookingCode) +
+        "</strong></div>" +
+        "<div><span>Service</span><strong>" + escapeFlowText(entry.service || "") + "</strong></div>" +
+        "<div><span>Issue</span><strong>" + escapeFlowText(entry.issue || "") + "</strong></div>" +
+        "<div><span>Name</span><strong>" + escapeFlowText(entry.name || "") + "</strong></div>" +
+        "<div><span>Mobile</span><strong>+91 " + escapeFlowText(entry.mobile || "") + "</strong></div>" +
+        (entry.area
+          ? "<div><span>Location</span><strong>" + escapeFlowText(entry.area) + "</strong></div>"
+          : "") +
+        "<div><span>Payment mode</span><strong>" + escapeFlowText(payLabel) + "</strong></div>" +
+        "<div><span>Amount to pay</span><strong>" +
+          escapeFlowText(formatFlowRupee(totals.payTotal || 0)) +
+        "</strong></div>" +
+        (booking.saveError
+          ? '<p class="flow-book-done-id is-warn">Saved on device · admin sync pending</p>'
+          : '<p class="flow-book-done-id">Saved to admin · track in My bookings</p>') +
+      "</section>" +
+      '<div class="flow-book-done-next">' +
+        "<strong>What next?</strong>" +
+        "<ul>" +
+          "<li>SKYPC will call to confirm your visit</li>" +
+          "<li>Technician reaches your address</li>" +
+          "<li>Pay after service via " + escapeFlowText(payLabel) + "</li>" +
+        "</ul>" +
+      "</div>" +
+      '<div class="flow-book-done-actions">' +
+        '<a class="flow-book-done-close is-primary" href="/account/orders">View my bookings</a>' +
+        '<button class="flow-book-done-close" type="button" data-flow-done-close>Done</button>' +
+      "</div>" +
+      '<p class="flow-book-done-note">No advance paid online · final amount after on-site check</p>';
+    body.append(done);
+  } else if (serviceFlowState.step === "payment") {
+    renderFlowPaymentStep(dialog, flow, title, lead, body);
+  } else if (serviceFlowState.step === "all") {
     title.textContent = "What do you need help with?";
     setFlowLead(lead, "Choose a service to continue");
     body.replaceChildren();
@@ -3788,8 +3938,8 @@ function renderServiceFlow() {
     setFlowLead(
       lead,
       customer?.phone
-        ? "Review services and confirm your doorstep visit"
-        : "Login to book · cart and estimate stay on the right"
+        ? "Review cart · next step is payment & confirm"
+        : "Login to continue · cart stays saved"
     );
     body.replaceChildren();
     const card = document.createElement("div");
@@ -4003,8 +4153,9 @@ function renderServiceFlow() {
               "<strong>" + escapeFlowText(formatFlowRupee(totals.payTotal)) + "</strong>" +
               '<button type="button" class="flow-checkout-breakup" data-flow-view-breakup>View breakup</button>' +
             "</div>" +
-            '<button class="flow-checkout-pay-cta" type="button" data-flow-book-one>' +
-              (customer?.phone ? "Book visit" : "Login to continue") +
+            '<button class="flow-checkout-pay-cta" type="button" data-flow-book-one' +
+              (!lineItems.length ? " disabled" : "") + ">" +
+              (customer?.phone ? "Proceed to payment" : "Login to continue") +
             "</button>" +
           "</div>" +
           '<div class="flow-confirm-trust" aria-hidden="true">' +
@@ -4041,11 +4192,16 @@ function renderServiceFlow() {
   const sideColEl = dialog.querySelector("#flowSideCol");
   const sideVisible = Boolean(sideColEl && !sideColEl.hidden);
   const isConfirmStep = serviceFlowState.step === "confirm";
+  const isPaymentStep = serviceFlowState.step === "payment";
+  const isDoneStep = serviceFlowState.step === "done";
   const isMobileCheckout =
-    isConfirmStep && !window.matchMedia("(min-width: 641px)").matches;
+    (isConfirmStep || isPaymentStep) &&
+    !window.matchMedia("(min-width: 641px)").matches;
   const showFootCart =
     cartCountNum > 0 &&
     !isConfirmStep &&
+    !isPaymentStep &&
+    !isDoneStep &&
     (!sideVisible || isPopupStep);
 
   if (isMobileCheckout && foot) {
@@ -4092,7 +4248,8 @@ function renderServiceFlow() {
   }
 
   if (sideCart) {
-    sideCart.hidden = !sideVisible || isPopupStep || isConfirmStep;
+    sideCart.hidden =
+      !sideVisible || isPopupStep || isConfirmStep || isPaymentStep || isDoneStep;
     sideCart.classList.toggle("is-ready", cartCountNum > 0);
     if (sideCount) sideCount.textContent = cartLabel;
     if (sideHint) {
@@ -4104,8 +4261,150 @@ function renderServiceFlow() {
     if (sideCta) sideCta.textContent = cartCountNum ? "View cart" : "View cart";
   }
 
-  dialog.classList.toggle("is-checkout", isConfirmStep);
+  dialog.classList.toggle("is-checkout", isConfirmStep || isPaymentStep);
   syncServiceFlowUrl();
+}
+
+function paymentMethodLabel(method) {
+  const key = String(method || "after_service");
+  if (key === "upi") return "UPI after service";
+  if (key === "card") return "Card after service";
+  if (key === "cash") return "Cash on visit";
+  return "Pay after service";
+}
+
+function renderFlowPaymentStep(dialog, flow, title, lead, body) {
+  const customer = getCustomerSession();
+  const lineItems = serviceFlowState.cart.slice();
+  const totals = checkoutTotals(lineItems);
+  const method = serviceFlowState.paymentMethod || "after_service";
+  title.textContent = "Payment";
+  setFlowLead(lead, "Urban-style checkout · no online advance · confirm to place booking");
+  body.replaceChildren();
+  const card = document.createElement("div");
+  card.className = "flow-confirm flow-checkout flow-payment";
+  const methods = [
+    {
+      id: "after_service",
+      title: "Pay after service",
+      hint: "Recommended · pay technician after work is done",
+      badge: "Best"
+    },
+    {
+      id: "upi",
+      title: "UPI",
+      hint: "GPay / PhonePe / Paytm after visit",
+      badge: ""
+    },
+    {
+      id: "card",
+      title: "Credit / Debit card",
+      hint: "Card payment after on-site confirmation",
+      badge: ""
+    },
+    {
+      id: "cash",
+      title: "Cash",
+      hint: "Pay cash to technician on visit",
+      badge: ""
+    }
+  ];
+  const methodHtml = methods
+    .map((item) => {
+      const selected = method === item.id;
+      return (
+        '<button type="button" class="flow-pay-method' +
+          (selected ? " is-selected" : "") +
+          '" data-flow-pay-method="' +
+          item.id +
+          '" aria-pressed="' +
+          (selected ? "true" : "false") +
+          '">' +
+          '<span class="flow-pay-method-radio" aria-hidden="true"></span>' +
+          "<span>" +
+            "<strong>" +
+            escapeFlowText(item.title) +
+            "</strong>" +
+            "<em>" +
+            escapeFlowText(item.hint) +
+            "</em>" +
+          "</span>" +
+          (item.badge
+            ? '<span class="flow-pay-method-badge">' + escapeFlowText(item.badge) + "</span>"
+            : "") +
+        "</button>"
+      );
+    })
+    .join("");
+
+  card.innerHTML =
+    '<div class="flow-checkout-grid">' +
+      '<div class="flow-checkout-main">' +
+        '<section class="flow-checkout-account is-user">' +
+          '<p class="flow-checkout-kicker">Paying as</p>' +
+          '<div class="flow-checkout-user">' +
+            '<div class="flow-account-avatar" aria-hidden="true">' +
+              escapeFlowText(((customer && customer.name) || "U").slice(0, 1).toUpperCase()) +
+            "</div>" +
+            '<div class="flow-checkout-user-copy">' +
+              "<strong>" + escapeFlowText((customer && customer.name) || "Customer") + "</strong>" +
+              "<span>+91 " +
+                escapeFlowText(maskCustomerPhone((customer && customer.phone) || "")) +
+              "</span>" +
+            "</div>" +
+          "</div>" +
+        "</section>" +
+        '<section class="flow-pay-gateway">' +
+          '<p class="flow-checkout-kicker">Payment gateway</p>' +
+          "<h3>Choose how you want to pay</h3>" +
+          '<p class="flow-checkout-copy">No online charge now. Final amount after on-site check — like Urban Company home services.</p>' +
+          '<div class="flow-pay-methods" role="listbox" aria-label="Payment methods">' +
+            methodHtml +
+          "</div>" +
+          '<div class="flow-pay-secure" aria-hidden="true">' +
+            "<span>🔒 Secure booking</span>" +
+            "<span>✓ No advance</span>" +
+            "<span>✓ Pay after service</span>" +
+          "</div>" +
+        "</section>" +
+      "</div>" +
+      '<aside class="flow-checkout-side" aria-label="Payment summary">' +
+        '<section class="flow-checkout-pay" id="flowPayBreakup">' +
+          '<p class="flow-checkout-kicker">Payment summary</p>' +
+          '<div class="flow-checkout-pay-row">' +
+            "<span>Item total</span>" +
+            "<strong>" + escapeFlowText(formatFlowRupee(totals.itemTotal)) + "</strong>" +
+          "</div>" +
+          '<div class="flow-checkout-pay-row">' +
+            "<span>Taxes and Fee</span>" +
+            "<strong>" + escapeFlowText(formatFlowRupee(totals.visitFee)) + "</strong>" +
+          "</div>" +
+          '<div class="flow-checkout-pay-row is-total">' +
+            "<span>Amount to pay later</span>" +
+            "<strong>" + escapeFlowText(formatFlowRupee(totals.payTotal)) + "</strong>" +
+          "</div>" +
+          '<p class="flow-checkout-pay-note">Selected · ' +
+            escapeFlowText(paymentMethodLabel(method)) +
+            "</p>" +
+        "</section>" +
+        '<div class="flow-checkout-amount-bar">' +
+          "<div>" +
+            "<span>To pay later</span>" +
+            "<strong>" + escapeFlowText(formatFlowRupee(totals.payTotal)) + "</strong>" +
+          "</div>" +
+          '<button class="flow-checkout-pay-cta" type="button" data-flow-confirm-booking' +
+            (flowCheckoutBusy || !lineItems.length ? " disabled" : "") + ">" +
+            (flowCheckoutBusy ? "Placing request…" : "Confirm booking") +
+          "</button>" +
+        "</div>" +
+        '<div class="flow-confirm-trust" aria-hidden="true">' +
+          "<span>✓ Admin entry</span>" +
+          "<span>✓ Call confirm</span>" +
+          "<span>✓ Pay later</span>" +
+        "</div>" +
+      "</aside>" +
+    "</div>";
+  body.append(card);
 }
 
 function currentFlowCartItem() {
@@ -4221,17 +4520,105 @@ function addFlowItemToCart() {
   }, 450);
 }
 
-function continueFlowBooking() {
-  const cart = serviceFlowState.cart.slice();
-  const canUseCurrent = serviceFlowState.step === "confirm" && (serviceFlowState.issue || serviceFlowState.category);
-  if (canUseCurrent) {
-    const live = currentFlowCartItem();
-    if (live) cart.push(live);
+function syncCheckoutGuestFields() {
+  const dialog = serviceFlowDialog || document.getElementById("serviceFlowDialog");
+  if (!dialog) return;
+  const nameInput = dialog.querySelector("#flowGuestName");
+  const phoneInput = dialog.querySelector("#flowGuestPhone");
+  if (nameInput) serviceFlowState.guestName = String(nameInput.value || "").trim().slice(0, 60);
+  if (phoneInput) {
+    serviceFlowState.guestPhone = String(phoneInput.value || "").replace(/\D/g, "").slice(0, 10);
+    phoneInput.value = serviceFlowState.guestPhone;
   }
-  if (!cart.length) return;
+}
 
-  const primary = cart[0];
-  const issueText = cart
+function ensureCartHasPendingSelection() {
+  const live = currentFlowCartItem();
+  if (!live) return;
+  const exists = serviceFlowState.cart.some(
+    (item) => checkoutItemKey(item) === checkoutItemKey(live)
+  );
+  if (!exists) serviceFlowState.cart.push({ ...live });
+}
+
+function validateFlowCheckoutReady() {
+  readFlowModelInput();
+  ensureCartHasPendingSelection();
+  const items = serviceFlowState.cart.slice();
+  if (!items.length) {
+    showFlowToast("Add a service to book");
+    return null;
+  }
+  const customer = getCustomerSession();
+  if (!customer?.phone) {
+    openFlowAuthLayer("book");
+    return null;
+  }
+  const name = String(customer.name || serviceFlowState.guestName || "").trim();
+  if (name.length < 2) {
+    showFlowToast("Complete your name in account, then book");
+    return null;
+  }
+  let visit = serviceFlowState.visitLocation || null;
+  if (!visit && customer.address) {
+    visit = {
+      plotNo: "",
+      streetAddress: customer.address,
+      address: customer.address,
+      pincode: customer.pincode || "",
+      lat: null,
+      lng: null
+    };
+    serviceFlowState.visitLocation = visit;
+  }
+  const areaValue = String(
+    (visit && (visit.address || formatBookingFullAddress(visit.plotNo, visit.streetAddress))) || ""
+  ).trim();
+  if (areaValue.length < 2) {
+    showFlowToast("Pin your visit address on the map");
+    const mapBtn = serviceFlowDialog?.querySelector("[data-flow-open-map]");
+    const locationCard = serviceFlowDialog?.querySelector(".flow-checkout-location");
+    if (locationCard) locationCard.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (mapBtn) mapBtn.focus();
+    return null;
+  }
+  if (!/\bjaipur\b/i.test(areaValue) && !(visit?.lat && visit?.lng)) {
+    showFlowToast("Bookings are available in Jaipur only");
+    return null;
+  }
+  return {
+    items,
+    customer,
+    name,
+    mobile: String(customer.phone).replace(/\D/g, "").slice(-10),
+    visit,
+    areaValue: /\bjaipur\b/i.test(areaValue) ? areaValue : areaValue + ", Jaipur"
+  };
+}
+
+function continueFlowBooking() {
+  const ready = validateFlowCheckoutReady();
+  if (!ready) return;
+  if (!serviceFlowState.paymentMethod) serviceFlowState.paymentMethod = "after_service";
+  serviceFlowState.step = "payment";
+  renderServiceFlow();
+  showFlowToast("Choose payment · then confirm booking");
+}
+
+async function submitFlowCheckoutBooking() {
+  if (flowCheckoutBusy) return;
+  const ready = validateFlowCheckoutReady();
+  if (!ready) {
+    if (serviceFlowState.step === "payment") {
+      serviceFlowState.step = "confirm";
+      renderServiceFlow();
+    }
+    return;
+  }
+
+  const { items, customer, name, mobile, visit, areaValue } = ready;
+  const primary = items[0];
+  const issueText = items
     .map((item) => {
       const bits = [item.issue];
       if (item.brand) bits.push(item.brand);
@@ -4240,46 +4627,56 @@ function continueFlowBooking() {
       return item.price ? bit + " · from " + item.price : bit;
     })
     .join("; ");
-  const customer = getCustomerSession();
-  const params = new URLSearchParams({
-    service: primary.service,
-    issue: issueText
-  });
-  if (primary.brand) params.set("brand", primary.brand);
-  if (primary.model) params.set("model", primary.model);
-  if (primary.price) params.set("price", primary.price);
-  if (customer?.phone) params.set("phone", customer.phone);
-  if (customer?.name) params.set("name", customer.name);
-  const visit = serviceFlowState.visitLocation;
-  if (visit && (visit.address || visit.streetAddress)) {
-    try {
-      sessionStorage.setItem("skypc-visit-location", JSON.stringify(visit));
-    } catch (error) {
-      /* ignore */
-    }
-  } else if (customer?.address) {
-    try {
-      sessionStorage.setItem(
-        "skypc-visit-location",
-        JSON.stringify({
-          plotNo: "",
-          streetAddress: customer.address,
-          address: customer.address,
-          pincode: customer.pincode || "",
-          lat: null,
-          lng: null
-        })
-      );
-    } catch (error) {
-      /* ignore */
-    }
+  const totals = checkoutTotals(items);
+  const payMethod = serviceFlowState.paymentMethod || "after_service";
+  const entry = {
+    id: Date.now(),
+    name,
+    mobile,
+    service: primary.service || (serviceFlows[serviceFlowState.serviceKey]?.title) || "Service",
+    device: [primary.category, primary.brand, primary.model].filter(Boolean).join(" · ") || "Device",
+    area: areaValue,
+    lat: visit?.lat ?? null,
+    lng: visit?.lng ?? null,
+    issue: issueText,
+    plan: paymentMethodLabel(payMethod),
+    status: "new",
+    t: Date.now()
+  };
+  flowCheckoutBusy = true;
+  renderServiceFlow();
+
+  let saved = null;
+  let saveError = "";
+  try {
+    const result = await saveBooking(entry);
+    saved = result?.item || null;
+  } catch (error) {
+    saveError = error?.message || "Could not save to admin inbox";
   }
-  const bookUrl = "/book?" + params.toString();
-  flowUrlSilent = true;
-  if (serviceFlowDialog && serviceFlowDialog.open) {
-    try { serviceFlowDialog.close(); } catch (error) { /* ignore */ }
+
+  serviceFlowState.lastBooking = {
+    entry,
+    items,
+    totals,
+    paymentMethod: payMethod,
+    savedId: saved?.id || entry.serverId || "",
+    saveError
+  };
+  serviceFlowState.cart = [];
+  serviceFlowState.issue = null;
+  serviceFlowState.brand = null;
+  serviceFlowState.model = "";
+  serviceFlowState.step = "done";
+  flowCheckoutBusy = false;
+  renderServiceFlow();
+  showFlowToast("Booking confirmed");
+  trackClick("book");
+  try {
+    refreshHeaderOpenOrders();
+  } catch (error) {
+    /* ignore */
   }
-  window.location.assign(bookUrl);
 }
 
 function wireServiceFlowDialog() {
@@ -4297,6 +4694,8 @@ function wireServiceFlowDialog() {
       "is-fullpage",
       "is-issues",
       "is-checkout",
+      "is-payment",
+      "is-booked",
       "has-cart",
       "has-auth-layer",
       "has-cart-layer",
@@ -4313,8 +4712,13 @@ function wireServiceFlowDialog() {
       model: "",
       cart: Array.isArray(serviceFlowState.cart) ? serviceFlowState.cart : [],
       visitLocation: serviceFlowState.visitLocation || null,
+      guestName: serviceFlowState.guestName || "",
+      guestPhone: serviceFlowState.guestPhone || "",
+      paymentMethod: serviceFlowState.paymentMethod || "after_service",
+      lastBooking: null,
       fromAll: false
     };
+    flowCheckoutBusy = false;
     if (!flowUrlSilent) restoreFlowEntryUrl();
   });
   // While we swap step DOM, ignore cancel/light-dismiss from the same tap.
@@ -4496,6 +4900,23 @@ function wireServiceFlowDialog() {
       requireCustomerThen("book");
       return;
     }
+    if (target.closest("[data-flow-confirm-booking]")) {
+      submitFlowCheckoutBooking();
+      return;
+    }
+    const payMethodBtn = target.closest("[data-flow-pay-method]");
+    if (payMethodBtn) {
+      serviceFlowState.paymentMethod = payMethodBtn.dataset.flowPayMethod || "after_service";
+      renderServiceFlow();
+      return;
+    }
+    if (target.closest("[data-flow-done-close]")) {
+      flowUrlSilent = true;
+      try { serviceFlowDialog.close(); } catch (error) { /* ignore */ }
+      flowUrlSilent = false;
+      restoreFlowEntryUrl();
+      return;
+    }
     if (target.closest("[data-flow-continue]")) {
       if (!serviceFlowState.cart.length) return;
       openFlowCartLayer();
@@ -4518,7 +4939,26 @@ function wireServiceFlowDialog() {
     }
     if (target.closest("[data-flow-cart-proceed]")) {
       closeFlowCartLayer();
-      requireCustomerThen("book");
+      if (!serviceFlowState.issue && !serviceFlowState.category && serviceFlowState.cart.length) {
+        const first = serviceFlowState.cart[0];
+        serviceFlowState.serviceKey = first.service || serviceFlowState.serviceKey;
+        serviceFlowState.brand = first.brand || "";
+        serviceFlowState.model = first.model || "";
+        serviceFlowState.issue = {
+          id: "cart",
+          name: first.issue || "Service",
+          price: first.price || "",
+          description: first.description || ""
+        };
+        serviceFlowState.category = {
+          id: "cart",
+          name: first.category || first.service || "Service",
+          icon: "screen"
+        };
+      }
+      serviceFlowState.step = "confirm";
+      renderServiceFlow();
+      showFlowToast("Review cart · login if needed");
       return;
     }
     const removeCart = target.closest("[data-flow-cart-remove]");
@@ -4646,6 +5086,15 @@ function wireServiceFlowDialog() {
     }
     if (target.id === "flowAuthPassword") {
       flowAuthUi.password = target.value.slice(0, 72);
+      return;
+    }
+    if (target.id === "flowGuestName") {
+      serviceFlowState.guestName = target.value.trim().slice(0, 60);
+      return;
+    }
+    if (target.id === "flowGuestPhone") {
+      serviceFlowState.guestPhone = target.value.replace(/\D/g, "").slice(0, 10);
+      target.value = serviceFlowState.guestPhone;
     }
   });
   serviceFlowDialog.addEventListener("keydown", (event) => {
@@ -4726,28 +5175,44 @@ function decorateServiceSlugLinks() {
   });
 }
 
-/** Relative legacy hrefs break under /laptop-repair/... deep links — always resolve from site root. */
+/** Relative legacy hrefs/assets break under /laptop-repair/... deep links — always resolve from site root. */
+function rootAbsoluteUrl(value) {
+  const href = String(value || "").trim();
+  if (!href || href.charAt(0) === "#" || href.charAt(0) === "/" || href.startsWith("data:")) {
+    return href;
+  }
+  if (/^(https?:|mailto:|tel:|whatsapp:|javascript:)/i.test(href)) return href;
+  try {
+    let raw = href.replace(/^\.\//, "");
+    while (raw.indexOf("../") === 0) raw = raw.slice(3);
+    const abs = new URL(raw, window.location.origin + "/");
+    let path = abs.pathname || "/";
+    if (/\/index\.html$/i.test(path)) {
+      path = path.replace(/\/index\.html$/i, "") || "/";
+    } else if (/\.html$/i.test(path)) {
+      path = path.replace(/\.html$/i, "") || "/";
+    }
+    if (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
+    return path + abs.search + abs.hash;
+  } catch (error) {
+    return href;
+  }
+}
+
 function normalizeSiteLinks() {
   document.querySelectorAll("a[href]").forEach((anchor) => {
     const href = anchor.getAttribute("href");
     if (!href || href.charAt(0) === "#" || href.charAt(0) === "/") return;
     if (/^(https?:|mailto:|tel:|whatsapp:|javascript:)/i.test(href)) return;
-    try {
-      let raw = href.trim();
-      // Drop leading ./ or ../ so book/about/services always map from domain root.
-      raw = raw.replace(/^\.\//, "");
-      while (raw.indexOf("../") === 0) raw = raw.slice(3);
-      const abs = new URL(raw, window.location.origin + "/");
-      let path = abs.pathname || "/";
-      if (/\/index\.html$/i.test(path)) {
-        path = path.replace(/\/index\.html$/i, "") || "/";
-      } else if (/\.html$/i.test(path)) {
-        path = path.replace(/\.html$/i, "") || "/";
-      }
-      if (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
-      anchor.setAttribute("href", path + abs.search + abs.hash);
-    } catch (error) {
-      /* keep original href */
+    anchor.setAttribute("href", rootAbsoluteUrl(href));
+  });
+  document.querySelectorAll("img[src], source[src], video[poster]").forEach((node) => {
+    const attr = node.hasAttribute("poster") ? "poster" : "src";
+    const value = node.getAttribute(attr);
+    if (!value || value.charAt(0) === "/" || value.charAt(0) === "#" || value.startsWith("data:")) return;
+    if (/^(https?:|blob:)/i.test(value)) return;
+    if (/^(?:\.\.\/|\.\/)?(?:images|css|js)\//i.test(value)) {
+      node.setAttribute(attr, rootAbsoluteUrl(value));
     }
   });
 }

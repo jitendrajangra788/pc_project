@@ -3,7 +3,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  // Localhost uses SQLite. Vercel production uses prisma/schema.postgres.prisma.
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 

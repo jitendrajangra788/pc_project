@@ -26,6 +26,14 @@ export default function SiteFrame({ html, kind }) {
     load.then((mod) => {
       if (cancel) return;
       stop = (kind === "desk" ? mod.bootDesk() : mod.bootSite()) || function () {};
+      // After soft remount, restore open booking flow from the address-bar path.
+      try {
+        if (kind !== "desk" && typeof mod.syncSiteFromLocation === "function") {
+          mod.syncSiteFromLocation();
+        }
+      } catch (error) {
+        /* ignore */
+      }
     });
 
     return () => {

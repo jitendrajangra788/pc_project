@@ -7,7 +7,7 @@ import {
 } from "@/lib/customer-auth";
 import { writeCustomerSessionCookie } from "@/lib/customer-session";
 import { isMsg91Configured, normalizeIndianMobile, verifyMsg91Otp } from "@/lib/msg91";
-import { getPrisma, isCmsDatabaseReady } from "@/lib/prisma";
+import { getPrisma, isCmsDatabaseReady, publicDbError } from "@/lib/prisma";
 
 const schema = z.object({
   phone: z.string().trim().min(10).max(15),
@@ -66,6 +66,6 @@ export async function POST(request) {
       return jsonError("Enter phone, OTP and new password.", 400);
     }
     console.error("customer reset password failed", error);
-    return jsonError(error.message || "Failed to reset password", 500);
+    return jsonError(publicDbError(error, "Failed to reset password."), 503);
   }
 }

@@ -5968,10 +5968,360 @@ body.has-flow-page .wa-float {
   font-weight: 800;
   cursor: pointer;
   transition: background 140ms ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 .flow-checkout-pay-cta:hover {
   background: #5a2f8a;
+}
+
+.flow-checkout-pay-cta:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.flow-checkout-pay-cta.is-wa {
+  background: #128c7e;
+}
+
+.flow-checkout-pay-cta.is-wa:hover {
+  background: #0f7a6e;
+}
+
+.flow-wa-ico {
+  flex: 0 0 auto;
+}
+
+.flow-checkout-guest-fields {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.flow-checkout-optional-login {
+  margin: 14px 0 0;
+  color: #6b7280;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.flow-checkout-optional-login button,
+.flow-checkout-optional-login a {
+  border: 0;
+  background: transparent;
+  color: #6b3fa0;
+  font: inherit;
+  font-weight: 720;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.flow-checkout-optional-login a:hover,
+.flow-checkout-optional-login button:hover {
+  text-decoration: underline;
+}
+
+.flow-book-done {
+  max-width: 440px;
+  margin: 8px auto 24px;
+  padding: 8px 4px 24px;
+  text-align: center;
+}
+
+.flow-book-done-hero {
+  display: grid;
+  place-items: center;
+  margin: 8px auto 18px;
+}
+
+.flow-book-done-check {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #19c37d, #0f9f66);
+  color: #fff;
+  font-size: 2rem;
+  font-weight: 800;
+  box-shadow: 0 12px 28px rgba(15, 159, 102, 0.28);
+  animation: flowBookPop 420ms ease both;
+}
+
+@keyframes flowBookPop {
+  from {
+    transform: scale(0.72);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.flow-book-done h3 {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #111827;
+}
+
+.flow-book-done-lead {
+  margin: 8px 0 0;
+  color: #6b7280;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.flow-book-done-card {
+  margin-top: 20px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid #e8e8ec;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  text-align: left;
+  display: grid;
+  gap: 10px;
+}
+
+.flow-book-done-card > div {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+.flow-book-done-card span {
+  color: #6b7280;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.flow-book-done-card strong {
+  color: #111827;
+  font-size: 13.5px;
+  font-weight: 720;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.flow-book-done-id {
+  margin: 4px 0 0;
+  padding-top: 10px;
+  border-top: 1px dashed #e5e7eb;
+  color: #6b3fa0;
+  font-size: 12.5px;
+  font-weight: 740;
+}
+
+.flow-book-done-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.flow-book-done-wa,
+.flow-book-done-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 780;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.flow-book-done-wa {
+  background: #128c7e;
+  color: #fff;
+  border: 0;
+}
+
+.flow-book-done-wa:hover {
+  background: #0f7a6e;
+}
+
+.flow-book-done-close {
+  background: #fff;
+  color: #111827;
+  border: 1px solid #e5e7eb;
+}
+
+.flow-book-done-close:hover {
+  background: #f9fafb;
+}
+
+.flow-book-done-note {
+  margin: 14px 0 0;
+  color: #9ca3af;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.flow-book-done-id.is-warn {
+  color: #b45309;
+}
+
+.flow-book-done-close.is-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: #6b7280;
+  min-height: 40px;
+}
+
+.flow-book-done-close.is-primary {
+  background: #6b3fa0;
+  color: #fff;
+  border: 0;
+}
+
+.flow-book-done-close.is-primary:hover {
+  background: #5a2f8a;
+}
+
+.flow-book-done-code {
+  padding-bottom: 10px;
+  margin-bottom: 2px;
+  border-bottom: 1px dashed #e5e7eb;
+}
+
+.flow-book-done-code strong {
+  letter-spacing: 0.06em;
+  color: #6b3fa0 !important;
+}
+
+.flow-book-done-next {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid #eef2f7;
+  text-align: left;
+}
+
+.flow-book-done-next strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 780;
+  color: #111827;
+}
+
+.flow-book-done-next ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: #4b5563;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+.flow-book-done-next li + li {
+  margin-top: 4px;
+}
+
+.flow-pay-gateway {
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid #e8e8ec;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+.flow-pay-gateway h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 780;
+  letter-spacing: -0.02em;
+  color: #111827;
+}
+
+.flow-pay-methods {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.flow-pay-method {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 14px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #e5e7eb;
+  background: #fff;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+
+.flow-pay-method strong {
+  display: block;
+  color: #111827;
+  font-size: 14.5px;
+  font-weight: 760;
+}
+
+.flow-pay-method em {
+  display: block;
+  margin-top: 2px;
+  color: #6b7280;
+  font-size: 12.5px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.flow-pay-method-radio {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #cbd5e1;
+  box-shadow: inset 0 0 0 3px #fff;
+  background: #fff;
+}
+
+.flow-pay-method.is-selected {
+  border-color: #6b3fa0;
+  background: #faf7ff;
+  box-shadow: 0 0 0 3px rgba(107, 63, 160, 0.12);
+}
+
+.flow-pay-method.is-selected .flow-pay-method-radio {
+  border-color: #6b3fa0;
+  background: #6b3fa0;
+}
+
+.flow-pay-method-badge {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #efe7ff;
+  color: #6b3fa0;
+  font-size: 11px;
+  font-weight: 780;
+}
+
+.flow-pay-secure {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 14px;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 650;
 }
 
 .flow-checkout .flow-confirm-trust {
@@ -13151,6 +13501,12 @@ body.has-map-picker {
   .flow-auth-submit:hover,
   .map-picker-confirm:hover {
     filter: brightness(1.04);
+  }
+
+  .flow-book-done-close.is-primary {
+    background: var(--btn-brand) !important;
+    color: #fff !important;
+    border-color: transparent !important;
   }
 
   .btn.btn-ghost,

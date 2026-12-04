@@ -639,11 +639,12 @@ export default function CustomerAccount({ section = null }) {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not send OTP.");
+      const hint = data.debugOtp ? ` · Local OTP: ${data.debugOtp}` : "";
       setSignup((prev) => ({
         ...prev,
         busy: false,
         otpSent: true,
-        status: data.message || "OTP sent.",
+        status: (data.message || "OTP sent.") + hint,
         cooldown: Number(data.cooldownSec) || 45
       }));
     } catch (error) {
@@ -793,11 +794,12 @@ export default function CustomerAccount({ section = null }) {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not send OTP.");
+      const hint = data.debugOtp ? ` · Local OTP: ${data.debugOtp}` : "";
       setForgot((prev) => ({
         ...prev,
         busy: false,
         phase: "reset",
-        status: data.message || "OTP sent.",
+        status: (data.message || "OTP sent.") + hint,
         cooldown: Number(data.cooldownSec) || 45
       }));
     } catch (error) {

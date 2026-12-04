@@ -12,7 +12,7 @@ import {
   normalizeIndianMobile,
   verifyMsg91Otp
 } from "@/lib/msg91";
-import { getPrisma, isCmsDatabaseReady } from "@/lib/prisma";
+import { getPrisma, isCmsDatabaseReady, publicDbError } from "@/lib/prisma";
 
 const schema = z.object({
   phone: z.string().trim().min(10).max(15),

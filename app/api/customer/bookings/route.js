@@ -1,6 +1,6 @@
 import { jsonError } from "@/lib/cms";
 import { readCustomerSession } from "@/lib/customer-session";
-import { getPrisma, isCmsDatabaseReady } from "@/lib/prisma";
+import { getPrisma, isCmsDatabaseReady, publicDbError } from "@/lib/prisma";
 
 export async function GET() {
   try {
@@ -41,6 +41,6 @@ export async function GET() {
     });
   } catch (error) {
     console.error("customer bookings failed", error);
-    return jsonError(error.message || "Failed to load bookings", 500);
+    return jsonError(publicDbError(error, "Failed to load bookings."), 503);
   }
 }

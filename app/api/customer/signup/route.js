@@ -14,7 +14,7 @@ import {
   isMsg91Configured,
   verifyMsg91Otp
 } from "@/lib/msg91";
-import { getPrisma, isCmsDatabaseReady } from "@/lib/prisma";
+import { getPrisma, isCmsDatabaseReady, publicDbError } from "@/lib/prisma";
 
 const schema = z.object({
   name: z.string().trim().min(2).max(80),
@@ -106,6 +106,6 @@ export async function POST(request) {
       return jsonError("Fill name, phone, email, address and password.", 400);
     }
     console.error("customer signup failed", error);
-    return jsonError(error.message || "Signup failed", 500);
+    return jsonError(publicDbError(error, "Signup failed. Please try again."), 503);
   }
 }

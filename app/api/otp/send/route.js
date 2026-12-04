@@ -1,11 +1,6 @@
 import { z } from "zod";
 import { jsonError } from "@/lib/cms";
-import {
-  isMsg91Configured,
-  normalizeIndianMobile,
-  resendMsg91Otp,
-  sendMsg91Otp
-} from "@/lib/msg91";
+import { dispatchOtp, isMsg91Configured, normalizeIndianMobile } from "@/lib/msg91";
 
 const schema = z.object({
   phone: z.string().trim().min(10).max(15),
@@ -32,33 +27,17 @@ export async function POST(request) {
       return jsonError(`Please wait ${waitSec}s before requesting another OTP.`, 429);
     }
 
-    // Prefer a fresh Send OTP. MSG91 retry fails with "No OTP request found..."
-    // when no active session exists, so fall back to send on retry errors.
-    let result = body.resend
-      ? await resendMsg91Otp(phone)
-      : await sendMsg91Otp(phone, { otpLength: 4, otpExpiry: 5 });
-
-    const retryMiss =
-      body.resend &&
-      !result.ok &&
-      /no otp request found/i.test(String(result.data?.message || ""));
-
-    if (retryMiss) {
-      result = await sendMsg91Otp(phone, { otpLength: 4, otpExpiry: 5 });
-    }
-
+    const result = await dispatchOtp(phone, { resend: Boolean(body.resend) });
     if (!result.ok) {
-      const message =
-        result.data?.message ||
-        (body.resend ? "Could not resend OTP." : "Could not send OTP.");
-      return jsonError(String(message), 502);
+      return jsonError(result.error || "Could not send OTP.", 502);
     }
 
     lastSendByPhone.set(phone, now);
     return Response.json({
       ok: true,
-      message: body.resend || retryMiss ? "OTP resent." : "OTP sent to your mobile.",
-      cooldownSec: Math.ceil(COOLDOWN_MS / 1000)
+      message: result.message || (body.resend ? "OTP resent." : "OTP sent to your mobile."),
+      cooldownSec: Math.ceil(COOLDOWN_MS / 1000),
+      ...(result.debugOtp ? { debugOtp: result.debugOtp } : {})
     });
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Enter a valid mobile number.", 400);
