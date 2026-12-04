@@ -5,6 +5,7 @@ import {
   ALLOWED_MIME,
   MAX_UPLOAD_BYTES,
   buildUploadFilename,
+  optimizeUploadBuffer,
   removeUploadFile,
   saveUploadBuffer,
   serializeMedia
@@ -71,7 +72,8 @@ export async function POST(request) {
       return jsonError("Image must be under 5 MB", 400);
     }
 
-    const buffer = Buffer.from(await file.arrayBuffer());
+    const raw = Buffer.from(await file.arrayBuffer());
+    const buffer = await optimizeUploadBuffer(raw, mimeType);
     const filename = buildUploadFilename(originalName, mimeType);
     const url = await saveUploadBuffer(filename, buffer);
 
@@ -81,7 +83,7 @@ export async function POST(request) {
         filename,
         alt: alt || null,
         mimeType,
-        size
+        size: buffer.length
       }
     });
 
@@ -90,7 +92,7 @@ export async function POST(request) {
       action: "media.upload",
       entity: "MediaAsset",
       entityId: asset.id,
-      meta: { filename, size }
+      meta: { filename, size: buffer.length, originalSize: size }
     });
 
     return Response.json({ asset: serializeMedia(asset) }, { status: 201 });

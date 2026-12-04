@@ -153,7 +153,7 @@ FLOW_ICONS.printer = FLOW_ICONS.print;
 FLOW_ICONS.cctv = FLOW_ICONS.camera;
 FLOW_ICONS.custom = FLOW_ICONS.other;
 
-const FLOW_TILE_V = "3";
+const FLOW_TILE_V = "4";
 const FLOW_IMAGES = {
   // Laptop / Mac / Computer
   screen: "/images/tiles/flow-screen.jpg?v=" + FLOW_TILE_V,
@@ -2352,14 +2352,14 @@ function renderFlowProgress(dialog, flow) {
 }
 
 const ALL_SERVICE_PICKS = [
-  { key: "Laptop Services", label: "Laptop", icon: "screen", image: "/images/cat-laptop.jpg" },
-  { key: "Apple Services", label: "MacBook", icon: "software", image: "/images/cat-macbook.jpg" },
-  { key: "Computer Services", label: "Computer", icon: "performance", image: "/images/cat-computer.jpg" },
-  { key: "CCTV Services", label: "CCTV", icon: "camera", image: "/images/cat-cctv.jpg" },
-  { key: "Custom PC Build", label: "PC Build", icon: "build", image: "/images/cat-pc.jpg" },
-  { key: "Printer Services", label: "Printer", icon: "print", image: "/images/cat-printer.jpg" },
-  { key: "Wifi Services", label: "Wi‑Fi", icon: "wifi", image: "/images/cat-wifi.jpg" },
-  { key: "AMC Services", label: "AMC", icon: "amc", image: "/images/cat-amc.jpg" }
+  { key: "Laptop Services", label: "Laptop", icon: "screen", image: "/images/cat-laptop.jpg?v=4" },
+  { key: "Apple Services", label: "MacBook", icon: "software", image: "/images/cat-macbook.jpg?v=4" },
+  { key: "Computer Services", label: "Computer", icon: "performance", image: "/images/cat-computer.jpg?v=4" },
+  { key: "CCTV Services", label: "CCTV", icon: "camera", image: "/images/cat-cctv.jpg?v=4" },
+  { key: "Custom PC Build", label: "PC Build", icon: "build", image: "/images/cat-pc.jpg?v=4" },
+  { key: "Printer Services", label: "Printer", icon: "print", image: "/images/cat-printer.jpg?v=4" },
+  { key: "Wifi Services", label: "Wi‑Fi", icon: "wifi", image: "/images/cat-wifi.jpg?v=4" },
+  { key: "AMC Services", label: "AMC", icon: "amc", image: "/images/cat-amc.jpg?v=4" }
 ];
 
 const FLOW_SERVICE_SLUGS = {
@@ -5606,14 +5606,14 @@ function serviceIcon(title, index) {
 
 function servicePhoto(title) {
   const name = String(title || "").toLowerCase();
-  if (name.indexOf("apple") !== -1 || name.indexOf("mac") !== -1) return "/images/cat-macbook.jpg";
-  if (name.indexOf("laptop") !== -1) return "/images/cat-laptop.jpg";
-  if (name.indexOf("print") !== -1) return "/images/cat-printer.jpg";
-  if (name.indexOf("cctv") !== -1 || name.indexOf("camera") !== -1) return "/images/cat-cctv.jpg";
-  if (name.indexOf("wifi") !== -1 || name.indexOf("wi-fi") !== -1 || name.indexOf("network") !== -1) return "/images/slow-wifi.jpg";
-  if (name.indexOf("amc") !== -1) return "/images/computer-amc.jpg";
-  if (name.indexOf("custom pc") !== -1 || name.indexOf("computer") !== -1 || name.indexOf("desktop") !== -1) return "/images/cat-pc.jpg";
-  return "/images/cat-laptop.jpg";
+  if (name.indexOf("apple") !== -1 || name.indexOf("mac") !== -1) return "/images/cat-macbook.jpg?v=4";
+  if (name.indexOf("laptop") !== -1) return "/images/cat-laptop.jpg?v=4";
+  if (name.indexOf("print") !== -1) return "/images/cat-printer.jpg?v=4";
+  if (name.indexOf("cctv") !== -1 || name.indexOf("camera") !== -1) return "/images/cat-cctv.jpg?v=4";
+  if (name.indexOf("wifi") !== -1 || name.indexOf("wi-fi") !== -1 || name.indexOf("network") !== -1) return "/images/slow-wifi.jpg?v=4";
+  if (name.indexOf("amc") !== -1) return "/images/computer-amc.jpg?v=4";
+  if (name.indexOf("custom pc") !== -1 || name.indexOf("computer") !== -1 || name.indexOf("desktop") !== -1) return "/images/cat-pc.jpg?v=4";
+  return "/images/cat-laptop.jpg?v=4";
 }
 
 function mediaUrl(path) {

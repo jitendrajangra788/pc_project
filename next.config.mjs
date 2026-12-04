@@ -14,8 +14,7 @@ const nextConfig = {
       "./faqs/**/*",
       "./services/**/*",
       "./coming-soon/**/*",
-      "./admin/index.html",
-      "./images/**/*"
+      "./admin/index.html"
     ]
   },
   async headers() {
