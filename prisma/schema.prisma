@@ -70,6 +70,7 @@ model Customer {
   id           String    @id @default(cuid())
   phone        String    @unique
   name         String?
+  email        String?
   address      String?
   pincode      String?
   passwordHash String?

@@ -38,7 +38,7 @@ export default function AdminLoginForm() {
     <div className="cms-login">
       <aside className="cms-login-visual" aria-hidden="true">
         <div className="cms-login-brand-mark">
-          <img src="/images/logo.jpg" alt="" />
+          <img src="/images/logo.png" alt="" />
           <span>
             <strong>SKYPC</strong>
             <small>Admin</small>
@@ -60,7 +60,7 @@ export default function AdminLoginForm() {
       <div className="cms-login-panel">
         <form className="cms-login-card" onSubmit={onSubmit}>
           <div className="cms-login-brand">
-            <img src="/images/logo.jpg" alt="" />
+            <img src="/images/logo.png" alt="" />
             <div>
               <p className="cms-login-eyebrow cms-login-eyebrow-dark">SKYPC CMS</p>
               <strong>Admin sign in</strong>

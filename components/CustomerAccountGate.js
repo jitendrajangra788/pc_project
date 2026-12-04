@@ -8,7 +8,7 @@ const loadCustomerAccount = () => import("@/components/CustomerAccount");
 
 const CustomerAccount = dynamic(loadCustomerAccount, {
   ssr: false,
-  loading: () => <AccountLoading />
+  loading: () => <AccountLoading label="Opening login…" />
 });
 
 export default function CustomerAccountGate({ section = null }) {

@@ -95,5 +95,5 @@ export const metadata = {
   title: "SKYPC | Tech repair & doorstep service in Jaipur",
   description:
     "SKYPC provides laptop, computer, printer, CCTV, Wi-Fi and AMC services in Jaipur. Book from the app or register as a provider.",
-  icons: { icon: "/images/logo.jpg" }
+  icons: { icon: "/images/logo.png" }
 };

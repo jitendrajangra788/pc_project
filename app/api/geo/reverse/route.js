@@ -1,4 +1,5 @@
 import { jsonError } from "@/lib/cms";
+import { formatGeoResult } from "@/lib/geo-format";
 
 export async function GET(request) {
   try {
@@ -13,7 +14,7 @@ export async function GET(request) {
     }
 
     const url =
-      "https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=16&lat=" +
+      "https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat=" +
       encodeURIComponent(String(lat)) +
       "&lon=" +
       encodeURIComponent(String(lng));
@@ -31,10 +32,17 @@ export async function GET(request) {
     }
 
     const data = await response.json();
+    const formatted = formatGeoResult(data);
     return Response.json({
       ok: true,
       displayName: data.display_name || "",
-      address: data.address || null
+      address: data.address || null,
+      plotNo: formatted.plotNo,
+      streetAddress: formatted.streetAddress,
+      label: formatted.address,
+      pincode: formatted.pincode,
+      lat,
+      lng
     });
   } catch (error) {
     console.error("geo reverse failed", error);

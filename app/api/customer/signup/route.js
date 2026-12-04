@@ -4,6 +4,7 @@ import {
   hashCustomerPassword,
   normalizeSignupFields,
   publicCustomer,
+  validateEmail,
   validatePassword,
   validatePincode
 } from "@/lib/customer-auth";
@@ -18,8 +19,9 @@ import { getPrisma, isCmsDatabaseReady } from "@/lib/prisma";
 const schema = z.object({
   name: z.string().trim().min(2).max(80),
   phone: z.string().trim().min(10).max(15),
+  email: z.string().trim().email().max(120),
   address: z.string().trim().min(5).max(200),
-  pincode: z.string().trim().min(6).max(10),
+  pincode: z.string().trim().max(10).optional(),
   password: z.string().min(6).max(72),
   otp: z.string().trim().min(4).max(9).optional(),
   verifyToken: z.string().trim().optional()
@@ -31,9 +33,11 @@ export async function POST(request) {
       return jsonError("Signup is unavailable right now.", 503);
     }
     const body = schema.parse(await request.json());
-    const { phone, name, address, pincode, password } = normalizeSignupFields(body);
+    const { phone, name, email, address, pincode, password } = normalizeSignupFields(body);
     if (!phone) return jsonError("Enter a valid 10-digit mobile number.", 400);
     if (name.length < 2) return jsonError("Enter your name.", 400);
+    const emailError = validateEmail(email);
+    if (emailError) return jsonError(emailError, 400);
     if (address.length < 5) return jsonError("Enter your address.", 400);
     const pinError = validatePincode(pincode);
     if (pinError) return jsonError(pinError, 400);
@@ -71,8 +75,9 @@ export async function POST(request) {
           where: { phone },
           data: {
             name,
+            email,
             address,
-            pincode,
+            pincode: pincode || null,
             passwordHash,
             lastLogin: new Date()
           }
@@ -81,8 +86,9 @@ export async function POST(request) {
           data: {
             phone,
             name,
+            email,
             address,
-            pincode,
+            pincode: pincode || null,
             passwordHash,
             lastLogin: new Date()
           }
@@ -97,7 +103,7 @@ export async function POST(request) {
     }, { status: 201 });
   } catch (error) {
     if (error?.name === "ZodError") {
-      return jsonError("Fill name, phone, address, PIN and password.", 400);
+      return jsonError("Fill name, phone, email, address and password.", 400);
     }
     console.error("customer signup failed", error);
     return jsonError(error.message || "Signup failed", 500);

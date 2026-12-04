@@ -1,9 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import AccountLoading from "@/components/AccountLoading";
+import { formatFullAddress } from "@/lib/geo-format";
+
+const LocationMapPicker = dynamic(() => import("@/components/LocationMapPicker"), {
+  ssr: false,
+  loading: () => null
+});
 
 function maskPhone(phone) {
   const digits = String(phone || "").replace(/\D/g, "").slice(-10);
@@ -95,10 +102,50 @@ function storeCustomer(customer) {
       id: customer.id || null,
       phone: customer.phone,
       name: customer.name || "",
+      email: customer.email || "",
       address: customer.address || "",
       pincode: customer.pincode || ""
     })
   );
+}
+
+function detectCurrentLocation() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error("Location not supported on this device."));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        try {
+          const lat = position.coords.latitude;
+          const lng = position.coords.longitude;
+          const response = await fetch(
+            `/api/geo/reverse?lat=${encodeURIComponent(String(lat))}&lng=${encodeURIComponent(String(lng))}`,
+            { headers: { Accept: "application/json" } }
+          );
+          const data = await response.json().catch(() => null);
+          if (!response.ok) {
+            throw new Error(data?.error || "Could not read current location.");
+          }
+          const plotNo = String(data?.plotNo || "").trim();
+          const streetAddress = String(data?.streetAddress || data?.label || "").trim() || "Jaipur";
+          resolve({
+            plotNo,
+            streetAddress,
+            address: formatFullAddress(plotNo, streetAddress) || "Jaipur",
+            pincode: String(data?.pincode || data?.address?.postcode || "").replace(/\D/g, "").slice(0, 6),
+            lat,
+            lng
+          });
+        } catch (error) {
+          reject(error);
+        }
+      },
+      () => reject(new Error("Allow location permission, or pick on map.")),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+    );
+  });
 }
 
 function readStoredCustomer() {
@@ -154,14 +201,20 @@ const emptyLogin = { phone: "", password: "", busy: false, error: "", status: ""
 const emptySignup = {
   name: "",
   phone: "",
+  email: "",
+  plotNo: "",
+  streetAddress: "",
   address: "",
   pincode: "",
+  lat: null,
+  lng: null,
   password: "",
   confirm: "",
   otp: "",
   otpSent: false,
   otpRequired: true,
   cooldown: 0,
+  locating: false,
   busy: false,
   error: "",
   status: ""
@@ -189,7 +242,9 @@ export default function CustomerAccount({ section = null }) {
     ? searchParams.get("next")
     : null;
 
-  const [boot, setBoot] = useState(true);
+  const cachedStart = typeof window !== "undefined" ? readStoredCustomer() : null;
+  // Guests see login immediately; cached sessions hydrate without a blocking boot screen.
+  const [boot, setBoot] = useState(false);
   const [mode, setMode] = useState(initialMode);
   const [signupStep, setSignupStep] = useState(1);
   const [bookingFilter, setBookingFilter] = useState("open");
@@ -197,16 +252,39 @@ export default function CustomerAccount({ section = null }) {
     section === "book" || section === "orders" || section === "profile"
       ? section
       : "orders";
-  const [customer, setCustomer] = useState(null);
-  const [bookings, setBookings] = useState([]);
-  const [services, setServices] = useState([]);
-  const [loadingBooks, setLoadingBooks] = useState(false);
-  const [loadingServices, setLoadingServices] = useState(false);
+  const [customer, setCustomer] = useState(() =>
+    cachedStart?.phone ? cachedStart : null
+  );
+  const [bookings, setBookings] = useState(() =>
+    cachedStart?.phone ? readStoredBookings() : []
+  );
+  const [services, setServices] = useState(() =>
+    cachedStart?.phone && activePage === "book" ? readStoredServices() : []
+  );
+  const [loadingBooks, setLoadingBooks] = useState(
+    () => Boolean(cachedStart?.phone) && !readStoredBookings().length
+  );
+  const [loadingServices, setLoadingServices] = useState(
+    () =>
+      Boolean(cachedStart?.phone) &&
+      activePage === "book" &&
+      !readStoredServices().length
+  );
   const [login, setLogin] = useState(emptyLogin);
   const [signup, setSignup] = useState(emptySignup);
   const [forgot, setForgot] = useState(emptyForgot);
-  const [profile, setProfile] = useState({ name: "", address: "", pincode: "" });
+  const [profile, setProfile] = useState(() => ({
+    name: cachedStart?.name || "",
+    email: cachedStart?.email || "",
+    plotNo: "",
+    streetAddress: cachedStart?.address || "",
+    address: cachedStart?.address || "",
+    pincode: cachedStart?.pincode || "",
+    lat: null,
+    lng: null
+  }));
   const [savingProfile, setSavingProfile] = useState(false);
+  const [mapPicker, setMapPicker] = useState({ open: false, target: "signup" });
   const [notice, setNotice] = useState("");
 
   const loadBookings = useCallback(async () => {
@@ -228,8 +306,13 @@ export default function CustomerAccount({ section = null }) {
       storeBookingsCache(items);
       setProfile({
         name: data.customer?.name || "",
+        email: data.customer?.email || "",
+        plotNo: "",
+        streetAddress: data.customer?.address || "",
         address: data.customer?.address || "",
-        pincode: data.customer?.pincode || ""
+        pincode: data.customer?.pincode || "",
+        lat: null,
+        lng: null
       });
       storeCustomer(data.customer);
     } catch (error) {
@@ -266,8 +349,13 @@ export default function CustomerAccount({ section = null }) {
       setCustomer(cached);
       setProfile({
         name: cached.name || "",
+        email: cached.email || "",
+        plotNo: "",
+        streetAddress: cached.address || "",
         address: cached.address || "",
-        pincode: cached.pincode || ""
+        pincode: cached.pincode || "",
+        lat: null,
+        lng: null
       });
       const cachedBooks = readStoredBookings();
       if (cachedBooks.length) setBookings(cachedBooks);
@@ -278,90 +366,97 @@ export default function CustomerAccount({ section = null }) {
         else setLoadingServices(true);
       }
       setBoot(false);
+    } else {
+      // Login/signup must paint immediately — never wait on Neon/session APIs.
+      setBoot(false);
+      setLoadingBooks(false);
+      setLoadingServices(false);
     }
 
     (async () => {
       try {
-        const mePromise = fetch("/api/customer/me", { headers: { Accept: "application/json" } }).then(
-          (res) => res.json().then((data) => ({ ok: res.ok, data }))
-        );
-        const otpPromise = needsAuthUi
-          ? fetch("/api/otp/status", { headers: { Accept: "application/json" } }).then((res) =>
-              res.json()
-            )
-          : Promise.resolve(null);
-        const booksPromise = cached?.phone
-          ? fetch("/api/customer/bookings", { headers: { Accept: "application/json" } }).then(
-              (res) => res.json().then((data) => ({ ok: res.ok, status: res.status, data }))
-            )
-          : Promise.resolve(null);
-        const servicesPromise =
-          cached?.phone && needsServices
-            ? fetch("/api/catalog/services", { headers: { Accept: "application/json" } }).then(
-                (res) => res.json()
-              )
-            : Promise.resolve(null);
-
-        const [mePack, otp, booksPack, catalog] = await Promise.all([
-          mePromise,
-          otpPromise,
-          booksPromise,
-          servicesPromise
-        ]);
+        // Auth screen: only need a light session check. Defer OTP + heavy data.
+        const mePack = await fetch("/api/customer/me", {
+          headers: { Accept: "application/json" }
+        }).then((res) => res.json().then((data) => ({ ok: res.ok, data })));
         if (!alive) return;
 
-        if (otp) {
-          setSignup((prev) => ({ ...prev, otpRequired: Boolean(otp.configured) }));
-        }
-
-        if (mePack?.data?.customer?.phone) {
-          const meCustomer = mePack.data.customer;
-          setCustomer(meCustomer);
-          setProfile({
-            name: meCustomer.name || "",
-            address: meCustomer.address || "",
-            pincode: meCustomer.pincode || ""
-          });
-          storeCustomer(meCustomer);
-
-          if (booksPack) {
-            if (booksPack.status === 401) {
-              setCustomer(null);
-              setBookings([]);
-              storeCustomer(null);
-            } else if (booksPack.ok) {
-              const items = Array.isArray(booksPack.data.items) ? booksPack.data.items : [];
-              setBookings(items);
-              storeBookingsCache(items);
-              if (booksPack.data.customer?.phone) {
-                setCustomer(booksPack.data.customer);
-                setProfile({
-                  name: booksPack.data.customer.name || "",
-                  address: booksPack.data.customer.address || "",
-                  pincode: booksPack.data.customer.pincode || ""
-                });
-                storeCustomer(booksPack.data.customer);
-              }
-            }
-            setLoadingBooks(false);
-          } else {
-            await loadBookings();
-          }
-
-          if (catalog) {
-            const items = Array.isArray(catalog.items) ? catalog.items : [];
-            setServices(items);
-            storeServicesCache(items);
-            setLoadingServices(false);
-          } else if (needsServices) {
-            await loadServices();
-          }
-        } else {
+        if (!mePack?.data?.customer?.phone) {
           storeCustomer(null);
           setCustomer(null);
           setBookings([]);
           setLoadingBooks(false);
           setLoadingServices(false);
+          if (needsAuthUi) {
+            fetch("/api/otp/status", { headers: { Accept: "application/json" } })
+              .then((res) => res.json())
+              .then((otp) => {
+                if (!alive || !otp) return;
+                setSignup((prev) => ({ ...prev, otpRequired: Boolean(otp.configured) }));
+              })
+              .catch(() => {});
+          }
+          return;
+        }
+
+        const meCustomer = mePack.data.customer;
+        setCustomer(meCustomer);
+        setProfile({
+          name: meCustomer.name || "",
+          email: meCustomer.email || "",
+          plotNo: "",
+          streetAddress: meCustomer.address || "",
+          address: meCustomer.address || "",
+          pincode: meCustomer.pincode || "",
+          lat: null,
+          lng: null
+        });
+        storeCustomer(meCustomer);
+
+        const [booksPack, catalog] = await Promise.all([
+          fetch("/api/customer/bookings", { headers: { Accept: "application/json" } }).then((res) =>
+            res.json().then((data) => ({ ok: res.ok, status: res.status, data }))
+          ),
+          needsServices
+            ? fetch("/api/catalog/services", { headers: { Accept: "application/json" } }).then((res) =>
+                res.json()
+              )
+            : Promise.resolve(null)
+        ]);
+        if (!alive) return;
+
+        if (booksPack.status === 401) {
+          setCustomer(null);
+          setBookings([]);
+          storeCustomer(null);
+        } else if (booksPack.ok) {
+          const items = Array.isArray(booksPack.data.items) ? booksPack.data.items : [];
+          setBookings(items);
+          storeBookingsCache(items);
+          if (booksPack.data.customer?.phone) {
+            setCustomer(booksPack.data.customer);
+            setProfile({
+              name: booksPack.data.customer.name || "",
+              email: booksPack.data.customer.email || "",
+              plotNo: "",
+              streetAddress: booksPack.data.customer.address || "",
+              address: booksPack.data.customer.address || "",
+              pincode: booksPack.data.customer.pincode || "",
+              lat: null,
+              lng: null
+            });
+            storeCustomer(booksPack.data.customer);
+          }
+        }
+        setLoadingBooks(false);
+
+        if (catalog) {
+          const items = Array.isArray(catalog.items) ? catalog.items : [];
+          setServices(items);
+          storeServicesCache(items);
+          setLoadingServices(false);
+        } else if (needsServices) {
+          await loadServices();
         }
       } catch {
         setLoadingBooks(false);
@@ -384,6 +479,42 @@ export default function CustomerAccount({ section = null }) {
     }, 1000);
     return () => clearInterval(timer);
   }, [signup.cooldown > 0, forgot.cooldown > 0]);
+
+  useEffect(() => {
+    if (customer?.phone) return undefined;
+    if (mode !== "signup" || signupStep !== 1) return undefined;
+    if (signup.address.trim() || signup.locating) return undefined;
+    let cancelled = false;
+    (async () => {
+      setSignup((prev) => ({ ...prev, locating: true, status: "Detecting current location…" }));
+      try {
+        const place = await detectCurrentLocation();
+        if (cancelled) return;
+        setSignup((prev) => {
+          if (prev.address.trim()) {
+            return { ...prev, locating: false, status: "" };
+          }
+          return {
+            ...prev,
+            locating: false,
+            plotNo: place.plotNo || "",
+            streetAddress: place.streetAddress || "",
+            address: place.address,
+            pincode: place.pincode || "",
+            lat: place.lat,
+            lng: place.lng,
+            status: "Location found — open map to adjust pin or plot no."
+          };
+        });
+      } catch {
+        if (cancelled) return;
+        setSignup((prev) => ({ ...prev, locating: false, status: "" }));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [customer?.phone, mode, signupStep]);
 
   const openCount = useMemo(
     () => bookings.filter((item) => String(item.status || "NEW").toUpperCase() === "NEW").length,
@@ -524,10 +655,51 @@ export default function CustomerAccount({ section = null }) {
     setForgot((prev) => ({ ...prev, error: "", status: "" }));
   }
 
+  function openSignupMap(event) {
+    event?.preventDefault?.();
+    event?.stopPropagation?.();
+    setMapPicker({ open: true, target: "signup" });
+  }
+
+  function openProfileMap(event) {
+    event?.preventDefault?.();
+    event?.stopPropagation?.();
+    setMapPicker({ open: true, target: "profile" });
+  }
+
+  function applyMapPick(place) {
+    const full = place.address || formatFullAddress(place.plotNo, place.streetAddress);
+    if (mapPicker.target === "profile") {
+      setProfile((prev) => ({
+        ...prev,
+        plotNo: place.plotNo || "",
+        streetAddress: place.streetAddress || full,
+        address: full,
+        pincode: place.pincode || prev.pincode,
+        lat: place.lat,
+        lng: place.lng
+      }));
+      setNotice("Map location saved — edit plot no if needed.");
+    } else {
+      setSignup((prev) => ({
+        ...prev,
+        plotNo: place.plotNo || "",
+        streetAddress: place.streetAddress || full,
+        address: full,
+        pincode: place.pincode || prev.pincode,
+        lat: place.lat,
+        lng: place.lng,
+        error: "",
+        status: "Map location added — edit plot no if needed."
+      }));
+    }
+    setMapPicker({ open: false, target: "signup" });
+  }
+
   function continueSignupStep(event) {
     event.preventDefault();
     const phone = signup.phone.replace(/\D/g, "").slice(-10);
-    const pincode = signup.pincode.replace(/\D/g, "").slice(0, 6);
+    const email = signup.email.trim().toLowerCase();
     if (signup.name.trim().length < 2) {
       setSignup((prev) => ({ ...prev, error: "Enter your name." }));
       return;
@@ -536,15 +708,16 @@ export default function CustomerAccount({ section = null }) {
       setSignup((prev) => ({ ...prev, error: "Phone number will be your user id." }));
       return;
     }
-    if (signup.address.trim().length < 5) {
-      setSignup((prev) => ({ ...prev, error: "Enter your address." }));
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setSignup((prev) => ({ ...prev, error: "Enter a valid email id." }));
       return;
     }
-    if (!/^\d{6}$/.test(pincode)) {
-      setSignup((prev) => ({ ...prev, error: "Enter a valid 6-digit PIN code." }));
+    const fullAddress = formatFullAddress(signup.plotNo, signup.streetAddress || signup.address);
+    if (fullAddress.trim().length < 5) {
+      setSignup((prev) => ({ ...prev, error: "Open map to pin your location, or type address." }));
       return;
     }
-    setSignup((prev) => ({ ...prev, error: "" }));
+    setSignup((prev) => ({ ...prev, address: fullAddress, error: "" }));
     setSignupStep(2);
   }
 
@@ -555,6 +728,7 @@ export default function CustomerAccount({ section = null }) {
       return;
     }
     const phone = signup.phone.replace(/\D/g, "").slice(-10);
+    const email = signup.email.trim().toLowerCase();
     const pincode = signup.pincode.replace(/\D/g, "").slice(0, 6);
     if (String(signup.password || "").length < 6) {
       setSignup((prev) => ({ ...prev, error: "Password must be at least 6 characters." }));
@@ -576,8 +750,9 @@ export default function CustomerAccount({ section = null }) {
         body: JSON.stringify({
           name: signup.name.trim(),
           phone,
-          address: signup.address.trim(),
-          pincode,
+          email,
+          address: formatFullAddress(signup.plotNo, signup.streetAddress || signup.address).trim(),
+          pincode: pincode || undefined,
           password: signup.password,
           otp: signup.otpRequired ? signup.otp : undefined
         })
@@ -671,12 +846,14 @@ export default function CustomerAccount({ section = null }) {
       setNotice("Enter your name");
       return;
     }
-    if (profile.address.trim().length < 5) {
-      setNotice("Enter your address");
+    const email = profile.email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setNotice("Enter a valid email id");
       return;
     }
-    if (!/^\d{6}$/.test(profile.pincode.replace(/\D/g, ""))) {
-      setNotice("Enter a valid 6-digit PIN");
+    const fullAddress = formatFullAddress(profile.plotNo, profile.streetAddress || profile.address);
+    if (fullAddress.trim().length < 5) {
+      setNotice("Open map to pin your location, or type address");
       return;
     }
     setSavingProfile(true);
@@ -686,8 +863,9 @@ export default function CustomerAccount({ section = null }) {
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
           name: profile.name.trim(),
-          address: profile.address.trim(),
-          pincode: profile.pincode.replace(/\D/g, "").slice(0, 6)
+          email,
+          address: fullAddress.trim(),
+          pincode: profile.pincode.replace(/\D/g, "").slice(0, 6) || ""
         })
       });
       const data = await response.json();
@@ -739,7 +917,7 @@ export default function CustomerAccount({ section = null }) {
 
             <header className="account-auth-head">
               <div className="account-brand-mark">
-                <img src="/images/logo.jpg" alt="" width="40" height="40" />
+                <img src="/images/logo.png" alt="" width="40" height="40" />
                 <div>
                   <strong>SKYPC</strong>
                   <small>Book · Track · Rebook</small>
@@ -853,41 +1031,22 @@ export default function CustomerAccount({ section = null }) {
                 {signupStep === 1 ? (
                   <>
                     <div className="account-field-panel">
-                      <div className="account-grid-2">
-                        <label className="account-field">
-                          Full name
-                          <input
-                            type="text"
-                            maxLength={80}
-                            placeholder="Rahul Sharma"
-                            value={signup.name}
-                            onChange={(event) =>
-                              setSignup((prev) => ({
-                                ...prev,
-                                name: event.target.value.slice(0, 80),
-                                error: ""
-                              }))
-                            }
-                          />
-                        </label>
-                        <label className="account-field">
-                          PIN code
-                          <input
-                            type="tel"
-                            inputMode="numeric"
-                            maxLength={6}
-                            placeholder="302018"
-                            value={signup.pincode}
-                            onChange={(event) =>
-                              setSignup((prev) => ({
-                                ...prev,
-                                pincode: event.target.value.replace(/\D/g, "").slice(0, 6),
-                                error: ""
-                              }))
-                            }
-                          />
-                        </label>
-                      </div>
+                      <label className="account-field">
+                        Full name
+                        <input
+                          type="text"
+                          maxLength={80}
+                          placeholder="Rahul Sharma"
+                          value={signup.name}
+                          onChange={(event) =>
+                            setSignup((prev) => ({
+                              ...prev,
+                              name: event.target.value.slice(0, 80),
+                              error: ""
+                            }))
+                          }
+                        />
+                      </label>
                       <label className="account-field account-field-phone">
                         <span className="account-field-label-row">
                           Phone / User id
@@ -914,21 +1073,80 @@ export default function CustomerAccount({ section = null }) {
                         </div>
                       </label>
                       <label className="account-field">
-                        Address
+                        Email id
                         <input
-                          type="text"
-                          maxLength={200}
-                          placeholder="House, street, area · Jaipur"
-                          value={signup.address}
+                          type="email"
+                          autoComplete="email"
+                          maxLength={120}
+                          placeholder="name@email.com"
+                          value={signup.email}
                           onChange={(event) =>
                             setSignup((prev) => ({
                               ...prev,
-                              address: event.target.value.slice(0, 200),
+                              email: event.target.value.slice(0, 120),
                               error: ""
                             }))
                           }
                         />
                       </label>
+                      <div className="account-grid-2">
+                        <label className="account-field">
+                          Plot / Flat no
+                          <input
+                            type="text"
+                            maxLength={40}
+                            placeholder="GH-2 / A-302"
+                            value={signup.plotNo}
+                            onChange={(event) =>
+                              setSignup((prev) => {
+                                const plotNo = event.target.value.slice(0, 40);
+                                return {
+                                  ...prev,
+                                  plotNo,
+                                  address: formatFullAddress(plotNo, prev.streetAddress || prev.address),
+                                  error: "",
+                                  status: ""
+                                };
+                              })
+                            }
+                          />
+                        </label>
+                        <label className="account-field">
+                          <span className="account-field-label-row">
+                            Area address
+                            <em>auto</em>
+                          </span>
+                          <input
+                            type="text"
+                            maxLength={200}
+                            placeholder={signup.locating ? "Detecting location…" : "Street, area · Jaipur"}
+                            value={signup.streetAddress || signup.address}
+                            onChange={(event) =>
+                              setSignup((prev) => {
+                                const streetAddress = event.target.value.slice(0, 200);
+                                return {
+                                  ...prev,
+                                  streetAddress,
+                                  address: formatFullAddress(prev.plotNo, streetAddress),
+                                  error: "",
+                                  status: ""
+                                };
+                              })
+                            }
+                          />
+                        </label>
+                      </div>
+                      <button
+                        type="button"
+                        className="account-ghost account-map-btn"
+                        disabled={signup.busy}
+                        onClick={openSignupMap}
+                      >
+                        {signup.address ? "Change on map" : "Open map · pin & search"}
+                      </button>
+                      {signup.locating ? (
+                        <p className="account-status">Detecting current location…</p>
+                      ) : null}
                     </div>
                     <button type="submit" className="account-primary">
                       Continue to password <span aria-hidden="true">→</span>
@@ -1168,7 +1386,7 @@ export default function CustomerAccount({ section = null }) {
         <div className="account-appbar-inner">
           <Link className="account-brand-mini" href="/">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/logo.jpg" alt="" width="28" height="28" />
+            <img src="/images/logo.png" alt="" width="28" height="28" />
             <span>SKYPC</span>
           </Link>
           <nav className="account-appbar-nav" aria-label="Account pages">
@@ -1498,12 +1716,12 @@ export default function CustomerAccount({ section = null }) {
                 </div>
                 <dl className="account-profile-summary">
                   <div>
-                    <dt>Address</dt>
-                    <dd>{customer.address || "Not added yet"}</dd>
+                    <dt>Email</dt>
+                    <dd>{customer.email || "Not added yet"}</dd>
                   </div>
                   <div>
-                    <dt>PIN</dt>
-                    <dd>{customer.pincode || "—"}</dd>
+                    <dt>Address</dt>
+                    <dd>{customer.address || "Not added yet"}</dd>
                   </div>
                   <div>
                     <dt>Orders</dt>
@@ -1535,37 +1753,70 @@ export default function CustomerAccount({ section = null }) {
                     />
                   </label>
                   <label className="account-field">
-                    Address
+                    Email id
                     <input
-                      type="text"
-                      maxLength={200}
-                      placeholder="House, street, area · Jaipur"
-                      value={profile.address}
+                      type="email"
+                      autoComplete="email"
+                      maxLength={120}
+                      placeholder="name@email.com"
+                      value={profile.email}
                       onChange={(event) =>
                         setProfile((prev) => ({
                           ...prev,
-                          address: event.target.value.slice(0, 200)
+                          email: event.target.value.slice(0, 120)
                         }))
                       }
                     />
                   </label>
                   <label className="account-field">
-                    PIN code
+                    Plot / Flat no
                     <input
-                      type="tel"
-                      inputMode="numeric"
-                      maxLength={6}
-                      placeholder=""
-                      aria-label="6-digit PIN code"
-                      value={profile.pincode}
+                      type="text"
+                      maxLength={40}
+                      placeholder="GH-2 / A-302 / Plot 14"
+                      value={profile.plotNo}
                       onChange={(event) =>
-                        setProfile((prev) => ({
-                          ...prev,
-                          pincode: event.target.value.replace(/\D/g, "").slice(0, 6)
-                        }))
+                        setProfile((prev) => {
+                          const plotNo = event.target.value.slice(0, 40);
+                          return {
+                            ...prev,
+                            plotNo,
+                            address: formatFullAddress(plotNo, prev.streetAddress || prev.address)
+                          };
+                        })
                       }
                     />
                   </label>
+                  <label className="account-field">
+                    <span className="account-field-label-row">
+                      Area address
+                      <em>Editable</em>
+                    </span>
+                    <input
+                      type="text"
+                      maxLength={200}
+                      placeholder="Street, area · Jaipur"
+                      value={profile.streetAddress || profile.address}
+                      onChange={(event) =>
+                        setProfile((prev) => {
+                          const streetAddress = event.target.value.slice(0, 200);
+                          return {
+                            ...prev,
+                            streetAddress,
+                            address: formatFullAddress(prev.plotNo, streetAddress)
+                          };
+                        })
+                      }
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="account-ghost account-map-btn"
+                    disabled={savingProfile}
+                    onClick={openProfileMap}
+                  >
+                    {profile.address ? "Change on map" : "Open map · pin & search"}
+                  </button>
                   <div className="account-profile-actions">
                     <button
                       type="button"
@@ -1598,6 +1849,22 @@ export default function CustomerAccount({ section = null }) {
           </section>
         ) : null}
       </div>
+
+      {mapPicker.open ? (
+        <LocationMapPicker
+          open
+          initialLat={mapPicker.target === "profile" ? profile.lat : signup.lat}
+          initialLng={mapPicker.target === "profile" ? profile.lng : signup.lng}
+          initialPlotNo={mapPicker.target === "profile" ? profile.plotNo : signup.plotNo}
+          initialStreet={
+            mapPicker.target === "profile"
+              ? profile.streetAddress || profile.address
+              : signup.streetAddress || signup.address
+          }
+          onClose={() => setMapPicker({ open: false, target: "signup" })}
+          onConfirm={applyMapPick}
+        />
+      ) : null}
     </main>
   );
 }

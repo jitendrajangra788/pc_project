@@ -11,7 +11,7 @@ export const metadata = {
   metadataBase: new URL("https://skypc.in"),
   title: "SKYPC",
   description: "On-site computer, laptop, printer, CCTV and AMC service in Jaipur.",
-  icons: { icon: "/images/logo.jpg" }
+  icons: { icon: "/images/logo.png" }
 };
 
 export default function RootLayout({ children }) {

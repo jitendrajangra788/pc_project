@@ -2090,7 +2090,7 @@ function ensureServiceFlowDialog() {
             '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6 9 12l6 6"/></svg>' +
           "</button>" +
           '<a class="flow-page-brand" href="/" data-close>' +
-            '<img src="/images/logo.jpg" alt="" width="36" height="36">' +
+            '<img src="/images/logo.png" alt="" width="36" height="36">' +
             "<div>" +
               "<strong>SKYPC</strong>" +
               "<small>Doorstep · Jaipur</small>" +
@@ -2724,6 +2724,7 @@ function setCustomerSession(customer) {
     id: customer.id || null,
     phone: String(customer.phone).replace(/\D/g, "").slice(-10),
     name: customer.name || "",
+    email: customer.email || "",
     address: customer.address || "",
     pincode: customer.pincode || ""
   };
@@ -3165,7 +3166,7 @@ function renderFlowAuthLayer() {
   panel.innerHTML =
     '<div class="flow-auth flow-auth-pop">' +
       '<div class="flow-auth-brand">' +
-        '<img src="/images/logo.jpg" alt="SKYPC" width="48" height="48">' +
+        '<img src="/images/logo.png" alt="SKYPC" width="48" height="48">' +
         "<div>" +
           "<strong>SKYPC</strong>" +
           "<small>Doorstep tech · Jaipur</small>" +
@@ -3723,7 +3724,7 @@ function renderServiceFlow() {
         '<a class="flow-auth-change" href="/account?mode=signup">Create account</a>' +
         '<a class="flow-auth-change" href="/account?mode=forgot">Forgot password?</a>' +
       "</div>" +
-      '<p class="flow-model-hint">Signup asks name, phone, address, PIN and password.</p>';
+      '<p class="flow-model-hint">Signup asks name, phone, email, address and password.</p>';
     body.append(panel);
   } else if (serviceFlowState.step === "confirm") {
     const cat = serviceFlowState.category || {};

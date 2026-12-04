@@ -3,7 +3,7 @@ export default function Logo({ tagline = "Smart service. Reliable support." }) {
     <a className="pl-logo" href="/">
       <span className="pl-logo-badge" aria-hidden="true">
         <img
-          src="/images/logo.jpg"
+          src="/images/logo.png"
           width={80}
           height={80}
           alt=""

@@ -1,13 +1,14 @@
 import { z } from "zod";
 import { jsonError } from "@/lib/cms";
-import { publicCustomer, validatePincode } from "@/lib/customer-auth";
+import { publicCustomer, validateEmail, validatePincode } from "@/lib/customer-auth";
 import { readCustomerSession, writeCustomerSessionCookie } from "@/lib/customer-session";
 import { getPrisma, isCmsDatabaseReady } from "@/lib/prisma";
 
 const schema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
+  email: z.string().trim().email().max(120).optional().or(z.literal("")),
   address: z.string().trim().min(5).max(200).optional(),
-  pincode: z.string().trim().min(6).max(10).optional()
+  pincode: z.string().trim().max(10).optional()
 });
 
 export async function PATCH(request) {
@@ -16,12 +17,21 @@ export async function PATCH(request) {
     if (!session?.phone) return jsonError("Login required", 401);
     const body = schema.parse(await request.json());
     const name = body.name != null ? String(body.name).trim() : undefined;
+    const email =
+      body.email != null ? String(body.email).trim().toLowerCase() : undefined;
     const address = body.address != null ? String(body.address).trim() : undefined;
-    const pincode = body.pincode != null ? String(body.pincode).replace(/\D/g, "").slice(0, 6) : undefined;
+    const pincode =
+      body.pincode != null
+        ? String(body.pincode).replace(/\D/g, "").slice(0, 6)
+        : undefined;
 
     if (name != null && name.length < 2) return jsonError("Enter your name.", 400);
+    if (email != null && email !== "") {
+      const emailError = validateEmail(email);
+      if (emailError) return jsonError(emailError, 400);
+    }
     if (address != null && address.length < 5) return jsonError("Enter your address.", 400);
-    if (pincode != null) {
+    if (pincode != null && pincode !== "") {
       const pinError = validatePincode(pincode);
       if (pinError) return jsonError(pinError, 400);
     }
@@ -30,8 +40,9 @@ export async function PATCH(request) {
       id: session.id,
       phone: session.phone,
       name: name ?? session.name ?? "",
-      address: address || "",
-      pincode: pincode || ""
+      email: email ?? session.email ?? "",
+      address: address || session.address || "",
+      pincode: pincode ?? session.pincode ?? ""
     };
 
     if (isCmsDatabaseReady()) {
@@ -41,12 +52,14 @@ export async function PATCH(request) {
           where: { phone: session.phone },
           update: {
             ...(name != null ? { name } : {}),
+            ...(email != null ? { email: email || null } : {}),
             ...(address != null ? { address } : {}),
-            ...(pincode != null ? { pincode } : {})
+            ...(pincode != null ? { pincode: pincode || null } : {})
           },
           create: {
             phone: session.phone,
             name: name || session.name || null,
+            email: email || null,
             address: address || null,
             pincode: pincode || null
           }

@@ -200,7 +200,7 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
       <aside className="cms-side" aria-label="Admin navigation">
         <div className="cms-side-top">
           <Link className="cms-brand" href="/admin" onClick={() => setMenuOpen(false)}>
-            <img src="/images/logo.jpg" alt="" />
+            <img src="/images/logo.png" alt="" />
             <span>
               <strong>SKYPC</strong>
               <small>Partner desk</small>
