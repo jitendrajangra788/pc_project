@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatFullAddress } from "@/lib/geo-format";
+import { geoErrorMessage, locateUserPosition } from "@/lib/geo-locate";
 import { JAIPUR, loadGoogleMaps } from "@/lib/google-maps-loader";
 
 export default function LocationMapPicker({
@@ -137,6 +138,8 @@ export default function LocationMapPicker({
         mapTypeControl: false,
         streetViewControl: false,
         fullscreenControl: false,
+        zoomControl: true,
+        zoomControlOptions: { position: maps.ControlPosition.RIGHT_TOP },
         clickableIcons: false,
         gestureHandling: "greedy"
       });
@@ -191,8 +194,8 @@ export default function LocationMapPicker({
           syncRef.current?.(startLat, startLng, { forcePlot: true });
           return;
         }
-        navigator.geolocation.getCurrentPosition(
-          (position) => {
+        locateUserPosition()
+          .then((position) => {
             if (cancelled) return;
             const lat = position.coords.latitude;
             const lng = position.coords.longitude;
@@ -200,13 +203,11 @@ export default function LocationMapPicker({
             map.setCenter({ lat, lng });
             map.setZoom(17);
             syncRef.current?.(lat, lng, { forcePlot: true });
-          },
-          () => {
+          })
+          .catch(() => {
             if (cancelled) return;
             syncRef.current?.(startLat, startLng, { forcePlot: true });
-          },
-          { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
-        );
+          });
       }, 160);
     };
 
@@ -238,23 +239,20 @@ export default function LocationMapPicker({
     if (reverse) reverseAt(lat, lng, { forcePlot: true });
   }
 
-  function useMyLocation() {
+  async function useMyLocation() {
     if (!navigator.geolocation) {
-      setError("Location not supported on this device.");
+      setError(geoErrorMessage({ code: 0 }));
       return;
     }
     setBusy(true);
     setError("");
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        movePin(position.coords.latitude, position.coords.longitude, true);
-      },
-      () => {
-        setBusy(false);
-        setError("Allow location permission to use current spot.");
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 20000 }
-    );
+    try {
+      const position = await locateUserPosition();
+      movePin(position.coords.latitude, position.coords.longitude, true);
+    } catch (error) {
+      setBusy(false);
+      setError(geoErrorMessage(error));
+    }
   }
 
   function onSearchChange(value) {
@@ -344,12 +342,18 @@ export default function LocationMapPicker({
         <p className="map-picker-tip">Drag the pin or tap the map</p>
         <button
           type="button"
-          className="map-picker-locate"
+          className={`map-picker-locate${busy ? " is-locating" : ""}`}
           onClick={useMyLocation}
-          aria-label="Use current location"
+          aria-label="Use my current location"
+          title="Use my current location"
           disabled={busy}
         >
-          <span aria-hidden="true">◎</span>
+          <svg className="map-picker-locate-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+            <path
+              fill="currentColor"
+              d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 3a9.01 9.01 0 0 0-8-8V1h-2v2a9.01 9.01 0 0 0-8 8H1v2h2a9.01 9.01 0 0 0 8 8v2h2v-2a9.01 9.01 0 0 0 8-8h2v-2h-2zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"
+            />
+          </svg>
         </button>
       </div>
 

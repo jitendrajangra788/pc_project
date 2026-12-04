@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { jsonError, requireAdmin, slugify, writeAudit } from "@/lib/cms";
+import { revalidateCmsCategories } from "@/lib/cms-revalidate";
 
 function serializeCategory(row) {
   return {
@@ -64,6 +65,7 @@ export async function POST(request) {
       entity: "Category",
       entityId: created.id
     });
+    revalidateCmsCategories();
     return Response.json({ item: serializeCategory(created) }, { status: 201 });
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Invalid category payload", 400);
@@ -94,6 +96,7 @@ export async function PUT(request) {
       entity: "Category",
       entityId: updated.id
     });
+    revalidateCmsCategories();
     return Response.json({ item: serializeCategory(updated) });
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Invalid category payload", 400);
@@ -112,6 +115,7 @@ export async function DELETE(request) {
     });
     if (!existing) return jsonError("Category not found", 404);
     await prisma.category.delete({ where: { id } });
+    revalidateCmsCategories();
     await writeAudit({
       userId: session.user.id,
       action: "category.delete",

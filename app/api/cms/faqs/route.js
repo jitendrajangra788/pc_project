@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { jsonError, requireAdmin, writeAudit } from "@/lib/cms";
+import { revalidateCmsFaqs } from "@/lib/cms-revalidate";
 import { serializeFaq } from "@/lib/faqs";
 
 const faqSchema = z.object({
@@ -60,6 +61,7 @@ export async function POST(request) {
       entity: "Faq",
       entityId: created.id
     });
+    revalidateCmsFaqs();
     return Response.json({ item: serializeFaq(created) }, { status: 201 });
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Invalid FAQ payload", 400);
@@ -87,6 +89,7 @@ export async function PUT(request) {
       entity: "Faq",
       entityId: updated.id
     });
+    revalidateCmsFaqs();
     return Response.json({ item: serializeFaq(updated) });
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Invalid FAQ payload", 400);
@@ -108,6 +111,7 @@ export async function DELETE(request) {
       entity: "Faq",
       entityId: id
     });
+    revalidateCmsFaqs();
     return Response.json({ ok: true });
   } catch (error) {
     return jsonError(error.message || "Failed to delete FAQ", error.status || 500);

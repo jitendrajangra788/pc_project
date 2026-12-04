@@ -1,5 +1,27 @@
+import { Manrope, Outfit, Fraunces } from "next/font/google";
 import "../css/styles.css";
 import Providers from "../components/Providers";
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
+  display: "swap",
+  variable: "--font-manrope"
+});
+
+const outfit = Outfit({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  display: "swap",
+  variable: "--font-outfit"
+});
+
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  display: "swap",
+  variable: "--font-fraunces"
+});
 
 export const viewport = {
   width: "device-width",
@@ -29,15 +51,8 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560&family=Manrope:wght@500;600;700;800&family=Outfit:wght@600;700&display=swap" rel="stylesheet" />
-      </head>
-      <body>
-        <Providers>{children}</Providers>
-      </body>
+    <html lang="en" className={`${manrope.variable} ${outfit.variable} ${fraunces.variable}`}>
+      <body className={manrope.className}>{children}</body>
     </html>
   );
 }

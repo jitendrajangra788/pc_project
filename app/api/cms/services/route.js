@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { jsonError, requireAdmin, slugify, writeAudit } from "@/lib/cms";
+import { revalidateCmsServices } from "@/lib/cms-revalidate";
 import { serializeService } from "@/lib/services";
 
 const serviceSchema = z.object({
@@ -124,6 +125,7 @@ export async function POST(request) {
       entityId: created.id,
       meta: { name: created.name }
     });
+    revalidateCmsServices();
 
     return Response.json({ item: serializeService(created) }, { status: 201 });
   } catch (error) {
@@ -152,6 +154,7 @@ export async function PUT(request) {
       entityId: updated.id,
       meta: { name: updated.name, status: updated.status }
     });
+    revalidateCmsServices();
 
     return Response.json({ item: serializeService(updated) });
   } catch (error) {
@@ -178,6 +181,7 @@ export async function DELETE(request) {
       entityId: id,
       meta: { name: existing.name }
     });
+    revalidateCmsServices();
 
     return Response.json({ ok: true });
   } catch (error) {

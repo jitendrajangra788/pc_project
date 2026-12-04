@@ -1,10 +1,10 @@
 import SiteFrame from "../../components/SiteFrame";
 import { safeReadLegacy } from "../../lib/legacy";
-import { isCmsDatabaseReady } from "../../lib/prisma";
 import { legacyPageMetadata } from "../../lib/seo";
-import { injectCategoriesData, listPublishedCategories } from "../../lib/services";
+import { getCachedPublishedCategories } from "../../lib/cms-cache";
+import { injectCategoriesData } from "../../lib/services";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export function generateMetadata() {
   const page = safeReadLegacy("book/index.html");
@@ -13,7 +13,7 @@ export function generateMetadata() {
 
 export default async function BookPage() {
   const page = safeReadLegacy("book/index.html");
-  const categories = isCmsDatabaseReady() ? await listPublishedCategories() : [];
+  const categories = await getCachedPublishedCategories();
   const html = categories.length
     ? injectCategoriesData(page.html, categories)
     : page.html;

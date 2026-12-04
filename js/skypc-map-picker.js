@@ -14,6 +14,55 @@
     return (area || plot || "").slice(0, 200);
   }
 
+  const LOCATE_ICON_SVG =
+    '<svg class="map-picker-locate-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">' +
+    '<path fill="currentColor" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 3a9.01 9.01 0 0 0-8-8V1h-2v2a9.01 9.01 0 0 0-8 8H1v2h2a9.01 9.01 0 0 0 8 8v2h2v-2a9.01 9.01 0 0 0 8-8h2v-2h-2zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/>' +
+    "</svg>";
+
+  function geoErrorMessage(error) {
+    const code = error && error.code;
+    if (code === 1) {
+      return "Location Allow nahi hua. Browser → Site settings → Location = Allow, phir is icon pe dubara tap karo.";
+    }
+    if (code === 2) {
+      return "Phone ka Location/GPS OFF hai. Settings → Location ON karo, phir icon pe tap karo.";
+    }
+    if (code === 3) {
+      return "Location timeout. Thodi der baad try karo, ya map pe pin drag/tap karo.";
+    }
+    if (code === 0) {
+      return "Is phone/browser pe GPS support nahi hai. Map pe pin set karo.";
+    }
+    return "Current location nahi mila. Map pe pin set karo.";
+  }
+
+  function requestCurrentPosition(options) {
+    return new Promise(function (resolve, reject) {
+      if (!navigator.geolocation) {
+        reject({ code: 0, message: "unsupported" });
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(resolve, reject, options);
+    });
+  }
+
+  async function locateUserPosition() {
+    try {
+      return await requestCurrentPosition({
+        enableHighAccuracy: true,
+        timeout: 12000,
+        maximumAge: 0
+      });
+    } catch (firstError) {
+      if (firstError && (firstError.code === 1 || firstError.code === 0)) throw firstError;
+      return requestCurrentPosition({
+        enableHighAccuracy: false,
+        timeout: 18000,
+        maximumAge: 60000
+      });
+    }
+  }
+
   async function resolveKey() {
     const hook = String(global.SKYPC_GOOGLE_MAPS_KEY || "").trim();
     if (hook) return hook;
@@ -119,8 +168,8 @@
         '<div class="map-picker-map" data-map-canvas></div>' +
         '<div class="map-picker-loading" data-map-loading>Loading Google Maps…</div>' +
         '<p class="map-picker-tip" data-map-tip>Drag the pin or tap the map</p>' +
-        '<button type="button" class="map-picker-locate" data-map-locate aria-label="Use current location">' +
-          '<span aria-hidden="true">◎</span>' +
+        '<button type="button" class="map-picker-locate" data-map-locate aria-label="Use my current location" title="Use my current location">' +
+          LOCATE_ICON_SVG +
         "</button>" +
       "</div>" +
       '<div class="map-picker-sheet">' +
@@ -307,21 +356,27 @@
         return;
       }
       if (event.target.closest("[data-map-locate]")) {
+        const locateBtn = root.querySelector("[data-map-locate]");
         if (!navigator.geolocation) {
-          setError("Location not supported on this device.");
+          setError(geoErrorMessage({ code: 0 }));
           return;
         }
+        setError("");
         setBusy(true);
-        navigator.geolocation.getCurrentPosition(
-          function (position) {
+        if (locateBtn) locateBtn.classList.add("is-locating");
+        locateUserPosition()
+          .then(function (position) {
+            if (activeRoot !== root) return;
             movePin(position.coords.latitude, position.coords.longitude, true, false);
-          },
-          function () {
+          })
+          .catch(function (error) {
+            if (activeRoot !== root) return;
             setBusy(false);
-            setError("Allow location permission to use current spot.");
-          },
-          { enableHighAccuracy: true, timeout: 15000, maximumAge: 20000 }
-        );
+            setError(geoErrorMessage(error));
+          })
+          .finally(function () {
+            if (locateBtn) locateBtn.classList.remove("is-locating");
+          });
         return;
       }
       if (event.target.closest("[data-map-confirm]")) {
@@ -379,6 +434,9 @@
           mapTypeControl: false,
           streetViewControl: false,
           fullscreenControl: false,
+          // Keep Google zoom away from our locate button (bottom-right).
+          zoomControl: true,
+          zoomControlOptions: { position: maps.ControlPosition.RIGHT_TOP },
           clickableIcons: false,
           gestureHandling: "greedy"
         });
@@ -417,17 +475,15 @@
           reverseAt(startLat, startLng, false);
           return;
         }
-        navigator.geolocation.getCurrentPosition(
-          function (position) {
+        locateUserPosition()
+          .then(function (position) {
             if (activeRoot !== root) return;
             movePin(position.coords.latitude, position.coords.longitude, true, false);
-          },
-          function () {
+          })
+          .catch(function () {
             if (activeRoot !== root) return;
             reverseAt(startLat, startLng, false);
-          },
-          { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
-        );
+          });
       })
       .catch(function (error) {
         els.loading.textContent = error.message || "Could not load Google Maps.";

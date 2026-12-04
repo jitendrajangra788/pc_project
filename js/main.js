@@ -6286,19 +6286,17 @@ function formatBookingFullAddress(plotNo, street) {
 function syncBookingFullPreview() {
   const plot = document.getElementById("bookingPlot");
   const area = document.getElementById("area");
-  const preview = document.getElementById("locationFullPreview");
   const address = document.getElementById("locationConfirmAddress");
+  const help = document.getElementById("locationHelpNote");
   const full = formatBookingFullAddress(plot && plot.value, area && area.value);
-  if (preview) {
-    if (full) {
-      preview.hidden = false;
-      preview.textContent = full;
-    } else {
-      preview.hidden = true;
-      preview.textContent = "";
-    }
+  if (address) {
+    address.textContent = full || "Pin your Jaipur address on the map";
   }
-  if (address && full) address.textContent = full;
+  if (help) {
+    help.textContent = full
+      ? "Map pin saved — edit plot no if the flat number changed."
+      : "Add plot no, then pin the exact spot on map.";
+  }
   const mapBtn = document.getElementById("openBookingMap");
   if (mapBtn) {
     mapBtn.textContent = full ? "Change on map" : "Open map · pin & search";
@@ -6322,18 +6320,13 @@ function applyBookingMapPlace(place) {
   }
   const confirmed = document.getElementById("locationConfirmed");
   if (confirmed) confirmed.value = "1";
-  const href =
-    Number.isFinite(Number(place.lat)) && Number.isFinite(Number(place.lng))
-      ? "https://www.google.com/maps/search/?api=1&query=" + place.lat + "," + place.lng
-      : undefined;
   setLocationCardState("confirmed", {
     label: full || "Jaipur",
     lat: place.lat,
-    lng: place.lng,
-    href
+    lng: place.lng
   });
   syncBookingFullPreview();
-  setLocationStatus("Map location saved — edit plot no if needed.", false);
+  setLocationStatus("", false);
   try {
     sessionStorage.setItem(
       "skypc-visit-location",
@@ -6410,8 +6403,6 @@ function setLocationCardState(state, options) {
   const card = document.getElementById("locationCard");
   const kicker = document.getElementById("locationCardKicker");
   const address = document.getElementById("locationConfirmAddress");
-  const coords = document.getElementById("locationConfirmCoords");
-  const map = document.getElementById("locationConfirmMap");
   const detectBtn = document.getElementById("useCurrentLocation");
   const confirmBtn = document.getElementById("confirmLocationBtn");
   const detectLabel = document.getElementById("useCurrentLocationLabel");
@@ -6424,36 +6415,18 @@ function setLocationCardState(state, options) {
 
   if (kicker) {
     kicker.textContent = state === "loading"
-      ? "Detecting"
+      ? "Detecting…"
       : state === "ready"
-        ? "Address found"
+        ? "Confirm this address"
         : state === "confirmed"
           ? "Selected location"
-          : "Current location";
+          : "Visit address";
   }
   if (address && opts.label) address.textContent = opts.label;
   if (address && state === "idle" && !opts.label) {
-    address.textContent = "Tap to detect your Jaipur address";
-  }
-  if (coords) {
-    if (opts.lat != null && opts.lng != null && Number.isFinite(Number(opts.lat)) && Number.isFinite(Number(opts.lng))) {
-      coords.hidden = false;
-      coords.textContent = Number(opts.lat).toFixed(5) + ", " + Number(opts.lng).toFixed(5);
-    } else if (state === "idle" || state === "loading") {
-      coords.hidden = true;
-      coords.textContent = "";
-    }
-  }
-  if (map) {
-    if (opts.href) {
-      map.href = opts.href;
-      map.hidden = false;
-    } else if (state === "idle" || state === "loading") {
-      map.hidden = true;
-    }
+    address.textContent = "Pin your Jaipur address on the map";
   }
   if (detectBtn) {
-    // Hide while detecting/confirming to keep the form short.
     detectBtn.hidden = state === "ready" || state === "loading";
     detectBtn.disabled = state === "loading";
   }
@@ -6461,7 +6434,7 @@ function setLocationCardState(state, options) {
     detectLabel.textContent = state === "loading"
       ? "Detecting…"
       : state === "confirmed"
-        ? "Update location"
+        ? "Use GPS again"
         : "Use current location";
   }
   if (confirmBtn) {
@@ -6501,33 +6474,10 @@ function confirmDetectedLocation() {
   setLocationCardState("confirmed", {
     label: full || "Jaipur",
     lat: coords && coords.lat,
-    lng: coords && coords.lng,
-    href: coords
-      ? ("https://www.google.com/maps/search/?api=1&query=" + coords.lat + "," + coords.lng)
-      : undefined
+    lng: coords && coords.lng
   });
   syncBookingFullPreview();
   setLocationStatus("", false);
-}
-
-function openManualLocation() {
-  const field = document.getElementById("locationField") || document.querySelector(".location-field");
-  const panel = document.getElementById("locationManualPanel");
-  const toggle = document.getElementById("toggleManualLocation");
-  if (field) field.classList.add("is-manual");
-  if (panel) panel.hidden = false;
-  if (toggle) toggle.textContent = "Hide manual search";
-  const area = document.getElementById("area");
-  if (area) area.focus();
-}
-
-function closeManualLocation() {
-  const field = document.getElementById("locationField") || document.querySelector(".location-field");
-  const panel = document.getElementById("locationManualPanel");
-  const toggle = document.getElementById("toggleManualLocation");
-  if (field) field.classList.remove("is-manual");
-  if (panel) panel.hidden = true;
-  if (toggle) toggle.textContent = "Enter area manually";
 }
 
 function readGeoPermission() {
@@ -6555,14 +6505,6 @@ function wireBookingLocation() {
   const confirmBtn = document.getElementById("confirmLocationBtn");
   if (confirmBtn) {
     confirmBtn.addEventListener("click", confirmDetectedLocation);
-  }
-  const toggle = document.getElementById("toggleManualLocation");
-  if (toggle) {
-    toggle.addEventListener("click", () => {
-      const panel = document.getElementById("locationManualPanel");
-      if (panel && panel.hidden) openManualLocation();
-      else closeManualLocation();
-    });
   }
   const plot = document.getElementById("bookingPlot");
   const area = document.getElementById("area");
@@ -6592,13 +6534,13 @@ function wireBookingLocation() {
     /* ignore */
   }
 
-  setLocationCardState("idle", { label: "Open map to pin your Jaipur address" });
+  setLocationCardState("idle", { label: "Pin your Jaipur address on the map" });
   syncBookingFullPreview();
   // Auto GPS when already allowed. If browser needs a tap, button stays ready.
   readGeoPermission().then((state) => {
     if (state === "denied") {
-      setLocationCardState("idle", { label: "Location is blocked in browser" });
-      setLocationStatus("Open map to pin, or allow Location then tap Use current location.", true);
+      setLocationCardState("idle", { label: "Browser location is blocked" });
+      setLocationStatus("Open map to pin your address, or allow Location in browser settings.", true);
       return;
     }
     useCurrentBookingLocation(detectBtn, { auto: true });
@@ -6683,9 +6625,10 @@ function readVisitorPlace(lat, lng, options) {
           return { ok: true, label: "Jaipur", lat, lng };
         }
         clearBookingCoords();
-        setLocationCardState("idle", { label: "Couldn’t read address. Try again or enter manually." });
-        setLocationStatus("Couldn’t read address. Try Detect again, or enter manually.", true);
-        openManualLocation();
+        setLocationCardState("idle", { label: "Couldn’t read address. Try map pin instead." });
+        setLocationStatus("Couldn’t read GPS address. Open map and pin your spot.", true);
+        const areaFocus = document.getElementById("area");
+        if (areaFocus) areaFocus.focus();
         return { ok: false, label: "", lat, lng };
       }
       if (document.querySelector("a.visitor-place")) setVisitorPlace(inBounds ? "Jaipur" : "Jaipur", href);
@@ -6717,13 +6660,14 @@ function useCurrentBookingLocation(button, options) {
 
   if (!window.isSecureContext) {
     setLocationCardState("idle", { label: "Open skypc.vercel.app (HTTPS) for GPS" });
-    setLocationStatus("GPS needs HTTPS. Enter area manually if needed.", true);
+    setLocationStatus("GPS needs HTTPS. Open map to pin your address.", true);
     return;
   }
   if (!navigator.geolocation) {
     setLocationCardState("idle", { label: "GPS not supported on this browser" });
-    setLocationStatus("Enter your Jaipur area manually.", true);
-    openManualLocation();
+    setLocationStatus("Open map and pin your Jaipur address.", true);
+    const areaFocus = document.getElementById("area");
+    if (areaFocus) areaFocus.focus();
     return;
   }
 
@@ -6777,7 +6721,7 @@ function useCurrentBookingLocation(button, options) {
           done(
             "idle",
             { label: "Couldn’t read address" },
-            "Tap Detect again, or enter manually.",
+            "Try Use current location again, or open map to pin.",
             true
           );
         });

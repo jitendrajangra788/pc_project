@@ -13,9 +13,9 @@
   --danger: #b42318;
   --btn-brand: linear-gradient(135deg, #798291 0%, #125bd4 50%, #798291 100%);
   --btn-brand-shadow: 0 12px 28px rgba(18, 91, 212, 0.32);
-  --display: Outfit, "Segoe UI", sans-serif;
-  --sans: Manrope, "Segoe UI", sans-serif;
-  --serif: Fraunces, Georgia, serif;
+  --display: var(--font-outfit), Outfit, "Segoe UI", sans-serif;
+  --sans: var(--font-manrope), Manrope, "Segoe UI", sans-serif;
+  --serif: var(--font-fraunces), Fraunces, Georgia, serif;
   --shadow: 0 24px 60px rgba(7, 21, 48, 0.16);
   --max: 1120px;
 }
@@ -1622,11 +1622,12 @@ h2 { font-size: clamp(1.7rem, 3vw, 2.35rem); }
 
 .location-picker {
   display: grid;
-  gap: 8px;
-  padding: 8px;
-  border-radius: 12px;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
   border: 1px solid #dbe5f0;
   background: linear-gradient(180deg, #f8fbff, #fff);
+  box-shadow: 0 8px 20px rgba(15, 42, 84, 0.04);
 }
 
 .location-picker.is-loading {
@@ -1711,50 +1712,42 @@ h2 { font-size: clamp(1.7rem, 3vw, 2.35rem); }
 
 .location-picker-actions {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 
+.location-picker-actions .btn,
 .location-gps-btn,
 .location-picker-actions .btn-primary {
   width: 100%;
-  min-height: 40px !important;
-  border-radius: 10px;
+  min-height: 44px !important;
+  border-radius: 12px;
   font-size: 13.5px !important;
   font-weight: 800;
 }
 
-.location-picker-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 14px;
-  align-items: center;
+.location-picker-actions .location-map-open {
+  order: 0;
 }
 
-.location-link {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  margin: 0;
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 800;
+.location-picker-actions .location-gps-btn {
+  order: 1;
+  background: #fff;
+  border: 1px solid rgba(15, 90, 212, 0.22);
   color: #0f5ad4;
-  cursor: pointer;
-  text-decoration: none;
 }
 
-.location-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 2px;
+.location-picker-actions .location-gps-btn:hover {
+  background: #f5f9ff;
+  border-color: rgba(15, 90, 212, 0.4);
 }
 
-.location-manual-panel {
-  display: grid;
-  gap: 6px;
-}
-
-.location-manual-panel[hidden] {
-  display: none !important;
+.location-picker .location-help {
+  margin: 0;
+  padding-top: 2px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.35;
 }
 
 .location-search {
@@ -12871,17 +12864,55 @@ body.has-map-picker {
 .map-picker-locate {
   position: absolute;
   right: 14px;
-  bottom: 18px;
-  z-index: 500;
-  width: 46px;
-  height: 46px;
+  bottom: 22px;
+  z-index: 600;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
   border: 0;
-  border-radius: 50%;
+  border-radius: 14px;
   background: #fff;
   color: #125bd4;
-  font-size: 20px;
-  box-shadow: 0 10px 24px rgba(16, 32, 51, 0.18);
+  box-shadow: 0 10px 24px rgba(16, 32, 51, 0.2);
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  pointer-events: auto;
+}
+
+.map-picker-locate:hover {
+  color: #0b4bb3;
+  transform: translateY(-1px);
+}
+
+.map-picker-locate:active {
+  transform: scale(0.96);
+}
+
+.map-picker-locate:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+.map-picker-locate-icon {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+.map-picker-locate.is-locating {
+  color: #0b4bb3;
+  box-shadow: 0 0 0 4px rgba(18, 91, 212, 0.18), 0 10px 24px rgba(16, 32, 51, 0.2);
+}
+
+.map-picker-locate.is-locating .map-picker-locate-icon {
+  animation: mapLocatePulse 0.9s ease-in-out infinite;
+}
+
+@keyframes mapLocatePulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.86); opacity: 0.7; }
 }
 
 .map-picker-sheet {
@@ -13124,7 +13155,6 @@ body.has-map-picker {
 
   .btn.btn-ghost,
   .account-ghost,
-  .location-link,
   .flow-list-add {
     background: #fff !important;
     color: #125bd4 !important;

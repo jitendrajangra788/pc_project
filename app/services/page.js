@@ -1,15 +1,13 @@
 import SiteFrame from "../../components/SiteFrame";
 import { safeReadLegacy } from "../../lib/legacy";
-import { isCmsDatabaseReady } from "../../lib/prisma";
 import { legacyPageMetadata } from "../../lib/seo";
 import {
-  applyServicesToHtml,
-  injectCategoriesData,
-  listPublishedCategories,
-  listPublishedServices
-} from "../../lib/services";
+  getCachedPublishedCategories,
+  getCachedPublishedServices
+} from "../../lib/cms-cache";
+import { applyServicesToHtml, injectCategoriesData } from "../../lib/services";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export async function generateMetadata() {
   const page = safeReadLegacy("services/index.html");
@@ -19,8 +17,8 @@ export async function generateMetadata() {
 export default async function ServicesPage() {
   const page = safeReadLegacy("services/index.html");
   const [services, categories] = await Promise.all([
-    isCmsDatabaseReady() ? listPublishedServices() : Promise.resolve([]),
-    isCmsDatabaseReady() ? listPublishedCategories() : Promise.resolve([])
+    getCachedPublishedServices(),
+    getCachedPublishedCategories()
   ]);
   let html = services.length
     ? applyServicesToHtml(page.html, services, { withImage: true })

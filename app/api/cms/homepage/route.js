@@ -2,6 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { jsonError, requireAdmin, writeAudit } from "@/lib/cms";
 import { ensureHomepage, serializeHomepage } from "@/lib/homepage";
+import { revalidateCmsHome } from "@/lib/cms-revalidate";
 
 const sectionSchema = z.object({
   id: z.string().optional(),
@@ -118,6 +119,7 @@ export async function PUT(request) {
       entityId: page.id,
       meta: { status: fresh.status, sections: body.sections.length }
     });
+    revalidateCmsHome();
 
     return Response.json({ page: serializeHomepage(fresh) });
   } catch (error) {
@@ -157,6 +159,7 @@ export async function POST(request) {
         entity: "Page",
         entityId: page.id
       });
+      revalidateCmsHome();
       return Response.json({ page: serializeHomepage(updated) });
     }
 
@@ -172,6 +175,7 @@ export async function POST(request) {
         entity: "Page",
         entityId: page.id
       });
+      revalidateCmsHome();
       return Response.json({ page: serializeHomepage(updated) });
     }
 
