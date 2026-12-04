@@ -1,13 +1,10 @@
 import SiteFrame from "../../components/SiteFrame";
 import { safeReadLegacy } from "../../lib/legacy";
+import { legacyPageMetadata } from "../../lib/seo";
 
 export function generateMetadata() {
   const page = safeReadLegacy("contact/index.html");
-  return {
-    title: page.title,
-    description: page.description,
-    alternates: { canonical: "/contact" }
-  };
+  return legacyPageMetadata(page, "/contact");
 }
 
 export default function ContactPage() {

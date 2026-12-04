@@ -3,16 +3,13 @@ import SiteFrame from "../../components/SiteFrame";
 import { safeReadLegacy } from "../../lib/legacy";
 import { isCmsDatabaseReady } from "../../lib/prisma";
 import { applyFaqsToHtml, listPublishedFaqs } from "../../lib/faqs";
+import { legacyPageMetadata } from "../../lib/seo";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
   const page = safeReadLegacy("faqs/index.html");
-  return {
-    title: page.title,
-    description: page.description,
-    alternates: { canonical: "/faqs" }
-  };
+  return legacyPageMetadata(page, "/faqs");
 }
 
 export default async function FaqsPage() {

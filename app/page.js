@@ -1,8 +1,13 @@
 import SiteFrame from "../components/SiteFrame";
 import { safeReadLegacy } from "../lib/legacy";
 import { isCmsDatabaseReady } from "../lib/prisma";
-import { applyHomepageToHtml } from "../lib/homepage";
+import {
+  applyHomepageToHtml,
+  normalizeHomeSeoDescription,
+  normalizeHomeSeoTitle
+} from "../lib/homepage";
 import { parseJson } from "../lib/cms";
+import { pageMetadata } from "../lib/seo";
 import {
   applyServicesToHtml,
   injectCategoriesData,
@@ -41,17 +46,20 @@ export async function generateMetadata() {
   try {
     const legacy = safeReadLegacy("index.html");
     const home = await loadPublishedHome();
-    return {
-      title: home?.seoTitle || legacy.title,
-      description: home?.seoDescription || legacy.description,
-      alternates: { canonical: "/" }
-    };
+    return pageMetadata({
+      title: normalizeHomeSeoTitle(home?.seoTitle || legacy.title),
+      description: normalizeHomeSeoDescription(home?.seoDescription || legacy.description),
+      path: "/",
+      image: "/images/laptop-repair.jpg?v=4"
+    });
   } catch (error) {
     console.error("homepage metadata failed", error);
-    return {
-      title: "SKYPC",
-      description: "On-site computer, laptop, printer, CCTV and AMC service in Jaipur."
-    };
+    return pageMetadata({
+      title: "Laptop & Computer Repair Jaipur | Doorstep CCTV, Printer, AMC | SKYPC",
+      description:
+        "Doorstep laptop repair, MacBook service, computer repair, CCTV installation, printer repair and AMC in Durgapura, Jaipur.",
+      path: "/"
+    });
   }
 }
 

@@ -32,17 +32,17 @@ const nextConfig = {
   },
   async redirects() {
     return [
-      { source: "/index.html", destination: "/", permanent: false },
-      { source: "/blog/index.html", destination: "/blog", permanent: false },
-      { source: "/services/index.html", destination: "/services", permanent: false },
-      { source: "/book/index.html", destination: "/book", permanent: false },
-      { source: "/about/index.html", destination: "/about", permanent: false },
-      { source: "/amc/index.html", destination: "/amc", permanent: false },
-      { source: "/faqs/index.html", destination: "/faqs", permanent: false },
-      { source: "/contact/index.html", destination: "/contact", permanent: false },
-      { source: "/coming-soon/index.html", destination: "/coming-soon", permanent: false },
-      { source: "/blog/:slug.html", destination: "/blog/:slug", permanent: false },
-      { source: "/admin/index.html", destination: "/admin", permanent: false }
+      { source: "/index.html", destination: "/", permanent: true },
+      { source: "/blog/index.html", destination: "/blog", permanent: true },
+      { source: "/services/index.html", destination: "/services", permanent: true },
+      { source: "/book/index.html", destination: "/book", permanent: true },
+      { source: "/about/index.html", destination: "/about", permanent: true },
+      { source: "/amc/index.html", destination: "/amc", permanent: true },
+      { source: "/faqs/index.html", destination: "/faqs", permanent: true },
+      { source: "/contact/index.html", destination: "/contact", permanent: true },
+      { source: "/coming-soon/index.html", destination: "/coming-soon", permanent: true },
+      { source: "/blog/:slug.html", destination: "/blog/:slug", permanent: true },
+      { source: "/admin/index.html", destination: "/admin", permanent: true }
     ];
   }
 };

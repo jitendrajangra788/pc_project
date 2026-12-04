@@ -9,9 +9,22 @@ export const viewport = {
 
 export const metadata = {
   metadataBase: new URL("https://skypc.in"),
-  title: "SKYPC",
-  description: "On-site computer, laptop, printer, CCTV and AMC service in Jaipur.",
-  icons: { icon: "/images/logo.png" }
+  title: {
+    default: "SKYPC | Laptop & Computer Repair Jaipur",
+    template: "%s"
+  },
+  description:
+    "Doorstep laptop repair, computer service, CCTV installation, printer repair and computer AMC in Durgapura, Jaipur.",
+  icons: { icon: "/images/logo.png?v=4" },
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    siteName: "SKYPC",
+    images: [{ url: "/images/laptop-repair.jpg?v=4" }]
+  },
+  twitter: {
+    card: "summary_large_image"
+  }
 };
 
 export default function RootLayout({ children }) {

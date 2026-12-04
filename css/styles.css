@@ -772,13 +772,14 @@ h2 { font-size: clamp(1.7rem, 3vw, 2.35rem); }
 .hero-cats-kicker { display: none; }
 
 .hero-cats-title {
-  margin: 0;
+  margin: 0 0 6px;
   font-family: var(--sans);
-  font-size: clamp(1.35rem, 2.4vw, 1.7rem);
+  font-size: clamp(1.2rem, 2.2vw, 1.55rem);
   font-weight: 800;
   letter-spacing: -0.035em;
-  line-height: 1.18;
+  line-height: 1.22;
   color: #111;
+  max-width: 22ch;
 }
 
 .hero-cat-grid {
@@ -806,6 +807,15 @@ h2 { font-size: clamp(1.7rem, 3vw, 2.35rem); }
 }
 
 .hero-cat:hover { transform: translateY(-2px); }
+
+.hero-cats-lead {
+  margin: -4px 0 14px;
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #5c6c82;
+}
 
 .hero-cat-ico {
   width: min(100%, 78px);

@@ -1,6 +1,7 @@
 import SiteFrame from "../../components/SiteFrame";
 import { safeReadLegacy } from "../../lib/legacy";
 import { isCmsDatabaseReady } from "../../lib/prisma";
+import { legacyPageMetadata } from "../../lib/seo";
 import {
   applyServicesToHtml,
   injectCategoriesData,
@@ -12,11 +13,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
   const page = safeReadLegacy("services/index.html");
-  return {
-    title: page.title,
-    description: page.description,
-    alternates: { canonical: "/services" }
-  };
+  return legacyPageMetadata(page, "/services", { image: "/images/cat-laptop.jpg?v=4" });
 }
 
 export default async function ServicesPage() {

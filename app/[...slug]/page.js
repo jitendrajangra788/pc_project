@@ -3,6 +3,7 @@ import { safeReadLegacy } from "../../lib/legacy";
 import { isCmsDatabaseReady } from "../../lib/prisma";
 import { applyHomepageToHtml } from "../../lib/homepage";
 import { parseJson } from "../../lib/cms";
+import { pageMetadata } from "../../lib/seo";
 import {
   applyServicesToHtml,
   injectCategoriesData,
@@ -42,18 +43,22 @@ async function loadPublishedHome() {
 }
 
 export async function generateMetadata() {
+  // Service-flow deep links reuse the homepage shell — keep them out of the index.
   try {
     const legacy = safeReadLegacy("index.html");
-    const home = await loadPublishedHome();
-    return {
-      title: home?.seoTitle || legacy.title,
-      description: home?.seoDescription || legacy.description
-    };
+    return pageMetadata({
+      title: legacy.title,
+      description: legacy.description,
+      path: "/",
+      noIndex: true
+    });
   } catch (error) {
-    return {
+    return pageMetadata({
       title: "SKYPC",
-      description: "On-site computer, laptop, printer, CCTV and AMC service in Jaipur."
-    };
+      description: "Doorstep laptop and computer repair in Jaipur.",
+      path: "/",
+      noIndex: true
+    });
   }
 }
 

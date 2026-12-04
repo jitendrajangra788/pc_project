@@ -1,17 +1,14 @@
 import SiteFrame from "../../components/SiteFrame";
 import { safeReadLegacy } from "../../lib/legacy";
 import { isCmsDatabaseReady } from "../../lib/prisma";
+import { legacyPageMetadata } from "../../lib/seo";
 import { injectCategoriesData, listPublishedCategories } from "../../lib/services";
 
 export const dynamic = "force-dynamic";
 
 export function generateMetadata() {
   const page = safeReadLegacy("book/index.html");
-  return {
-    title: page.title,
-    description: page.description,
-    alternates: { canonical: "/book" }
-  };
+  return legacyPageMetadata(page, "/book", { image: "/images/laptop-repair.jpg?v=4" });
 }
 
 export default async function BookPage() {

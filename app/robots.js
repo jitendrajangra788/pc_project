@@ -4,7 +4,15 @@ export default function robots() {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin", "/admin/", "/api/", "/coming-soon"]
+        disallow: [
+          "/admin",
+          "/admin/",
+          "/api/",
+          "/account",
+          "/account/",
+          "/coming-soon",
+          "/partner"
+        ]
       }
     ],
     sitemap: "https://skypc.in/sitemap.xml",
