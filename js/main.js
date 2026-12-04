@@ -121,9 +121,37 @@ const FLOW_ICONS = {
     '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="10" y="12" width="28" height="28" rx="4" stroke="currentColor" stroke-width="2.4"/><path d="M16 8h16M18 22h12M18 28h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
 };
 
+FLOW_ICONS.install = FLOW_ICONS.camera;
+FLOW_ICONS.viewing = FLOW_ICONS.wifi;
+FLOW_ICONS.repair = FLOW_ICONS.other;
+FLOW_ICONS.add = FLOW_ICONS.camera;
+FLOW_ICONS["cctv-amc"] = FLOW_ICONS.amc;
+FLOW_ICONS.setup = FLOW_ICONS.print;
+FLOW_ICONS.quality = FLOW_ICONS.print;
+FLOW_ICONS.jam = FLOW_ICONS.print;
+FLOW_ICONS.ink = FLOW_ICONS.print;
+FLOW_ICONS.gaming = FLOW_ICONS.build;
+FLOW_ICONS.office = FLOW_ICONS.software;
+FLOW_ICONS.edit = FLOW_ICONS.performance;
+FLOW_ICONS.upgrade = FLOW_ICONS.ports;
+FLOW_ICONS.assemble = FLOW_ICONS.build;
+FLOW_ICONS.advice = FLOW_ICONS.amc;
+FLOW_ICONS.error = FLOW_ICONS.software;
+FLOW_ICONS.service = FLOW_ICONS.amc;
+FLOW_ICONS.slow = FLOW_ICONS.wifi;
+FLOW_ICONS.extend = FLOW_ICONS.wifi;
+FLOW_ICONS.devices = FLOW_ICONS.ports;
+FLOW_ICONS.secure = FLOW_ICONS.other;
+FLOW_ICONS.home = FLOW_ICONS.amc;
+FLOW_ICONS.laptop = FLOW_ICONS.screen;
+FLOW_ICONS.printer = FLOW_ICONS.print;
+FLOW_ICONS.cctv = FLOW_ICONS.camera;
+FLOW_ICONS.custom = FLOW_ICONS.other;
+
+const FLOW_TILE_V = "2";
 const FLOW_IMAGES = {
-  screen: "/images/tiles/flow-screen.jpg",
-  battery: "/images/tiles/flow-battery.jpg",
+  screen: "/images/tiles/flow-screen.jpg?v=" + FLOW_TILE_V,
+  battery: "/images/tiles/flow-battery.jpg?v=" + FLOW_TILE_V,
   heating: "/images/tiles/flow-heating.jpg",
   keyboard: "/images/tiles/flow-keyboard.jpg",
   charging: "/images/tiles/flow-charging.jpg",
@@ -138,10 +166,12 @@ const FLOW_IMAGES = {
   print: "/images/tiles/flow-print.jpg",
   build: "/images/tiles/flow-build.jpg",
   amc: "/images/tiles/flow-amc.jpg",
-  install: "/images/tiles/flow-camera.jpg",
-  viewing: "/images/tiles/flow-camera.jpg",
-  repair: "/images/tiles/flow-other.jpg",
-  add: "/images/tiles/flow-camera.jpg",
+  // CCTV subcategories — unique photos so labels are obvious
+  install: "/images/tiles/flow-install.jpg?v=" + FLOW_TILE_V,
+  viewing: "/images/tiles/flow-viewing.jpg?v=" + FLOW_TILE_V,
+  repair: "/images/tiles/flow-cctv-repair.jpg?v=" + FLOW_TILE_V,
+  add: "/images/tiles/flow-add-camera.jpg?v=" + FLOW_TILE_V,
+  "cctv-amc": "/images/tiles/flow-cctv-amc.jpg?v=" + FLOW_TILE_V,
   gaming: "/images/tiles/flow-build.jpg",
   office: "/images/tiles/flow-software.jpg",
   edit: "/images/tiles/flow-performance.jpg",
@@ -150,8 +180,8 @@ const FLOW_IMAGES = {
   advice: "/images/tiles/flow-amc.jpg",
   setup: "/images/tiles/flow-print.jpg",
   quality: "/images/tiles/flow-print.jpg",
-  jam: "/images/tiles/flow-wiring.jpg",
-  ink: "/images/tiles/flow-battery.jpg",
+  jam: "/images/tiles/flow-jam.jpg?v=" + FLOW_TILE_V,
+  ink: "/images/tiles/flow-ink.jpg?v=" + FLOW_TILE_V,
   error: "/images/tiles/flow-software.jpg",
   service: "/images/tiles/flow-amc.jpg",
   slow: "/images/tiles/flow-wifi.jpg",
@@ -159,7 +189,7 @@ const FLOW_IMAGES = {
   devices: "/images/tiles/flow-ports.jpg",
   secure: "/images/tiles/flow-other.jpg",
   home: "/images/tiles/flow-amc.jpg",
-  laptop: "/images/tiles/flow-screen.jpg",
+  laptop: "/images/tiles/flow-screen.jpg?v=" + FLOW_TILE_V,
   printer: "/images/tiles/flow-print.jpg",
   cctv: "/images/tiles/flow-camera.jpg",
   custom: "/images/tiles/flow-other.jpg"
@@ -201,6 +231,7 @@ const FLOW_CAT_PRICE = {
   wiring: "₹699",
   add: "₹1,499",
   amc: "₹1,999",
+  "cctv-amc": "₹1,999",
   gaming: "₹4,999",
   office: "₹2,999",
   edit: "₹5,999",
@@ -1142,16 +1173,16 @@ const serviceFlows = {
     sections: [{
       title: "Choose service",
       items: [
-        flowItem("install", "New install", "camera", [
+        flowItem("install", "New install", "install", [
           { id: "home", name: "Home cameras" },
           { id: "shop", name: "Shop / office" },
           { id: "multi", name: "Multi-camera setup" }
         ]),
-        flowItem("viewing", "Phone viewing", "camera", [
+        flowItem("viewing", "Phone viewing", "viewing", [
           { id: "setup", name: "App / remote viewing" },
           { id: "not-work", name: "Not connecting" }
         ]),
-        flowItem("repair", "Repair", "other", [
+        flowItem("repair", "Repair", "repair", [
           { id: "no-video", name: "No video / blank" },
           { id: "night", name: "Night vision issue" },
           { id: "dvr", name: "DVR / NVR problem" }
@@ -1160,11 +1191,11 @@ const serviceFlows = {
           { id: "cable", name: "Cable / power issue" },
           { id: "shift", name: "Camera shift / re-aim" }
         ]),
-        flowItem("add", "Add camera", "camera", [
+        flowItem("add", "Add camera", "add", [
           { id: "extra", name: "Add extra camera" },
           { id: "upgrade", name: "Upgrade system" }
         ]),
-        flowItem("amc", "AMC check", "amc", [
+        flowItem("amc", "AMC check", "cctv-amc", [
           { id: "health", name: "Health check visit" },
           { id: "clean", name: "Cleaning + tune-up" }
         ])
@@ -1215,21 +1246,21 @@ const serviceFlows = {
     sections: [{
       title: "Popular issues",
       items: [
-        flowItem("setup", "Setup", "print", [
+        flowItem("setup", "Setup", "setup", [
           { id: "wifi", name: "Wi-Fi setup" },
           { id: "cable", name: "USB / network setup" },
           { id: "share", name: "Share on network" }
         ]),
-        flowItem("quality", "Print quality", "other", [
+        flowItem("quality", "Print quality", "quality", [
           { id: "lines", name: "Lines / faded print" },
           { id: "color", name: "Colour issue" },
           { id: "blank", name: "Blank pages" }
         ]),
-        flowItem("jam", "Paper jam", "wiring", [
+        flowItem("jam", "Paper jam", "jam", [
           { id: "jam", name: "Paper jam" },
           { id: "feed", name: "Not picking paper" }
         ]),
-        flowItem("ink", "Ink / toner", "battery", [
+        flowItem("ink", "Ink / toner", "ink", [
           { id: "refill", name: "Refill / replace" },
           { id: "chip", name: "Cartridge not detected" }
         ]),
