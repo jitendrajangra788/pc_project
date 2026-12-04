@@ -127,11 +127,14 @@ FLOW_ICONS.repair = FLOW_ICONS.other;
 FLOW_ICONS.add = FLOW_ICONS.camera;
 FLOW_ICONS["cctv-amc"] = FLOW_ICONS.amc;
 FLOW_ICONS.setup = FLOW_ICONS.print;
+FLOW_ICONS["printer-setup"] = FLOW_ICONS.print;
 FLOW_ICONS.quality = FLOW_ICONS.print;
 FLOW_ICONS.jam = FLOW_ICONS.print;
 FLOW_ICONS.ink = FLOW_ICONS.print;
 FLOW_ICONS.gaming = FLOW_ICONS.build;
 FLOW_ICONS.office = FLOW_ICONS.software;
+FLOW_ICONS["office-pc"] = FLOW_ICONS.software;
+FLOW_ICONS["office-amc"] = FLOW_ICONS.amc;
 FLOW_ICONS.edit = FLOW_ICONS.performance;
 FLOW_ICONS.upgrade = FLOW_ICONS.ports;
 FLOW_ICONS.assemble = FLOW_ICONS.build;
@@ -139,17 +142,20 @@ FLOW_ICONS.advice = FLOW_ICONS.amc;
 FLOW_ICONS.error = FLOW_ICONS.software;
 FLOW_ICONS.service = FLOW_ICONS.amc;
 FLOW_ICONS.slow = FLOW_ICONS.wifi;
+FLOW_ICONS["router-setup"] = FLOW_ICONS.wifi;
 FLOW_ICONS.extend = FLOW_ICONS.wifi;
 FLOW_ICONS.devices = FLOW_ICONS.ports;
-FLOW_ICONS.secure = FLOW_ICONS.other;
+FLOW_ICONS.secure = FLOW_ICONS.wifi;
+FLOW_ICONS["wifi-repair"] = FLOW_ICONS.wifi;
 FLOW_ICONS.home = FLOW_ICONS.amc;
-FLOW_ICONS.laptop = FLOW_ICONS.screen;
+FLOW_ICONS.laptop = FLOW_ICONS.amc;
 FLOW_ICONS.printer = FLOW_ICONS.print;
 FLOW_ICONS.cctv = FLOW_ICONS.camera;
 FLOW_ICONS.custom = FLOW_ICONS.other;
 
-const FLOW_TILE_V = "2";
+const FLOW_TILE_V = "3";
 const FLOW_IMAGES = {
+  // Laptop / Mac / Computer
   screen: "/images/tiles/flow-screen.jpg?v=" + FLOW_TILE_V,
   battery: "/images/tiles/flow-battery.jpg?v=" + FLOW_TILE_V,
   heating: "/images/tiles/flow-heating.jpg",
@@ -160,39 +166,48 @@ const FLOW_IMAGES = {
   other: "/images/tiles/flow-other.jpg",
   ports: "/images/tiles/flow-ports.jpg",
   software: "/images/tiles/flow-software.jpg",
+  // CCTV
   camera: "/images/tiles/flow-camera.jpg",
   wiring: "/images/tiles/flow-wiring.jpg",
-  wifi: "/images/tiles/flow-wifi.jpg",
-  print: "/images/tiles/flow-print.jpg",
-  build: "/images/tiles/flow-build.jpg",
-  amc: "/images/tiles/flow-amc.jpg",
-  // CCTV subcategories — unique photos so labels are obvious
   install: "/images/tiles/flow-install.jpg?v=" + FLOW_TILE_V,
   viewing: "/images/tiles/flow-viewing.jpg?v=" + FLOW_TILE_V,
   repair: "/images/tiles/flow-cctv-repair.jpg?v=" + FLOW_TILE_V,
   add: "/images/tiles/flow-add-camera.jpg?v=" + FLOW_TILE_V,
   "cctv-amc": "/images/tiles/flow-cctv-amc.jpg?v=" + FLOW_TILE_V,
-  gaming: "/images/tiles/flow-build.jpg",
+  cctv: "/images/tiles/flow-cctv-amc.jpg?v=" + FLOW_TILE_V,
+  // Custom PC
+  build: "/images/tiles/flow-build.jpg",
+  gaming: "/images/tiles/flow-gaming.jpg?v=" + FLOW_TILE_V,
   office: "/images/tiles/flow-software.jpg",
+  "office-pc": "/images/tiles/flow-software.jpg",
   edit: "/images/tiles/flow-performance.jpg",
   upgrade: "/images/tiles/flow-ports.jpg",
-  assemble: "/images/tiles/flow-build.jpg",
+  assemble: "/images/tiles/flow-assemble.jpg?v=" + FLOW_TILE_V,
   advice: "/images/tiles/flow-amc.jpg",
+  custom: "/images/tiles/flow-other.jpg",
+  // Printer
+  print: "/images/tiles/flow-print.jpg",
   setup: "/images/tiles/flow-print.jpg",
+  "printer-setup": "/images/tiles/flow-print.jpg",
   quality: "/images/tiles/flow-print.jpg",
   jam: "/images/tiles/flow-jam.jpg?v=" + FLOW_TILE_V,
   ink: "/images/tiles/flow-ink.jpg?v=" + FLOW_TILE_V,
-  error: "/images/tiles/flow-software.jpg",
+  error: "/images/tiles/flow-printer-error.jpg?v=" + FLOW_TILE_V,
   service: "/images/tiles/flow-amc.jpg",
-  slow: "/images/tiles/flow-wifi.jpg",
-  extend: "/images/tiles/flow-wifi.jpg",
-  devices: "/images/tiles/flow-ports.jpg",
-  secure: "/images/tiles/flow-other.jpg",
-  home: "/images/tiles/flow-amc.jpg",
-  laptop: "/images/tiles/flow-screen.jpg?v=" + FLOW_TILE_V,
   printer: "/images/tiles/flow-print.jpg",
-  cctv: "/images/tiles/flow-camera.jpg",
-  custom: "/images/tiles/flow-other.jpg"
+  // Wi-Fi
+  wifi: "/images/tiles/flow-wifi.jpg",
+  slow: "/images/tiles/flow-wifi.jpg",
+  "router-setup": "/images/tiles/flow-router-setup.jpg?v=" + FLOW_TILE_V,
+  extend: "/images/tiles/flow-extend.jpg?v=" + FLOW_TILE_V,
+  devices: "/images/tiles/flow-ports.jpg",
+  secure: "/images/tiles/flow-secure.jpg?v=" + FLOW_TILE_V,
+  "wifi-repair": "/images/tiles/flow-wifi-repair.jpg?v=" + FLOW_TILE_V,
+  // AMC plans
+  amc: "/images/tiles/flow-amc.jpg",
+  home: "/images/tiles/flow-amc.jpg",
+  "office-amc": "/images/tiles/flow-office-amc.jpg?v=" + FLOW_TILE_V,
+  laptop: "/images/tiles/flow-laptop-amc.jpg?v=" + FLOW_TILE_V
 };
 
 function flowItem(id, name, icon, issues, image) {
@@ -1210,28 +1225,28 @@ const serviceFlows = {
     sections: [{
       title: "What do you need?",
       items: [
-        flowItem("gaming", "Gaming PC", "build", [
+        flowItem("gaming", "Gaming PC", "gaming", [
           { id: "esports", name: "Esports / 1080p" },
           { id: "aaa", name: "High settings / 1440p" },
           { id: "stream", name: "Gaming + streaming" }
         ]),
-        flowItem("office", "Office PC", "software", [
+        flowItem("office", "Office PC", "office-pc", [
           { id: "basic", name: "Office / browsing" },
           { id: "accounts", name: "Accounts / billing" }
         ]),
-        flowItem("edit", "Editing PC", "performance", [
+        flowItem("edit", "Editing PC", "edit", [
           { id: "video", name: "Video editing" },
           { id: "design", name: "Design / CAD" }
         ]),
-        flowItem("upgrade", "Upgrade", "ports", [
+        flowItem("upgrade", "Upgrade", "upgrade", [
           { id: "gpu", name: "GPU upgrade" },
           { id: "storage", name: "SSD / RAM" }
         ]),
-        flowItem("assemble", "Assemble", "other", [
+        flowItem("assemble", "Assemble", "assemble", [
           { id: "parts", name: "I have parts" },
           { id: "full", name: "Full build for me" }
         ]),
-        flowItem("advice", "Advice", "amc", [
+        flowItem("advice", "Advice", "advice", [
           { id: "list", name: "Parts list help" },
           { id: "budget", name: "Best for budget" }
         ])
@@ -1264,11 +1279,11 @@ const serviceFlows = {
           { id: "refill", name: "Refill / replace" },
           { id: "chip", name: "Cartridge not detected" }
         ]),
-        flowItem("error", "Error", "software", [
+        flowItem("error", "Error", "error", [
           { id: "offline", name: "Shows offline" },
           { id: "driver", name: "Driver problem" }
         ]),
-        flowItem("service", "Service", "amc", [
+        flowItem("service", "Service", "service", [
           { id: "clean", name: "Deep clean" },
           { id: "repair", name: "Repair visit" }
         ])
@@ -1283,28 +1298,28 @@ const serviceFlows = {
     sections: [{
       title: "Choose issue",
       items: [
-        flowItem("slow", "Slow Wi-Fi", "wifi", [
+        flowItem("slow", "Slow Wi-Fi", "slow", [
           { id: "speed", name: "Slow speed" },
           { id: "drop", name: "Keeps dropping" },
           { id: "range", name: "Weak in rooms" }
         ]),
-        flowItem("setup", "Router setup", "software", [
+        flowItem("setup", "Router setup", "router-setup", [
           { id: "new", name: "New router setup" },
           { id: "isp", name: "ISP / fibre setup" }
         ]),
-        flowItem("extend", "Extend", "wiring", [
+        flowItem("extend", "Extend", "extend", [
           { id: "mesh", name: "Mesh / extender" },
           { id: "ap", name: "Access point" }
         ]),
-        flowItem("devices", "Devices", "ports", [
+        flowItem("devices", "Devices", "devices", [
           { id: "printer", name: "Printer on Wi-Fi" },
           { id: "tv", name: "TV / CCTV connect" }
         ]),
-        flowItem("secure", "Security", "other", [
+        flowItem("secure", "Security", "secure", [
           { id: "password", name: "Password / guests" },
           { id: "unknown", name: "Unknown devices" }
         ]),
-        flowItem("repair", "Repair", "heating", [
+        flowItem("repair", "Repair", "wifi-repair", [
           { id: "reboot", name: "Router keeps restarting" },
           { id: "dead", name: "No internet light" }
         ])
@@ -1319,27 +1334,27 @@ const serviceFlows = {
     sections: [{
       title: "Choose plan type",
       items: [
-        flowItem("home", "Home AMC", "amc", [
+        flowItem("home", "Home AMC", "home", [
           { id: "basic", name: "Basic yearly care" },
           { id: "priority", name: "Priority visits" }
         ]),
-        flowItem("office", "Office AMC", "software", [
+        flowItem("office", "Office AMC", "office-amc", [
           { id: "small", name: "Small office" },
           { id: "multi", name: "Multi-desk setup" }
         ]),
-        flowItem("laptop", "Laptop AMC", "screen", [
+        flowItem("laptop", "Laptop AMC", "laptop", [
           { id: "single", name: "One laptop" },
           { id: "family", name: "Family laptops" }
         ]),
-        flowItem("printer", "Printer AMC", "print", [
+        flowItem("printer", "Printer AMC", "printer", [
           { id: "one", name: "Single printer" },
           { id: "fleet", name: "Office printers" }
         ]),
-        flowItem("cctv", "CCTV AMC", "camera", [
+        flowItem("cctv", "CCTV AMC", "cctv", [
           { id: "check", name: "Quarterly check" },
           { id: "full", name: "Full maintenance" }
         ]),
-        flowItem("custom", "Custom", "other", [
+        flowItem("custom", "Custom", "custom", [
           { id: "mix", name: "Mixed devices" },
           { id: "call", name: "Talk to us first" }
         ])
