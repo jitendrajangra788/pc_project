@@ -1,5 +1,5 @@
 import { jsonError } from "@/lib/cms";
-import { formatGeoResult } from "@/lib/geo-format";
+import { formatGoogleGeocodeResult, getGoogleMapsApiKey } from "@/lib/google-maps";
 
 export async function GET(request) {
   try {
@@ -9,15 +9,22 @@ export async function GET(request) {
       return Response.json({ ok: true, items: [] });
     }
 
+    const key = getGoogleMapsApiKey();
+    if (!key) {
+      return jsonError("Google Maps API key is not configured.", 503);
+    }
+
+    const query = q.toLowerCase().includes("jaipur") ? q : `${q}, Jaipur`;
     const url =
-      "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=in&viewbox=75.6,26.7,76.1,27.1&bounded=0&q=" +
-      encodeURIComponent(q.includes("Jaipur") ? q : `${q}, Jaipur`);
+      "https://maps.googleapis.com/maps/api/geocode/json?address=" +
+      encodeURIComponent(query) +
+      "&components=country:IN" +
+      "&bounds=26.7,75.6|27.1,76.1" +
+      "&key=" +
+      encodeURIComponent(key);
 
     const response = await fetch(url, {
-      headers: {
-        Accept: "application/json",
-        "User-Agent": "SKYPC-Website/1.0 (booking; contact=Sales.skypc@gmail.com)"
-      },
+      headers: { Accept: "application/json" },
       next: { revalidate: 0 }
     });
 
@@ -25,14 +32,16 @@ export async function GET(request) {
       return jsonError("Could not search addresses.", 502);
     }
 
-    const rows = await response.json();
-    const items = (Array.isArray(rows) ? rows : []).map((row) => {
-      const formatted = formatGeoResult(row);
+    const data = await response.json();
+    if (data.status === "REQUEST_DENIED") {
+      return jsonError(data.error_message || "Google Maps request denied.", 502);
+    }
+
+    const items = (Array.isArray(data.results) ? data.results : []).slice(0, 6).map((row) => {
+      const formatted = formatGoogleGeocodeResult(row);
       return {
         ...formatted,
-        lat: Number(row.lat),
-        lng: Number(row.lon),
-        label: formatted.address || row.display_name || ""
+        label: formatted.label || row.formatted_address || ""
       };
     });
 

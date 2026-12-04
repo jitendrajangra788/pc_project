@@ -1,5 +1,5 @@
 import { jsonError } from "@/lib/cms";
-import { formatGeoResult } from "@/lib/geo-format";
+import { formatGoogleGeocodeResult, getGoogleMapsApiKey } from "@/lib/google-maps";
 
 export async function GET(request) {
   try {
@@ -13,17 +13,19 @@ export async function GET(request) {
       return jsonError("Coordinates out of range.", 400);
     }
 
+    const key = getGoogleMapsApiKey();
+    if (!key) {
+      return jsonError("Google Maps API key is not configured.", 503);
+    }
+
     const url =
-      "https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat=" +
-      encodeURIComponent(String(lat)) +
-      "&lon=" +
-      encodeURIComponent(String(lng));
+      "https://maps.googleapis.com/maps/api/geocode/json?latlng=" +
+      encodeURIComponent(`${lat},${lng}`) +
+      "&key=" +
+      encodeURIComponent(key);
 
     const response = await fetch(url, {
-      headers: {
-        Accept: "application/json",
-        "User-Agent": "SKYPC-Website/1.0 (booking; contact=Sales.skypc@gmail.com)"
-      },
+      headers: { Accept: "application/json" },
       next: { revalidate: 0 }
     });
 
@@ -32,17 +34,31 @@ export async function GET(request) {
     }
 
     const data = await response.json();
-    const formatted = formatGeoResult(data);
+    if (data.status === "REQUEST_DENIED") {
+      return jsonError(data.error_message || "Google Maps request denied.", 502);
+    }
+    if (data.status === "ZERO_RESULTS" || !Array.isArray(data.results) || !data.results.length) {
+      return Response.json({
+        ok: true,
+        plotNo: "",
+        streetAddress: "Jaipur",
+        label: "Jaipur",
+        pincode: "",
+        lat,
+        lng
+      });
+    }
+
+    const formatted = formatGoogleGeocodeResult(data.results[0], lat, lng);
     return Response.json({
       ok: true,
-      displayName: data.display_name || "",
-      address: data.address || null,
+      displayName: data.results[0].formatted_address || "",
       plotNo: formatted.plotNo,
       streetAddress: formatted.streetAddress,
-      label: formatted.address,
+      label: formatted.label,
       pincode: formatted.pincode,
-      lat,
-      lng
+      lat: formatted.lat ?? lat,
+      lng: formatted.lng ?? lng
     });
   } catch (error) {
     console.error("geo reverse failed", error);

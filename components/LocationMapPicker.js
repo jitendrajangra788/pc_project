@@ -3,9 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatFullAddress } from "@/lib/geo-format";
-import "leaflet/dist/leaflet.css";
-
-const JAIPUR = { lat: 26.9124, lng: 75.7873 };
+import { JAIPUR, loadGoogleMaps } from "@/lib/google-maps-loader";
 
 export default function LocationMapPicker({
   open,
@@ -21,6 +19,7 @@ export default function LocationMapPicker({
   const markerObj = useRef(null);
   const searchTimer = useRef(null);
   const syncRef = useRef(null);
+  const listenersRef = useRef([]);
 
   const [mounted, setMounted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -61,7 +60,6 @@ export default function LocationMapPicker({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKey);
     };
-    // onClose is stable enough for Escape; omit from deps to avoid remount loops.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialPlotNo, initialStreet]);
 
@@ -95,76 +93,98 @@ export default function LocationMapPicker({
   useEffect(() => {
     if (!open || !mounted) return undefined;
     let cancelled = false;
-    let map = null;
 
-    const boot = async () => {
-      // Wait until portal DOM node exists.
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      if (cancelled || !mapRef.current) return;
-
-      const L = (await import("leaflet")).default;
-      if (cancelled || !mapRef.current) return;
-
-      if (mapObj.current) {
+    const clearListeners = () => {
+      listenersRef.current.forEach((listener) => {
         try {
-          mapObj.current.remove();
+          window.google?.maps?.event?.removeListener?.(listener);
         } catch {
           /* ignore */
         }
+      });
+      listenersRef.current = [];
+    };
+
+    const boot = async () => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      if (cancelled || !mapRef.current) return;
+
+      let maps;
+      try {
+        maps = await loadGoogleMaps();
+      } catch (err) {
+        if (!cancelled) setError(err.message || "Could not load Google Maps.");
+        return;
+      }
+      if (cancelled || !mapRef.current) return;
+
+      clearListeners();
+      if (mapObj.current) {
         mapObj.current = null;
         markerObj.current = null;
+        mapRef.current.innerHTML = "";
       }
 
       const startLat = Number.isFinite(Number(initialLat)) ? Number(initialLat) : JAIPUR.lat;
       const startLng = Number.isFinite(Number(initialLng)) ? Number(initialLng) : JAIPUR.lng;
+      const start = { lat: startLat, lng: startLng };
 
-      map = L.map(mapRef.current, {
-        zoomControl: false,
-        attributionControl: true
-      }).setView([startLat, startLng], 16);
-
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-        maxZoom: 20,
-        attribution: "&copy; OpenStreetMap &copy; CARTO"
-      }).addTo(map);
-
-      L.control.zoom({ position: "bottomright" }).addTo(map);
-
-      const pinIcon = L.divIcon({
-        className: "map-picker-pin",
-        html: '<span class="map-picker-pin-dot"></span>',
-        iconSize: [28, 28],
-        iconAnchor: [14, 28]
+      const map = new maps.Map(mapRef.current, {
+        center: start,
+        zoom: 16,
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: false,
+        clickableIcons: false,
+        gestureHandling: "greedy"
       });
 
-      const marker = L.marker([startLat, startLng], {
+      const marker = new maps.Marker({
+        map,
+        position: start,
         draggable: true,
-        icon: pinIcon
-      }).addTo(map);
+        title: "Your location"
+      });
 
       mapObj.current = map;
       markerObj.current = marker;
-      setCoords({ lat: startLat, lng: startLng });
+      setCoords(start);
       setMapReady(true);
 
-      const go = (latlng, keepPlot) => {
-        marker.setLatLng(latlng);
-        map.panTo(latlng);
-        syncRef.current?.(latlng.lat, latlng.lng, { keepPlot });
+      const go = (latLng, keepPlot) => {
+        const lat = typeof latLng.lat === "function" ? latLng.lat() : latLng.lat;
+        const lng = typeof latLng.lng === "function" ? latLng.lng() : latLng.lng;
+        marker.setPosition({ lat, lng });
+        map.panTo({ lat, lng });
+        syncRef.current?.(lat, lng, { keepPlot });
       };
 
-      map.on("click", (event) => go(event.latlng, true));
-      marker.on("dragend", () => go(marker.getLatLng(), true));
+      listenersRef.current.push(
+        map.addListener("click", (event) => {
+          if (event.latLng) go(event.latLng, true);
+        })
+      );
+      listenersRef.current.push(
+        marker.addListener("dragend", () => {
+          const pos = marker.getPosition();
+          if (pos) go(pos, true);
+        })
+      );
+
+      maps.event.addListenerOnce(map, "idle", () => {
+        maps.event.trigger(map, "resize");
+        map.setCenter(marker.getPosition());
+      });
 
       setTimeout(() => {
-        map.invalidateSize();
+        if (cancelled) return;
+        maps.event.trigger(map, "resize");
         const hasStart =
           Number.isFinite(Number(initialLat)) && Number.isFinite(Number(initialLng));
         if (hasStart) {
           if (!initialStreet) syncRef.current?.(startLat, startLng, { forcePlot: true });
           return;
         }
-        // No saved pin yet — jump to GPS automatically.
         if (!navigator.geolocation) {
           syncRef.current?.(startLat, startLng, { forcePlot: true });
           return;
@@ -174,8 +194,9 @@ export default function LocationMapPicker({
             if (cancelled) return;
             const lat = position.coords.latitude;
             const lng = position.coords.longitude;
-            marker.setLatLng([lat, lng]);
-            map.setView([lat, lng], 17);
+            marker.setPosition({ lat, lng });
+            map.setCenter({ lat, lng });
+            map.setZoom(17);
             syncRef.current?.(lat, lng, { forcePlot: true });
           },
           () => {
@@ -184,7 +205,7 @@ export default function LocationMapPicker({
           },
           { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
         );
-      }, 120);
+      }, 160);
     };
 
     boot();
@@ -192,21 +213,13 @@ export default function LocationMapPicker({
     return () => {
       cancelled = true;
       setMapReady(false);
-      if (mapObj.current) {
-        try {
-          mapObj.current.remove();
-        } catch {
-          /* ignore */
-        }
-        mapObj.current = null;
+      clearListeners();
+      if (markerObj.current) {
+        markerObj.current.setMap(null);
         markerObj.current = null;
-      } else if (map) {
-        try {
-          map.remove();
-        } catch {
-          /* ignore */
-        }
       }
+      mapObj.current = null;
+      if (mapRef.current) mapRef.current.innerHTML = "";
     };
   }, [open, mounted, initialLat, initialLng, initialStreet]);
 
@@ -216,8 +229,9 @@ export default function LocationMapPicker({
       if (reverse) reverseAt(lat, lng, { forcePlot: true });
       return;
     }
-    markerObj.current.setLatLng([lat, lng]);
-    mapObj.current.setView([lat, lng], Math.max(mapObj.current.getZoom(), 17));
+    markerObj.current.setPosition({ lat, lng });
+    mapObj.current.setCenter({ lat, lng });
+    mapObj.current.setZoom(Math.max(mapObj.current.getZoom() || 16, 17));
     setCoords({ lat, lng });
     if (reverse) reverseAt(lat, lng, { forcePlot: true });
   }
@@ -324,7 +338,7 @@ export default function LocationMapPicker({
 
       <div className="map-picker-stage">
         <div ref={mapRef} className="map-picker-map" />
-        {!mapReady ? <div className="map-picker-loading">Loading map…</div> : null}
+        {!mapReady ? <div className="map-picker-loading">Loading Google Maps…</div> : null}
         <button
           type="button"
           className="map-picker-locate"
