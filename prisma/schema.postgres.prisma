@@ -165,6 +165,8 @@ model BlogPost {
   coverAlt       String?
   category       String?
   author         String?   @default("SKYPC technicians")
+  tagsJson       String    @default("[]")
+  keywords       String?
   seoTitle       String?
   seoDescription String?
   h1             String?

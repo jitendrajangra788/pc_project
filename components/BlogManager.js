@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import CmsImageField from "@/components/CmsImageField";
 import CmsSeoFields from "@/components/CmsSeoFields";
+import MediaPicker from "@/components/MediaPicker";
 
 function todayInputValue() {
   return new Date().toISOString().slice(0, 10);
@@ -20,6 +21,8 @@ function blankPost() {
     coverAlt: "",
     category: "",
     author: "SKYPC technicians",
+    tags: [],
+    keywords: "",
     seoTitle: "",
     seoDescription: "",
     h1: "",
@@ -32,6 +35,10 @@ function blankPost() {
     sortOrder: 0,
     status: "DRAFT"
   };
+}
+
+function tagsToInput(tags) {
+  return Array.isArray(tags) ? tags.join(", ") : String(tags || "");
 }
 
 function toDateInput(value) {
@@ -58,6 +65,7 @@ function formatDate(value) {
 
 export default function BlogManager({ initialItems = [] }) {
   const router = useRouter();
+  const bodyRef = useRef(null);
   const [items, setItems] = useState(initialItems);
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -65,6 +73,7 @@ export default function BlogManager({ initialItems = [] }) {
   const [error, setError] = useState("");
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [bodyPickerOpen, setBodyPickerOpen] = useState(false);
 
   useEffect(() => {
     setItems(initialItems);
@@ -90,7 +99,16 @@ export default function BlogManager({ initialItems = [] }) {
     return items.filter((item) => {
       if (statusFilter !== "ALL" && item.status !== statusFilter) return false;
       if (!needle) return true;
-      return [item.title, item.slug, item.excerpt, item.category, item.author, item.status]
+      return [
+        item.title,
+        item.slug,
+        item.excerpt,
+        item.category,
+        item.author,
+        item.keywords,
+        ...(Array.isArray(item.tags) ? item.tags : []),
+        item.status
+      ]
         .join(" ")
         .toLowerCase()
         .includes(needle);
@@ -108,11 +126,48 @@ export default function BlogManager({ initialItems = [] }) {
 
   function startEdit(item) {
     setEditing({
+      ...blankPost(),
       ...item,
+      tags: Array.isArray(item.tags) ? item.tags : [],
+      keywords: item.keywords || "",
       publishedAt: toDateInput(item.publishedAt) || todayInputValue()
     });
     setMessage("");
     setError("");
+  }
+
+  function insertAtCursor(snippet) {
+    const field = bodyRef.current;
+    const current = editing?.body || "";
+    const chunk = `\n\n${snippet}\n\n`;
+    if (!field) {
+      setEditing((prev) => ({ ...prev, body: `${current.trimEnd()}${chunk}` }));
+      return;
+    }
+    const start = field.selectionStart ?? current.length;
+    const end = field.selectionEnd ?? current.length;
+    const next = `${current.slice(0, start)}${chunk}${current.slice(end)}`;
+    setEditing((prev) => ({ ...prev, body: next }));
+    requestAnimationFrame(() => {
+      field.focus();
+      const pos = start + chunk.length;
+      field.setSelectionRange(pos, pos);
+    });
+  }
+
+  function insertBodyImage(asset) {
+    const url = asset?.url || "";
+    if (!url) return;
+    const alt = String(asset.alt || editing?.title || "Blog image").trim();
+    insertAtCursor(`![${alt}](${url})`);
+    setBodyPickerOpen(false);
+  }
+
+  function insertBodyVideo() {
+    const url = window.prompt("Paste YouTube / Vimeo / .mp4 URL");
+    if (!url?.trim()) return;
+    const caption = window.prompt("Optional video caption", "") || "";
+    insertAtCursor(`!video[${caption.trim()}](${url.trim()})`);
   }
 
   async function save() {
@@ -311,6 +366,13 @@ export default function BlogManager({ initialItems = [] }) {
         </div>
       </article>
 
+      <MediaPicker
+        open={bodyPickerOpen}
+        title="Insert photo into body"
+        onClose={() => setBodyPickerOpen(false)}
+        onSelect={insertBodyImage}
+      />
+
       {editing ? (
         <>
           <button type="button" className="cms-drawer-scrim" aria-label="Close editor" onClick={() => setEditing(null)} />
@@ -342,15 +404,34 @@ export default function BlogManager({ initialItems = [] }) {
                   onChange={(event) => setEditing((prev) => ({ ...prev, excerpt: event.target.value }))}
                 />
               </label>
-              <label className="cms-field">
-                Body
+              <div className="cms-field cms-span-2">
+                <span className="cms-label-row">
+                  Body
+                  <span className="cms-muted" style={{ fontWeight: 650 }}>
+                    Insert photo/video mid-article
+                  </span>
+                </span>
+                <div className="cms-body-toolbar">
+                  <button type="button" className="cms-btn cms-btn-ghost" style={{ minHeight: 34 }} onClick={() => setBodyPickerOpen(true)}>
+                    Insert photo
+                  </button>
+                  <button type="button" className="cms-btn cms-btn-ghost" style={{ minHeight: 34 }} onClick={insertBodyVideo}>
+                    Insert video
+                  </button>
+                </div>
                 <textarea
-                  rows={10}
+                  ref={bodyRef}
+                  rows={12}
                   value={editing.body || ""}
                   onChange={(event) => setEditing((prev) => ({ ...prev, body: event.target.value }))}
-                  placeholder={"Intro paragraph.\n\n## Heading\n\nMore text.\n\n- Point one\n- Point two"}
+                  placeholder={
+                    "Intro paragraph.\n\n## Heading\n\nMore text.\n\n![Photo caption](/images/laptop-repair.jpg)\n\n!video[Demo](https://www.youtube.com/watch?v=xxxxx)\n\n- Point one\n- Point two"
+                  }
                 />
-              </label>
+                <p className="cms-form-hint">
+                  Photo: <code>![caption](/image.jpg)</code> · Video: <code>!video[caption](youtube-url)</code> · cursor pe Insert dabao.
+                </p>
+              </div>
               <CmsImageField
                 label="Cover image"
                 value={editing.coverImageUrl}
@@ -389,6 +470,30 @@ export default function BlogManager({ initialItems = [] }) {
                   </select>
                 </label>
               </div>
+              <label className="cms-field cms-span-2">
+                Tags
+                <input
+                  value={tagsToInput(editing.tags)}
+                  onChange={(event) =>
+                    setEditing((prev) => ({
+                      ...prev,
+                      tags: event.target.value
+                        .split(",")
+                        .map((tag) => tag.trim())
+                        .filter(Boolean)
+                    }))
+                  }
+                  placeholder="laptop repair, Jaipur, screen replacement"
+                />
+              </label>
+              <label className="cms-field cms-span-2">
+                Keywords
+                <input
+                  value={editing.keywords || ""}
+                  onChange={(event) => setEditing((prev) => ({ ...prev, keywords: event.target.value }))}
+                  placeholder="laptop repair durgapura, doorstep laptop service jaipur"
+                />
+              </label>
               <div className="cms-split-3">
                 <label className="cms-field">
                   Author

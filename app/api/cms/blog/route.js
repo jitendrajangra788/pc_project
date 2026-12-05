@@ -14,6 +14,8 @@ const blogSchema = z.object({
   coverAlt: z.string().optional().nullable(),
   category: z.string().optional().nullable(),
   author: z.string().optional().nullable(),
+  tags: z.union([z.array(z.string()), z.string()]).optional().nullable(),
+  keywords: z.string().optional().nullable(),
   seoTitle: z.string().optional().nullable(),
   seoDescription: z.string().optional().nullable(),
   h1: z.string().optional().nullable(),
@@ -36,6 +38,15 @@ function parsePublishedAt(value, status) {
   return null;
 }
 
+function normalizeTags(value) {
+  const list = Array.isArray(value)
+    ? value
+    : String(value || "")
+        .split(",")
+        .map((tag) => tag.trim());
+  return [...new Set(list.map((tag) => String(tag || "").trim()).filter(Boolean))];
+}
+
 function toData(body, { forCreate = false } = {}) {
   const status = body.status || (forCreate ? "DRAFT" : "DRAFT");
   return {
@@ -47,6 +58,8 @@ function toData(body, { forCreate = false } = {}) {
     coverAlt: body.coverAlt?.trim() || null,
     category: body.category?.trim() || null,
     author: body.author?.trim() || "SKYPC technicians",
+    tagsJson: JSON.stringify(normalizeTags(body.tags)),
+    keywords: body.keywords?.trim() || null,
     seoTitle: body.seoTitle?.trim() || null,
     seoDescription: body.seoDescription?.trim() || null,
     h1: body.h1?.trim() || null,

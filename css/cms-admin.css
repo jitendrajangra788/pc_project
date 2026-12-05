@@ -3127,6 +3127,29 @@ body.cms-drawer-lock .cms-main {
   overflow-x: auto;
 }
 
+.cms-body-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.cms-body-toolbar .cms-btn {
+  padding: 0 12px;
+}
+
+.cms-field > .cms-form-hint {
+  margin-top: 6px;
+}
+
+.cms-field > .cms-form-hint code {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: #eef3f9;
+}
+
 .cms-seo-fields,
 .cms-seo-fields .cms-form-grid {
   min-width: 0;

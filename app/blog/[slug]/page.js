@@ -27,6 +27,13 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const cms = await getPublishedBlogPostBySlug(slug);
   if (cms) {
+    const keywordBits = [
+      cms.keywords,
+      Array.isArray(cms.tags) ? cms.tags.join(", ") : "",
+      cms.category
+    ]
+      .filter(Boolean)
+      .join(", ");
     return pageMetadata({
       title: cms.seoTitle || cms.title,
       description: cms.seoDescription || cms.excerpt || cms.title,
@@ -34,7 +41,8 @@ export async function generateMetadata({ params }) {
       image: cms.coverImageUrl || BLOG_IMAGES[slug] || "/images/laptop-repair.jpg?v=4",
       type: "article",
       noIndex: Boolean(cms.noIndex),
-      canonicalUrl: cms.canonicalUrl || ""
+      canonicalUrl: cms.canonicalUrl || "",
+      keywords: keywordBits
     });
   }
   const page = readBlog(slug);
