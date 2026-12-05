@@ -59,8 +59,8 @@ export default async function HomePage() {
     if (categories.length) {
       html = injectCategoriesData(html, categories);
     }
-    // Newest published first — show latest 5 on homepage guides.
-    const homeBlogs = (blogCards || []).slice(0, 5);
+    // Newest published first — same 4-card homepage strip as before.
+    const homeBlogs = (blogCards || []).slice(0, 4);
     if (homeBlogs.length) {
       html = applyBlogListToHtml(html, homeBlogs);
     }
