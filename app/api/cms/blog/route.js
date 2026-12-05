@@ -96,7 +96,7 @@ export async function GET(request) {
           status ? { status } : {}
         ]
       },
-      orderBy: [{ publishedAt: "desc" }, { sortOrder: "asc" }, { title: "asc" }]
+      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }, { sortOrder: "asc" }]
     });
     return Response.json({ items: rows.map(serializeBlogPost) });
   } catch (error) {

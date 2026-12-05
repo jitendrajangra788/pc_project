@@ -10,9 +10,11 @@ import { pageMetadata } from "../lib/seo";
 import {
   getCachedPublishedCategories,
   getCachedPublishedHome,
-  getCachedHomepageServices
+  getCachedHomepageServices,
+  getCachedPublicBlogCards
 } from "../lib/cms-cache";
 import { applyServicesToHtml, injectCategoriesData } from "../lib/services";
+import { applyBlogListToHtml, ensureLegacyBlogPostsImported } from "../lib/blog";
 
 // Cache the public homepage HTML shell for faster Vercel TTFB.
 export const revalidate = 300;
@@ -43,10 +45,12 @@ export async function generateMetadata() {
 export default async function HomePage() {
   const legacy = safeReadLegacy("index.html");
   try {
-    const [home, services, categories] = await Promise.all([
+    await ensureLegacyBlogPostsImported();
+    const [home, services, categories, blogCards] = await Promise.all([
       getCachedPublishedHome(),
       getCachedHomepageServices(),
-      getCachedPublishedCategories()
+      getCachedPublishedCategories(),
+      getCachedPublicBlogCards()
     ]);
     let html = home ? applyHomepageToHtml(legacy.html, home) : legacy.html;
     if (services.length) {
@@ -54,6 +58,11 @@ export default async function HomePage() {
     }
     if (categories.length) {
       html = injectCategoriesData(html, categories);
+    }
+    // Newest published first — show latest 5 on homepage guides.
+    const homeBlogs = (blogCards || []).slice(0, 5);
+    if (homeBlogs.length) {
+      html = applyBlogListToHtml(html, homeBlogs);
     }
     return (
       <>
