@@ -1,4 +1,4 @@
-import { handleUpload } from "@vercel/blob/server";
+import { handleUpload } from "@vercel/blob/client";
 import { prisma } from "@/lib/prisma";
 import { jsonError, requireAdmin, writeAudit } from "@/lib/cms";
 import {
