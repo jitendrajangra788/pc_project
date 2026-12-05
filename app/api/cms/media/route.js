@@ -75,7 +75,7 @@ export async function POST(request) {
     const raw = Buffer.from(await file.arrayBuffer());
     const buffer = await optimizeUploadBuffer(raw, mimeType);
     const filename = buildUploadFilename(originalName, mimeType);
-    const url = await saveUploadBuffer(filename, buffer);
+    const url = await saveUploadBuffer(filename, buffer, mimeType);
 
     const asset = await prisma.mediaAsset.create({
       data: {
@@ -137,7 +137,7 @@ export async function DELETE(request) {
     const existing = await prisma.mediaAsset.findUnique({ where: { id } });
     if (!existing) return jsonError("Media not found", 404);
 
-    // Site catalogue images under /images stay on disk and get re-indexed — block delete.
+    // Site catalogue images under /images stay in the repo — block delete.
     if (String(existing.url || "").startsWith("/images/")) {
       return jsonError("Site images cannot be deleted from the library. Remove uploads only.", 403);
     }

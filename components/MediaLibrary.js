@@ -130,7 +130,7 @@ export default function MediaLibrary({ initialAssets = [] }) {
           </label>
         </div>
         <p className="cms-muted" style={{ margin: "10px 0 0" }}>
-          JPG, PNG, WebP or GIF · max 5 MB · stored locally in <code>/uploads</code>
+          JPG, PNG, WebP or GIF · max 5 MB · local <code>/uploads</code> · live uses Vercel Blob
         </p>
         {message ? <p className="cms-success" style={{ marginTop: 12 }}>{message}</p> : null}
         {error ? <p className="cms-error" style={{ marginTop: 12 }}>{error}</p> : null}
