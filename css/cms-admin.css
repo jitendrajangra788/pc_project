@@ -3233,16 +3233,99 @@ body.cms-drawer-lock .cms-main {
   overflow-x: auto;
 }
 
+.cms-body-desk {
+  margin-top: 12px;
+  border: 1px solid #d5e0ee;
+  border-radius: 16px;
+  background: #f8fafc;
+  overflow: hidden;
+}
+
+.cms-body-desk-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.cms-body-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #eef2f7;
+}
+
+.cms-body-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.cms-body-tab.is-active {
+  background: #fff;
+  color: #0f172a;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
 .cms-body-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 8px;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e8eef5;
+  background: #fff;
 }
 
 .cms-body-toolbar .cms-btn {
   padding: 0 12px;
+}
+
+.cms-body-format {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cms-body-chip {
+  appearance: none;
+  border: 1px solid #d5e0ee;
+  background: #f8fafc;
+  color: #334155;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.cms-body-chip:hover:not(:disabled) {
+  border-color: #94a3b8;
+  background: #fff;
+}
+
+.cms-body-chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cms-body-media-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .cms-body-media-pills {
@@ -3252,11 +3335,138 @@ body.cms-drawer-lock .cms-main {
   margin-left: auto;
 }
 
+.cms-body-desk .cms-upload-status {
+  margin: 0;
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+}
+
 .cms-body-editor {
-  min-height: 280px !important;
-  font-size: 14px !important;
-  line-height: 1.55 !important;
-  font-weight: 600 !important;
+  display: block;
+  width: 100%;
+  min-height: 420px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: #fff !important;
+  padding: 16px 18px !important;
+  font-size: 15px !important;
+  line-height: 1.65 !important;
+  font-weight: 500 !important;
+  color: #0f172a !important;
+  resize: vertical;
+}
+
+.cms-body-editor:focus {
+  outline: none !important;
+  box-shadow: inset 0 0 0 2px #93c5fd !important;
+}
+
+.cms-body-preview-wrap {
+  min-height: 420px;
+  padding: 18px 20px;
+  background: #fff;
+}
+
+.cms-body-preview {
+  max-width: 42rem;
+  color: #0f172a;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.cms-body-preview h2 {
+  margin: 1.35em 0 0.45em;
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+
+.cms-body-preview h3 {
+  margin: 1.2em 0 0.4em;
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+
+.cms-body-preview p {
+  margin: 0 0 0.9em;
+}
+
+.cms-body-preview ul {
+  margin: 0 0 0.9em;
+  padding-left: 1.25em;
+}
+
+.cms-body-preview li {
+  margin: 0.25em 0;
+}
+
+.cms-body-preview .post-inline-media {
+  margin: 1.1em 0;
+}
+
+.cms-body-preview .post-inline-media img,
+.cms-body-preview .post-inline-media video {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #eef2f7;
+}
+
+.cms-body-preview .post-video-frame {
+  position: relative;
+  width: 100%;
+  padding-top: 56.25%;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0f172a;
+}
+
+.cms-body-preview .post-video-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.cms-body-preview figcaption {
+  margin-top: 0.45em;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.cms-body-desk-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cms-body-foot-link {
+  appearance: none;
+  border: 0;
+  background: none;
+  color: #2563eb;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+
+.cms-body-foot-link:hover {
+  text-decoration: underline;
 }
 
 .cms-drawer-wide {

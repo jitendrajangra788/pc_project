@@ -7,6 +7,7 @@ import CmsSeoFields from "@/components/CmsSeoFields";
 import CmsUploadStatus from "@/components/CmsUploadStatus";
 import MediaPicker from "@/components/MediaPicker";
 import { ACCEPT_IMAGES, ACCEPT_VIDEOS, isVideoFile, uploadMediaFile } from "@/lib/media-client";
+import { bodyToHtml } from "@/lib/blog-body";
 
 function todayInputValue() {
   return new Date().toISOString().slice(0, 10);
@@ -89,6 +90,7 @@ export default function BlogManager({ initialItems = [] }) {
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [bodyPickerOpen, setBodyPickerOpen] = useState(false);
+  const [bodyTab, setBodyTab] = useState("write");
   const [videoOpen, setVideoOpen] = useState(false);
   const [videoUrl, setVideoUrl] = useState("");
   const [videoCaption, setVideoCaption] = useState("");
@@ -113,6 +115,15 @@ export default function BlogManager({ initialItems = [] }) {
   );
 
   const mediaCounts = useMemo(() => countBodyMedia(editing?.body), [editing?.body]);
+
+  const bodyStats = useMemo(() => {
+    const text = String(editing?.body || "").trim();
+    if (!text) return { words: 0, chars: 0 };
+    const words = text.split(/\s+/).filter(Boolean).length;
+    return { words, chars: text.length };
+  }, [editing?.body]);
+
+  const bodyPreviewHtml = useMemo(() => bodyToHtml(editing?.body || ""), [editing?.body]);
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -140,6 +151,7 @@ export default function BlogManager({ initialItems = [] }) {
       ...blankPost(),
       sortOrder: (items[items.length - 1]?.sortOrder || 0) + 1
     });
+    setBodyTab("write");
     setMessage("");
     setError("");
   }
@@ -152,16 +164,17 @@ export default function BlogManager({ initialItems = [] }) {
       keywords: item.keywords || "",
       publishedAt: toDateInput(item.publishedAt) || todayInputValue()
     });
+    setBodyTab("write");
     setMessage("");
     setError("");
   }
 
-  function insertAtCursor(snippet) {
+  function insertAtCursor(snippet, { wrap = true } = {}) {
     const field = bodyRef.current;
     const current = editing?.body || "";
-    const chunk = `\n\n${snippet}\n\n`;
+    const chunk = wrap ? `\n\n${snippet}\n\n` : snippet;
     if (!field) {
-      setEditing((prev) => ({ ...prev, body: `${current.trimEnd()}${chunk}` }));
+      setEditing((prev) => ({ ...prev, body: wrap ? `${current.trimEnd()}${chunk}` : `${current}${chunk}` }));
       return;
     }
     const start = field.selectionStart ?? current.length;
@@ -172,6 +185,59 @@ export default function BlogManager({ initialItems = [] }) {
       field.focus();
       const pos = start + chunk.length;
       field.setSelectionRange(pos, pos);
+    });
+  }
+
+  /** Insert format at the start of the current line (or after a blank line for blocks). */
+  function insertFormat(kind) {
+    setBodyTab("write");
+    const field = bodyRef.current;
+    const current = editing?.body || "";
+    if (!field) {
+      if (kind === "h2") insertAtCursor("## Heading");
+      else if (kind === "h3") insertAtCursor("### Subheading");
+      else if (kind === "bullet") insertAtCursor("- Point one\n- Point two");
+      else if (kind === "para") insertAtCursor("\n\n", { wrap: false });
+      return;
+    }
+
+    const start = field.selectionStart ?? current.length;
+    const lineStart = current.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+
+    if (kind === "para") {
+      insertAtCursor("\n\n", { wrap: false });
+      return;
+    }
+
+    let prefix = "";
+    let placeholder = "";
+    if (kind === "h2") {
+      prefix = "## ";
+      placeholder = "Heading";
+    } else if (kind === "h3") {
+      prefix = "### ";
+      placeholder = "Subheading";
+    } else if (kind === "bullet") {
+      prefix = "- ";
+      placeholder = "List item";
+    } else {
+      return;
+    }
+
+    const lineEnd = current.indexOf("\n", start);
+    const end = lineEnd === -1 ? current.length : lineEnd;
+    const lineText = current.slice(lineStart, end);
+    const needsBlankBefore = lineStart > 0 && current[lineStart - 1] !== "\n" && current.slice(Math.max(0, lineStart - 2), lineStart) !== "\n\n";
+    const insert = lineText.trim()
+      ? `${needsBlankBefore ? "\n\n" : ""}${prefix}`
+      : `${needsBlankBefore ? "\n\n" : ""}${prefix}${placeholder}`;
+    const at = lineText.trim() ? start : lineStart;
+    const next = `${current.slice(0, at)}${insert}${current.slice(at)}`;
+    setEditing((prev) => ({ ...prev, body: next }));
+    requestAnimationFrame(() => {
+      field.focus();
+      const caret = at + insert.length;
+      field.setSelectionRange(caret, caret);
     });
   }
 
@@ -537,85 +603,157 @@ export default function BlogManager({ initialItems = [] }) {
               <div className="cms-form-section cms-span-2">
                 <p className="cms-form-section-title">Article body</p>
                 <p className="cms-form-hint">
-                  Write the guide, then insert photos/videos in the middle — like a normal blog post.
+                  Blank line = naya paragraph · <code>##</code> = heading · photos/videos body ke beech insert ho jaate hain.
                 </p>
-                <div className="cms-body-toolbar" style={{ marginTop: 10 }}>
-                  <button
-                    type="button"
-                    className="cms-btn cms-btn-primary"
-                    style={{ minHeight: 36 }}
-                    disabled={uploadingBody}
-                    onClick={() => photoInputRef.current?.click()}
-                  >
-                    {uploadingBody ? "Uploading…" : "Upload photo"}
-                  </button>
-                  <input
-                    ref={photoInputRef}
-                    type="file"
-                    accept={ACCEPT_IMAGES}
-                    hidden
-                    disabled={uploadingBody}
-                    onChange={(event) => uploadBodyFile(event, "image")}
-                  />
-                  <button
-                    type="button"
-                    className="cms-btn cms-btn-primary"
-                    style={{ minHeight: 36 }}
-                    disabled={uploadingBody}
-                    onClick={() => videoInputRef.current?.click()}
-                  >
-                    {uploadingBody ? "Uploading…" : "Upload video"}
-                  </button>
-                  <input
-                    ref={videoInputRef}
-                    type="file"
-                    accept={ACCEPT_VIDEOS}
-                    hidden
-                    disabled={uploadingBody}
-                    onChange={(event) => uploadBodyFile(event, "video")}
-                  />
-                  <button
-                    type="button"
-                    className="cms-btn cms-btn-ghost"
-                    style={{ minHeight: 36 }}
-                    disabled={uploadingBody}
-                    onClick={() => setBodyPickerOpen(true)}
-                  >
-                    From library
-                  </button>
-                  <button
-                    type="button"
-                    className="cms-btn cms-btn-ghost"
-                    style={{ minHeight: 36 }}
-                    disabled={uploadingBody}
-                    onClick={openVideoModal}
-                  >
-                    Video link
-                  </button>
-                  <span className="cms-body-media-pills">
-                    <span className="cms-pill muted">{mediaCounts.photos} photo{mediaCounts.photos === 1 ? "" : "s"}</span>
-                    <span className="cms-pill muted">{mediaCounts.videos} video{mediaCounts.videos === 1 ? "" : "s"}</span>
-                  </span>
+
+                <div className="cms-body-desk">
+                  <div className="cms-body-desk-top">
+                    <div className="cms-body-tabs" role="tablist" aria-label="Body editor">
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={bodyTab === "write"}
+                        className={`cms-body-tab${bodyTab === "write" ? " is-active" : ""}`}
+                        onClick={() => setBodyTab("write")}
+                      >
+                        Write
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={bodyTab === "preview"}
+                        className={`cms-body-tab${bodyTab === "preview" ? " is-active" : ""}`}
+                        onClick={() => setBodyTab("preview")}
+                      >
+                        Preview
+                      </button>
+                    </div>
+                    <span className="cms-body-media-pills">
+                      <span className="cms-pill muted">{mediaCounts.photos} photo{mediaCounts.photos === 1 ? "" : "s"}</span>
+                      <span className="cms-pill muted">{mediaCounts.videos} video{mediaCounts.videos === 1 ? "" : "s"}</span>
+                    </span>
+                  </div>
+
+                  {bodyTab === "write" ? (
+                    <>
+                      <div className="cms-body-toolbar">
+                        <div className="cms-body-format" role="group" aria-label="Format">
+                          <button type="button" className="cms-body-chip" disabled={uploadingBody} onClick={() => insertFormat("h2")}>
+                            Heading
+                          </button>
+                          <button type="button" className="cms-body-chip" disabled={uploadingBody} onClick={() => insertFormat("h3")}>
+                            Subheading
+                          </button>
+                          <button type="button" className="cms-body-chip" disabled={uploadingBody} onClick={() => insertFormat("bullet")}>
+                            Bullet
+                          </button>
+                          <button type="button" className="cms-body-chip" disabled={uploadingBody} onClick={() => insertFormat("para")}>
+                            New paragraph
+                          </button>
+                        </div>
+                        <div className="cms-body-media-actions">
+                          <button
+                            type="button"
+                            className="cms-btn cms-btn-primary"
+                            style={{ minHeight: 34 }}
+                            disabled={uploadingBody}
+                            onClick={() => photoInputRef.current?.click()}
+                          >
+                            {uploadingBody ? "Uploading…" : "Upload photo"}
+                          </button>
+                          <input
+                            ref={photoInputRef}
+                            type="file"
+                            accept={ACCEPT_IMAGES}
+                            hidden
+                            disabled={uploadingBody}
+                            onChange={(event) => uploadBodyFile(event, "image")}
+                          />
+                          <button
+                            type="button"
+                            className="cms-btn cms-btn-primary"
+                            style={{ minHeight: 34 }}
+                            disabled={uploadingBody}
+                            onClick={() => videoInputRef.current?.click()}
+                          >
+                            Upload video
+                          </button>
+                          <input
+                            ref={videoInputRef}
+                            type="file"
+                            accept={ACCEPT_VIDEOS}
+                            hidden
+                            disabled={uploadingBody}
+                            onChange={(event) => uploadBodyFile(event, "video")}
+                          />
+                          <button
+                            type="button"
+                            className="cms-btn cms-btn-ghost"
+                            style={{ minHeight: 34 }}
+                            disabled={uploadingBody}
+                            onClick={() => setBodyPickerOpen(true)}
+                          >
+                            Library
+                          </button>
+                          <button
+                            type="button"
+                            className="cms-btn cms-btn-ghost"
+                            style={{ minHeight: 34 }}
+                            disabled={uploadingBody}
+                            onClick={openVideoModal}
+                          >
+                            Video link
+                          </button>
+                        </div>
+                      </div>
+
+                      <CmsUploadStatus
+                        status={bodyUploadStatus}
+                        fileName={bodyUploadName}
+                        message={bodyUploadMessage}
+                        previewUrl={bodyUploadPreview}
+                      />
+
+                      <textarea
+                        ref={bodyRef}
+                        className="cms-body-editor"
+                        rows={20}
+                        value={editing.body || ""}
+                        disabled={uploadingBody}
+                        onChange={(event) => setEditing((prev) => ({ ...prev, body: event.target.value }))}
+                        placeholder={
+                          "Start with an intro paragraph.\n\n## What we check on the visit\n\nExplain the steps.\n\nUpload a photo with the button above.\n\n## After the repair\n\n- Point one\n- Point two"
+                        }
+                        aria-label="Article body"
+                      />
+                    </>
+                  ) : (
+                    <div className="cms-body-preview-wrap">
+                      {bodyPreviewHtml ? (
+                        <div className="cms-body-preview" dangerouslySetInnerHTML={{ __html: bodyPreviewHtml }} />
+                      ) : (
+                        <p className="cms-muted" style={{ margin: 0 }}>
+                          Abhi kuch nahi — Write tab mein likho, yahan preview dikhega.
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="cms-body-desk-foot">
+                    <span>
+                      {bodyStats.words} word{bodyStats.words === 1 ? "" : "s"} · {bodyStats.chars} characters
+                    </span>
+                    {bodyTab === "write" ? (
+                      <button type="button" className="cms-body-foot-link" onClick={() => setBodyTab("preview")}>
+                        Check preview →
+                      </button>
+                    ) : (
+                      <button type="button" className="cms-body-foot-link" onClick={() => setBodyTab("write")}>
+                        ← Back to write
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <CmsUploadStatus
-                  status={bodyUploadStatus}
-                  fileName={bodyUploadName}
-                  message={bodyUploadMessage}
-                  previewUrl={bodyUploadPreview}
-                />
-                <label className="cms-field" style={{ marginTop: 10, marginBottom: 0 }}>
-                  Body
-                  <textarea
-                    ref={bodyRef}
-                    className="cms-body-editor"
-                    rows={14}
-                    value={editing.body || ""}
-                    onChange={(event) => setEditing((prev) => ({ ...prev, body: event.target.value }))}
-                    placeholder={
-                      "Start with an intro paragraph.\n\n## What we check on the visit\n\nExplain the steps.\n\nUpload a photo here with the button above.\n\n## After the repair\n\n- Point one\n- Point two"
-                    }
-                  />
-                </label>
               </div>
 
               <div className="cms-form-section cms-span-2">
