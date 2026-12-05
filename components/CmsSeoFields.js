@@ -109,7 +109,11 @@ export default function CmsSeoFields({
             />
           </label>
           <label className="cms-check-row cms-span-2">
-            <input type="checkbox" checked={Boolean(v.noIndex)} onChange={(e) => set("noIndex", e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={Boolean(v.noIndex)}
+              onChange={(e) => set("noIndex", e.target.checked)}
+            />
             <span>No-index — hide this page from Google</span>
           </label>
         </div>
@@ -121,11 +125,12 @@ export default function CmsSeoFields({
         <label className="cms-field cms-span-2" style={{ marginTop: 8 }}>
           JSON-LD
           <textarea
+            className="cms-code-area"
             rows={8}
             value={v.schemaJson || ""}
             onChange={(e) => set("schemaJson", e.target.value)}
             placeholder={'{\n  "@context": "https://schema.org",\n  "@type": "LocalBusiness",\n  ...\n}'}
-            style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 12.5 }}
+            spellCheck={false}
           />
         </label>
       </div>

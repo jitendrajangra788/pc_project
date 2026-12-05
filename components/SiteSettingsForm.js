@@ -77,8 +77,8 @@ export default function SiteSettingsForm({ initial, mode = "general" }) {
             <p className="cms-form-section-title">Defaults</p>
             <p className="cms-form-hint">Used when a page does not set its own SEO title or description.</p>
             <div className="cms-form-grid" style={{ marginTop: 2 }}>
-              <label className="cms-span-2">
-                <span>Default SEO title</span>
+              <label className="cms-field cms-span-2">
+                Default SEO title
                 <input
                   value={form.seoTitle}
                   onChange={(e) => setField("seoTitle", e.target.value)}
@@ -86,8 +86,8 @@ export default function SiteSettingsForm({ initial, mode = "general" }) {
                   placeholder="Site title for Google"
                 />
               </label>
-              <label className="cms-span-2">
-                <span>Default SEO description</span>
+              <label className="cms-field cms-span-2">
+                Default SEO description
                 <textarea
                   value={form.seoDescription}
                   onChange={(e) => setField("seoDescription", e.target.value)}
@@ -103,24 +103,24 @@ export default function SiteSettingsForm({ initial, mode = "general" }) {
             <p className="cms-form-section-title">Tracking</p>
             <p className="cms-form-hint">Paste IDs only — scripts inject automatically on the public site.</p>
             <div className="cms-form-grid" style={{ marginTop: 2 }}>
-              <label>
-                <span>GA4 Measurement ID</span>
+              <label className="cms-field">
+                GA4 Measurement ID
                 <input
                   value={form.ga4MeasurementId}
                   onChange={(e) => setField("ga4MeasurementId", e.target.value.trim())}
                   placeholder="G-XXXXXXXXXX"
                 />
               </label>
-              <label>
-                <span>Google Tag Manager ID</span>
+              <label className="cms-field">
+                Google Tag Manager ID
                 <input
                   value={form.gtmContainerId}
                   onChange={(e) => setField("gtmContainerId", e.target.value.trim())}
                   placeholder="GTM-XXXXXXX"
                 />
               </label>
-              <label className="cms-span-2">
-                <span>Google Search Console verification</span>
+              <label className="cms-field cms-span-2">
+                Google Search Console verification
                 <input
                   value={form.googleSiteVerification}
                   onChange={(e) => setField("googleSiteVerification", e.target.value.trim())}
@@ -133,15 +133,20 @@ export default function SiteSettingsForm({ initial, mode = "general" }) {
           <div className="cms-form-section cms-span-2">
             <p className="cms-form-section-title">robots.txt</p>
             <p className="cms-form-hint">
-              Live at <a href="/robots.txt" target="_blank" rel="noreferrer">/robots.txt</a>. Sitemap auto-updates when you publish blogs/pages.
+              Live at{" "}
+              <a href="/robots.txt" target="_blank" rel="noreferrer">
+                /robots.txt
+              </a>
+              . Sitemap auto-updates when you publish blogs/pages.
             </p>
-            <label className="cms-span-2" style={{ marginTop: 8 }}>
-              <span>robots.txt content</span>
+            <label className="cms-field">
+              robots.txt content
               <textarea
+                className="cms-code-area"
                 value={form.robotsTxt}
                 onChange={(e) => setField("robotsTxt", e.target.value)}
                 rows={12}
-                style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 13 }}
+                spellCheck={false}
               />
             </label>
           </div>
@@ -151,20 +156,20 @@ export default function SiteSettingsForm({ initial, mode = "general" }) {
           <div className="cms-form-section cms-span-2">
             <p className="cms-form-section-title">Contact</p>
             <div className="cms-form-grid">
-              <label>
-                <span>Phone</span>
+              <label className="cms-field">
+                Phone
                 <input value={form.phone} onChange={(e) => setField("phone", e.target.value)} />
               </label>
-              <label>
-                <span>WhatsApp</span>
+              <label className="cms-field">
+                WhatsApp
                 <input value={form.whatsapp} onChange={(e) => setField("whatsapp", e.target.value)} />
               </label>
-              <label>
-                <span>Email</span>
+              <label className="cms-field">
+                Email
                 <input type="email" value={form.email} onChange={(e) => setField("email", e.target.value)} />
               </label>
-              <label>
-                <span>Address</span>
+              <label className="cms-field">
+                Address
                 <input value={form.address} onChange={(e) => setField("address", e.target.value)} />
               </label>
             </div>
@@ -172,16 +177,16 @@ export default function SiteSettingsForm({ initial, mode = "general" }) {
           <div className="cms-form-section cms-span-2">
             <p className="cms-form-section-title">Social</p>
             <div className="cms-form-grid">
-              <label>
-                <span>Facebook</span>
+              <label className="cms-field">
+                Facebook
                 <input value={form.facebook} onChange={(e) => setField("facebook", e.target.value)} />
               </label>
-              <label>
-                <span>Instagram</span>
+              <label className="cms-field">
+                Instagram
                 <input value={form.instagram} onChange={(e) => setField("instagram", e.target.value)} />
               </label>
-              <label className="cms-span-2">
-                <span>YouTube</span>
+              <label className="cms-field cms-span-2">
+                YouTube
                 <input value={form.youtube} onChange={(e) => setField("youtube", e.target.value)} />
               </label>
             </div>
