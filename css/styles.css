@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --bg: #f3f6fb;
   --ink: #122033;
   --muted: #5c6c82;
@@ -276,7 +276,7 @@ h2 { font-size: clamp(1.7rem, 3vw, 2.35rem); }
   position: sticky;
   top: 0;
   z-index: 50;
-  padding: 10px 0 0;
+  padding: max(10px, env(safe-area-inset-top, 0px)) 0 0;
   background: transparent;
   border-bottom: 0;
   box-shadow: none;
@@ -460,7 +460,7 @@ h2 { font-size: clamp(1.7rem, 3vw, 2.35rem); }
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.2;
 }
@@ -3267,7 +3267,7 @@ details[open] .plus::after { display: none; }
 .flow-modal.flow-page {
   position: fixed !important;
   inset: 0 !important;
-  width: 100vw !important;
+  width: 100% !important;
   max-width: none !important;
   height: 100dvh !important;
   max-height: none !important;
@@ -5758,7 +5758,7 @@ body.has-flow-page .wa-float {
 
 .flow-checkout-qty {
   display: inline-grid;
-  grid-template-columns: 28px 28px 28px;
+  grid-template-columns: 40px minmax(28px, auto) 40px;
   align-items: center;
   border-radius: 8px;
   border: 1px solid #e9d8fd;
@@ -5767,8 +5767,10 @@ body.has-flow-page .wa-float {
 }
 
 .flow-checkout-qty button {
-  width: 28px;
-  height: 28px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
   border: 0;
   background: transparent;
   color: #6b3fa0;
@@ -11192,7 +11194,7 @@ body.has-flow-page .wa-float {
     width: 15px;
     height: 15px;
   }
-  .header-search-field input { font-size: 13.5px; }
+  .header-search-field input { font-size: 16px; }
   .header-search-results {
     left: 0;
     right: 0;
@@ -11219,9 +11221,9 @@ body.has-flow-page .wa-float {
   }
   .header-actions .btn,
   .menu-btn {
-    width: 36px;
-    height: 36px;
-    min-height: 36px;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
   }
   .login-btn {
     --login-size: 38px;
@@ -11385,8 +11387,8 @@ body.has-flow-page .wa-float {
       inset 0 1px 0 rgba(255, 255, 255, 0.95);
   }
   .hero-cat-ico {
-    width: 68px;
-    max-width: none;
+    width: min(100%, 68px);
+    max-width: 100%;
     aspect-ratio: 1 / 1;
     height: auto;
     border-radius: 16px;
@@ -11676,7 +11678,7 @@ body.has-flow-page .wa-float {
   }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 420px) {
   .wrap { width: min(var(--max), calc(100% - 18px)); }
   .header-loc {
     display: inline-flex !important;
@@ -11694,7 +11696,8 @@ body.has-flow-page .wa-float {
   .hero-cat-grid { gap: 8px; }
   .hero-cat { padding: 7px 5px 7px; border-radius: 14px; }
   .hero-cat-ico {
-    width: 60px;
+    width: min(100%, 60px);
+    max-width: 100%;
     border-radius: 13px;
   }
   .hero-cat-label {
@@ -12333,6 +12336,21 @@ body.has-flow-page .wa-float {
 
 .post-prose {
   color: var(--ink);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.post-prose img,
+.post-prose video,
+.post-prose iframe {
+  max-width: 100%;
+}
+
+.post-prose table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .post-tags {
@@ -13000,7 +13018,7 @@ body.has-flow-page .wa-float {
 
   #guides .blog-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     overflow-x: visible;
     scroll-snap-type: none;
@@ -14784,4 +14802,14 @@ html[data-theme="dark"] .section-head .see-all,
 html[data-theme="dark"] a.see-all {
   color: var(--blue);
   border-color: rgba(91, 150, 255, 0.35);
+}
+
+
+/* Mobile / iOS+Android: prevent focus zoom on inputs under 16px */
+@media (max-width: 900px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
