@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import CmsImageField from "@/components/CmsImageField";
 import CmsSeoFields from "@/components/CmsSeoFields";
+import CmsUploadStatus from "@/components/CmsUploadStatus";
 import MediaPicker from "@/components/MediaPicker";
 
 function todayInputValue() {
@@ -77,7 +78,10 @@ export default function BlogManager({ initialItems = [] }) {
   const [items, setItems] = useState(initialItems);
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [uploadingBody, setUploadingBody] = useState(false);
+  const [bodyUploadStatus, setBodyUploadStatus] = useState("");
+  const [bodyUploadName, setBodyUploadName] = useState("");
+  const [bodyUploadMessage, setBodyUploadMessage] = useState("");
+  const [bodyUploadPreview, setBodyUploadPreview] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [q, setQ] = useState("");
@@ -182,20 +186,37 @@ export default function BlogManager({ initialItems = [] }) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    setUploadingBody(true);
+    setBodyUploadStatus("uploading");
+    setBodyUploadName(file.name);
+    setBodyUploadMessage("");
+    setBodyUploadPreview("");
     setError("");
     const body = new FormData();
     body.append("file", file);
     if (editing?.title) body.append("alt", editing.title);
-    const response = await fetch("/api/cms/media", { method: "POST", body });
-    const data = await response.json();
-    setUploadingBody(false);
-    if (!response.ok) {
-      setError(data.error || "Photo upload failed");
-      return;
+    try {
+      const response = await fetch("/api/cms/media", { method: "POST", body });
+      const data = await response.json();
+      if (!response.ok) {
+        setBodyUploadStatus("error");
+        setBodyUploadMessage(data.error || "Photo upload failed");
+        setError(data.error || "Photo upload failed");
+        return;
+      }
+      insertBodyImage(data.asset);
+      setBodyUploadStatus("done");
+      setBodyUploadName(data.asset.filename || file.name);
+      setBodyUploadPreview(data.asset.url || "");
+      setBodyUploadMessage("Photo uploaded and inserted into body");
+      window.setTimeout(() => setBodyUploadStatus(""), 2800);
+    } catch (err) {
+      setBodyUploadStatus("error");
+      setBodyUploadMessage(err?.message || "Network error — try again");
+      setError(err?.message || "Network error — try again");
     }
-    insertBodyImage(data.asset);
   }
+
+  const uploadingBody = bodyUploadStatus === "uploading";
 
   function openVideoModal() {
     setVideoUrl("");
@@ -524,17 +545,25 @@ export default function BlogManager({ initialItems = [] }) {
                     type="file"
                     accept="image/jpeg,image/png,image/webp,image/gif"
                     hidden
+                    disabled={uploadingBody}
                     onChange={uploadBodyPhoto}
                   />
                   <button
                     type="button"
                     className="cms-btn cms-btn-ghost"
                     style={{ minHeight: 36 }}
+                    disabled={uploadingBody}
                     onClick={() => setBodyPickerOpen(true)}
                   >
                     From library
                   </button>
-                  <button type="button" className="cms-btn cms-btn-ghost" style={{ minHeight: 36 }} onClick={openVideoModal}>
+                  <button
+                    type="button"
+                    className="cms-btn cms-btn-ghost"
+                    style={{ minHeight: 36 }}
+                    disabled={uploadingBody}
+                    onClick={openVideoModal}
+                  >
                     Insert video
                   </button>
                   <span className="cms-body-media-pills">
@@ -542,6 +571,12 @@ export default function BlogManager({ initialItems = [] }) {
                     <span className="cms-pill muted">{mediaCounts.videos} video{mediaCounts.videos === 1 ? "" : "s"}</span>
                   </span>
                 </div>
+                <CmsUploadStatus
+                  status={bodyUploadStatus}
+                  fileName={bodyUploadName}
+                  message={bodyUploadMessage}
+                  previewUrl={bodyUploadPreview}
+                />
                 <label className="cms-field" style={{ marginTop: 10, marginBottom: 0 }}>
                   Body
                   <textarea

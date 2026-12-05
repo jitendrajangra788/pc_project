@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import MediaPicker from "@/components/MediaPicker";
+import CmsUploadStatus from "@/components/CmsUploadStatus";
 
 export default function CmsImageField({
   label = "Image",
@@ -17,27 +18,44 @@ export default function CmsImageField({
   compact = false
 }) {
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState("");
+  const [uploadName, setUploadName] = useState("");
+  const [uploadMessage, setUploadMessage] = useState("");
   const [error, setError] = useState("");
+
+  const uploading = uploadStatus === "uploading";
 
   async function uploadFile(event) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    setUploading(true);
+    setUploadStatus("uploading");
+    setUploadName(file.name);
+    setUploadMessage("");
     setError("");
     const body = new FormData();
     body.append("file", file);
     if (altValue) body.append("alt", altValue);
-    const response = await fetch("/api/cms/media", { method: "POST", body });
-    const data = await response.json();
-    setUploading(false);
-    if (!response.ok) {
-      setError(data.error || "Upload failed");
-      return;
+    try {
+      const response = await fetch("/api/cms/media", { method: "POST", body });
+      const data = await response.json();
+      if (!response.ok) {
+        setUploadStatus("error");
+        setUploadMessage(data.error || "Upload failed");
+        setError(data.error || "Upload failed");
+        return;
+      }
+      onChange?.(data.asset.url);
+      if (onAltChange && !altValue && data.asset.alt) onAltChange(data.asset.alt);
+      setUploadStatus("done");
+      setUploadName(data.asset.filename || file.name);
+      setUploadMessage("Image uploaded successfully");
+      window.setTimeout(() => setUploadStatus(""), 2500);
+    } catch (err) {
+      setUploadStatus("error");
+      setUploadMessage(err?.message || "Network error — try again");
+      setError(err?.message || "Network error — try again");
     }
-    onChange?.(data.asset.url);
-    if (onAltChange && !altValue && data.asset.alt) onAltChange(data.asset.alt);
   }
 
   if (compact) {
@@ -61,16 +79,17 @@ export default function CmsImageField({
                 onChange={uploadFile}
               />
             </label>
-            <button type="button" className="cms-btn cms-btn-ghost" style={{ minHeight: 38 }} onClick={() => setPickerOpen(true)}>
+            <button type="button" className="cms-btn cms-btn-ghost" style={{ minHeight: 38 }} disabled={uploading} onClick={() => setPickerOpen(true)}>
               Library
             </button>
             {value ? (
-              <button type="button" className="cms-btn cms-btn-ghost" style={{ minHeight: 38 }} onClick={() => onChange?.("")}>
+              <button type="button" className="cms-btn cms-btn-ghost" style={{ minHeight: 38 }} disabled={uploading} onClick={() => onChange?.("")}>
                 Clear
               </button>
             ) : null}
           </div>
-          {error ? <p className="cms-error" style={{ marginTop: 8 }}>{error}</p> : null}
+          <CmsUploadStatus status={uploadStatus} fileName={uploadName} message={uploadMessage} previewUrl={value} />
+          {error && uploadStatus !== "error" ? <p className="cms-error" style={{ marginTop: 8 }}>{error}</p> : null}
         </div>
         <MediaPicker
           open={pickerOpen}
@@ -109,16 +128,17 @@ export default function CmsImageField({
             onChange={uploadFile}
           />
         </label>
-        <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setPickerOpen(true)}>
+        <button type="button" className="cms-btn cms-btn-ghost" disabled={uploading} onClick={() => setPickerOpen(true)}>
           Choose from library
         </button>
         {value && !hideUrl ? (
-          <button type="button" className="cms-btn cms-btn-ghost" onClick={() => onChange?.("")}>
+          <button type="button" className="cms-btn cms-btn-ghost" disabled={uploading} onClick={() => onChange?.("")}>
             Clear
           </button>
         ) : null}
       </div>
-      {error ? <p className="cms-error">{error}</p> : null}
+      <CmsUploadStatus status={uploadStatus} fileName={uploadName} message={uploadMessage} previewUrl={value} />
+      {error && uploadStatus !== "error" ? <p className="cms-error">{error}</p> : null}
       {value ? (
         <img className="cms-cover-preview" src={value} alt="" />
       ) : hideEmpty ? null : (

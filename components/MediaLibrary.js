@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatBytes } from "@/lib/media-client";
+import CmsUploadStatus from "@/components/CmsUploadStatus";
 
 export default function MediaLibrary({ initialAssets = [] }) {
   const router = useRouter();
@@ -13,6 +14,10 @@ export default function MediaLibrary({ initialAssets = [] }) {
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState("");
   const [altDraft, setAltDraft] = useState("");
+  const [uploadStatus, setUploadStatus] = useState("");
+  const [uploadName, setUploadName] = useState("");
+  const [uploadMessage, setUploadMessage] = useState("");
+  const [uploadPreview, setUploadPreview] = useState("");
 
   useEffect(() => {
     setAssets(initialAssets);
@@ -32,19 +37,37 @@ export default function MediaLibrary({ initialAssets = [] }) {
     setBusy(true);
     setError("");
     setMessage("");
+    setUploadStatus("uploading");
+    setUploadName(file.name);
+    setUploadMessage("");
+    setUploadPreview("");
     const body = new FormData();
     body.append("file", file);
     body.append("alt", file.name.replace(/\.[^.]+$/, ""));
-    const response = await fetch("/api/cms/media", { method: "POST", body });
-    const data = await response.json();
-    setBusy(false);
-    if (!response.ok) {
-      setError(data.error || "Upload failed");
-      return;
+    try {
+      const response = await fetch("/api/cms/media", { method: "POST", body });
+      const data = await response.json();
+      setBusy(false);
+      if (!response.ok) {
+        setUploadStatus("error");
+        setUploadMessage(data.error || "Upload failed");
+        setError(data.error || "Upload failed");
+        return;
+      }
+      setAssets((prev) => [data.asset, ...prev]);
+      setUploadStatus("done");
+      setUploadName(data.asset.filename || file.name);
+      setUploadPreview(data.asset.url || "");
+      setUploadMessage("Upload complete — image is in the library");
+      setMessage(`Uploaded ${data.asset.filename}`);
+      window.setTimeout(() => setUploadStatus(""), 2800);
+      router.refresh();
+    } catch (err) {
+      setBusy(false);
+      setUploadStatus("error");
+      setUploadMessage(err?.message || "Network error — try again");
+      setError(err?.message || "Network error — try again");
     }
-    setAssets((prev) => [data.asset, ...prev]);
-    setMessage(`Uploaded ${data.asset.filename}`);
-    router.refresh();
   }
 
   async function saveAlt(id) {
@@ -132,8 +155,14 @@ export default function MediaLibrary({ initialAssets = [] }) {
         <p className="cms-muted" style={{ margin: "10px 0 0" }}>
           JPG, PNG, WebP or GIF · max 5 MB · local <code>/uploads</code> · live uses Vercel Blob
         </p>
-        {message ? <p className="cms-success" style={{ marginTop: 12 }}>{message}</p> : null}
-        {error ? <p className="cms-error" style={{ marginTop: 12 }}>{error}</p> : null}
+        <CmsUploadStatus
+          status={uploadStatus}
+          fileName={uploadName}
+          message={uploadMessage}
+          previewUrl={uploadPreview}
+        />
+        {message && uploadStatus !== "done" ? <p className="cms-success" style={{ marginTop: 12 }}>{message}</p> : null}
+        {error && uploadStatus !== "error" ? <p className="cms-error" style={{ marginTop: 12 }}>{error}</p> : null}
       </article>
 
       {assets.length === 0 ? (
