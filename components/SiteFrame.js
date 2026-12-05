@@ -5,7 +5,11 @@ import { useEffect, useRef } from "react";
 /**
  * Server-render the legacy HTML immediately (fast first paint),
  * then hydrate booking/site JS after paint.
+ * Keep a single module promise so page clicks do not wait on re-download.
  */
+const siteMainPromise =
+  typeof window !== "undefined" ? import("../js/main.js") : null;
+
 export default function SiteFrame({ html, kind }) {
   const ref = useRef(null);
   const markup = html || "";
@@ -22,7 +26,10 @@ export default function SiteFrame({ html, kind }) {
 
     let stop = function () {};
     let cancel = false;
-    const load = kind === "desk" ? import("../admin/desk.js") : import("../js/main.js");
+    const load =
+      kind === "desk"
+        ? import("../admin/desk.js")
+        : siteMainPromise || import("../js/main.js");
     load.then((mod) => {
       if (cancel) return;
       stop = (kind === "desk" ? mod.bootDesk() : mod.bootSite()) || function () {};

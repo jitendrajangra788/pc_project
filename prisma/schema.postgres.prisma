@@ -19,15 +19,30 @@ model AdminUser {
 }
 
 model SiteSettings {
-  id             String   @id @default("default")
-  phone          String   @default("919024683436")
-  whatsapp       String   @default("919024683436")
-  email          String?  @default("support@skypc.in")
-  address        String?  @default("Durgapura, Jaipur")
-  socialJson     String   @default("{}")
-  seoTitle       String?
-  seoDescription String?
-  updatedAt      DateTime @updatedAt
+  id                     String   @id @default("default")
+  phone                  String   @default("919024683436")
+  whatsapp               String   @default("919024683436")
+  email                  String?  @default("support@skypc.in")
+  address                String?  @default("Durgapura, Jaipur")
+  socialJson             String   @default("{}")
+  seoTitle               String?
+  seoDescription         String?
+  robotsTxt              String?
+  ga4MeasurementId       String?
+  gtmContainerId         String?
+  googleSiteVerification String?
+  updatedAt              DateTime @updatedAt
+}
+
+model Redirect {
+  id         String   @id @default(cuid())
+  fromPath   String   @unique
+  toPath     String
+  statusCode Int      @default(301)
+  enabled    Boolean  @default(true)
+  note       String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 }
 
 model Category {
@@ -45,25 +60,55 @@ model Category {
 }
 
 model Service {
-  id               String    @id @default(cuid())
+  id               String       @id @default(cuid())
   name             String
-  slug             String    @unique
+  slug             String       @unique
   categoryId       String?
-  category         Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  shortDescription String    @default("")
+  category         Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  shortDescription String       @default("")
   fullDescription  String?
   imageUrl         String?
+  imageAlt         String?
+  iconUrl          String?
   startingPrice    String?
   duration         String?
-  featuresJson     String    @default("[]")
-  flowJson         String    @default("")
-  available        Boolean   @default(true)
-  status           String    @default("PUBLISHED")
+  featuresJson     String       @default("[]")
+  flowJson         String       @default("")
+  available        Boolean      @default(true)
+  showOnHomepage   Boolean      @default(true)
+  status           String       @default("PUBLISHED")
   seoTitle         String?
   seoDescription   String?
-  sortOrder        Int       @default(0)
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  h1               String?
+  h2               String?
+  h3               String?
+  canonicalUrl     String?
+  noIndex          Boolean      @default(false)
+  schemaJson       String?
+  sortOrder        Int          @default(0)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  subServices      SubService[]
+}
+
+model SubService {
+  id             String   @id @default(cuid())
+  serviceId      String
+  service        Service  @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  name           String
+  slug           String   @unique
+  imageUrl       String?
+  galleryJson    String   @default("[]")
+  description    String   @default("")
+  price          String?
+  duration       String?
+  featuresJson   String   @default("[]")
+  sortOrder      Int      @default(0)
+  status         String   @default("DRAFT")
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 }
 
 model Customer {
@@ -78,6 +123,7 @@ model Customer {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   bookings     Booking[]
+  orders       Order[]
 }
 
 model Booking {
@@ -109,6 +155,31 @@ model Faq {
   updatedAt DateTime @updatedAt
 }
 
+model BlogPost {
+  id             String    @id @default(cuid())
+  title          String
+  slug           String    @unique
+  excerpt        String    @default("")
+  body           String    @default("")
+  coverImageUrl  String?
+  coverAlt       String?
+  category       String?
+  author         String?   @default("SKYPC technicians")
+  seoTitle       String?
+  seoDescription String?
+  h1             String?
+  h2             String?
+  h3             String?
+  canonicalUrl   String?
+  noIndex        Boolean   @default(false)
+  schemaJson     String?
+  publishedAt    DateTime?
+  sortOrder      Int       @default(0)
+  status         String    @default("DRAFT")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
 model Page {
   id             String         @id @default(cuid())
   title          String
@@ -116,6 +187,12 @@ model Page {
   status         String         @default("DRAFT")
   seoTitle       String?
   seoDescription String?
+  h1             String?
+  h2             String?
+  h3             String?
+  canonicalUrl   String?
+  noIndex        Boolean        @default(false)
+  schemaJson     String?
   publishedAt    DateTime?
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
@@ -152,6 +229,142 @@ model MediaAsset {
   mimeType  String?
   size      Int?
   createdAt DateTime @default(now())
+}
+
+model Brand {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  logoUrl   String?
+  group     String    @default("general")
+  sortOrder Int       @default(0)
+  status    String    @default("PUBLISHED")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  products  Product[]
+}
+
+model ProductCategory {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  imageUrl  String?
+  sortOrder Int       @default(0)
+  status    String    @default("PUBLISHED")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  products  Product[]
+}
+
+model Product {
+  id               String           @id @default(cuid())
+  name             String
+  slug             String           @unique
+  sku              String?
+  shortDescription String           @default("")
+  imageUrl         String?
+  price            String?
+  stock            Int              @default(0)
+  sortOrder        Int              @default(0)
+  status           String           @default("PUBLISHED")
+  categoryId       String?
+  category         ProductCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  brandId          String?
+  brand            Brand?           @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+}
+
+model Attribute {
+  id         String   @id @default(cuid())
+  name       String
+  slug       String   @unique
+  valuesJson String   @default("[]")
+  sortOrder  Int      @default(0)
+  status     String   @default("PUBLISHED")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Order {
+  id            String    @id @default(cuid())
+  orderNumber   String    @unique
+  customerName  String
+  customerPhone String
+  customerEmail String?
+  address       String?
+  status        String    @default("NEW")
+  paymentStatus String    @default("PENDING")
+  totalAmount   String    @default("0")
+  itemsJson     String    @default("[]")
+  notes         String?
+  customerId    String?
+  customer      Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  payments      Payment[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Payment {
+  id            String   @id @default(cuid())
+  txnId         String   @unique
+  orderId       String?
+  order         Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  amount        String
+  method        String   @default("UPI")
+  status        String   @default("PENDING")
+  customerName  String?
+  customerPhone String?
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  refunds       Refund[]
+}
+
+model Refund {
+  id        String   @id @default(cuid())
+  paymentId String
+  payment   Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  amount    String
+  reason    String?
+  status    String   @default("PENDING")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PaymentSettings {
+  id            String   @id @default("default")
+  provider      String   @default("razorpay")
+  keyId         String?
+  keySecret     String?
+  webhookSecret String?
+  enabled       Boolean  @default(false)
+  testMode      Boolean  @default(true)
+  updatedAt     DateTime @updatedAt
+}
+
+model Review {
+  id          String   @id @default(cuid())
+  customerName String
+  rating      Int      @default(5)
+  comment     String
+  about       String?
+  status      String   @default("PUBLISHED")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Banner {
+  id        String   @id @default(cuid())
+  title     String
+  imageUrl  String?
+  imageAlt  String?
+  href      String?
+  placement String   @default("home")
+  sortOrder Int      @default(0)
+  status    String   @default("PUBLISHED")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Location {

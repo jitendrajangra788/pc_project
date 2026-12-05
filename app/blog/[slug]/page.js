@@ -2,6 +2,13 @@ import { notFound } from "next/navigation";
 import SiteFrame from "../../../components/SiteFrame";
 import { blogSlugs, readBlog } from "../../../lib/legacy";
 import { pageMetadata } from "../../../lib/seo";
+import {
+  buildBlogPostHtml,
+  getPublishedBlogPostBySlug,
+  listPublishedBlogPosts
+} from "../../../lib/blog";
+
+export const revalidate = 300;
 
 const BLOG_IMAGES = {
   "laptop-repair-jaipur": "/images/laptop-repair.jpg?v=4",
@@ -10,24 +17,48 @@ const BLOG_IMAGES = {
   "slow-wifi-jaipur": "/images/slow-wifi.jpg?v=4"
 };
 
-export function generateStaticParams() {
-  return blogSlugs().map((slug) => ({ slug }));
+export async function generateStaticParams() {
+  const cms = await listPublishedBlogPosts();
+  const slugs = new Set([...blogSlugs(), ...cms.map((post) => post.slug)]);
+  return [...slugs].map((slug) => ({ slug }));
 }
 
-export function generateMetadata({ params }) {
-  const page = readBlog(params.slug);
+export async function generateMetadata({ params }) {
+  const { slug } = await params;
+  const cms = await getPublishedBlogPostBySlug(slug);
+  if (cms) {
+    return pageMetadata({
+      title: cms.seoTitle || cms.title,
+      description: cms.seoDescription || cms.excerpt || cms.title,
+      path: "/blog/" + slug,
+      image: cms.coverImageUrl || BLOG_IMAGES[slug] || "/images/laptop-repair.jpg?v=4",
+      type: "article",
+      noIndex: Boolean(cms.noIndex),
+      canonicalUrl: cms.canonicalUrl || ""
+    });
+  }
+  const page = readBlog(slug);
   if (!page) return {};
   return pageMetadata({
     title: page.title,
     description: page.description,
-    path: "/blog/" + params.slug,
-    image: BLOG_IMAGES[params.slug] || "/images/laptop-repair.jpg?v=4",
+    path: "/blog/" + slug,
+    image: BLOG_IMAGES[slug] || "/images/laptop-repair.jpg?v=4",
     type: "article"
   });
 }
 
-export default function BlogPostPage({ params }) {
-  const page = readBlog(params.slug);
+export default async function BlogPostPage({ params }) {
+  const { slug } = await params;
+  const cms = await getPublishedBlogPostBySlug(slug);
+  if (cms) {
+    const all = await listPublishedBlogPosts();
+    const related = all.filter((post) => post.slug !== slug).slice(0, 3);
+    const built = buildBlogPostHtml(cms, related);
+    if (!built?.html) notFound();
+    return <SiteFrame html={built.html} kind="site" />;
+  }
+  const page = readBlog(slug);
   if (!page) notFound();
   return <SiteFrame html={page.html} kind="site" />;
 }

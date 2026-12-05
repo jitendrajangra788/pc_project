@@ -1,21 +1,16 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useEffect } from "react";
-import AccountLoading from "@/components/AccountLoading";
+import { Suspense } from "react";
+import CustomerAccount from "@/components/CustomerAccount";
 
-const loadCustomerAccount = () => import("@/components/CustomerAccount");
-
-const CustomerAccount = dynamic(loadCustomerAccount, {
-  ssr: false,
-  loading: () => <AccountLoading label="Opening login…" />
-});
-
+/**
+ * Eager account UI — avoids the "Opening login…" waterfall from a second dynamic chunk.
+ * Suspense covers useSearchParams used inside CustomerAccount for production prerender.
+ */
 export default function CustomerAccountGate({ section = null }) {
-  useEffect(() => {
-    // Warm the account chunk so Orders / Book / Profile switch feels instant.
-    loadCustomerAccount();
-  }, []);
-
-  return <CustomerAccount section={section} />;
+  return (
+    <Suspense fallback={<main className="account-shell" style={{ minHeight: "40vh" }} />}>
+      <CustomerAccount section={section} />
+    </Suspense>
+  );
 }

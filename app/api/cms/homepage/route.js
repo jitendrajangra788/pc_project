@@ -16,6 +16,12 @@ const sectionSchema = z.object({
 const saveSchema = z.object({
   seoTitle: z.string().optional().nullable(),
   seoDescription: z.string().optional().nullable(),
+  h1: z.string().optional().nullable(),
+  h2: z.string().optional().nullable(),
+  h3: z.string().optional().nullable(),
+  canonicalUrl: z.string().optional().nullable(),
+  noIndex: z.boolean().optional(),
+  schemaJson: z.string().optional().nullable(),
   sections: z.array(sectionSchema).min(1),
   asDraft: z.boolean().optional(),
   publish: z.boolean().optional()
@@ -49,8 +55,16 @@ export async function PUT(request) {
         data: {
           seoTitle: body.seoTitle || null,
           seoDescription: body.seoDescription || null,
-          status: shouldPublish ? "PUBLISHED" : "DRAFT",
-          publishedAt: shouldPublish ? new Date() : undefined
+          h1: body.h1 || null,
+          h2: body.h2 || null,
+          h3: body.h3 || null,
+          canonicalUrl: body.canonicalUrl || null,
+          noIndex: Boolean(body.noIndex),
+          schemaJson: body.schemaJson || null,
+          // Save draft must not unpublish a live homepage — only Publish flips status.
+          ...(shouldPublish
+            ? { status: "PUBLISHED", publishedAt: new Date() }
+            : {})
         }
       });
 
@@ -98,6 +112,12 @@ export async function PUT(request) {
         const snapshot = {
           seoTitle: body.seoTitle || null,
           seoDescription: body.seoDescription || null,
+          h1: body.h1 || null,
+          h2: body.h2 || null,
+          h3: body.h3 || null,
+          canonicalUrl: body.canonicalUrl || null,
+          noIndex: Boolean(body.noIndex),
+          schemaJson: body.schemaJson || null,
           sections: body.sections
         };
         await tx.pageRevision.create({

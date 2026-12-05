@@ -1,0 +1,15 @@
+import { listEnabledRedirectMap } from "@/lib/seo-automation";
+
+export const revalidate = 60;
+
+export async function GET() {
+  const map = await listEnabledRedirectMap();
+  return Response.json(
+    { map },
+    {
+      headers: {
+        "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600"
+      }
+    }
+  );
+}

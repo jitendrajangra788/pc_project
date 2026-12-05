@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import MediaPicker from "@/components/MediaPicker";
+import CmsImageField from "@/components/CmsImageField";
 
 function slugPart(value, fallback) {
   return (
@@ -402,33 +403,12 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
                   onChange={(event) => setEditing((prev) => ({ ...prev, featuresText: event.target.value }))}
                 />
               </label>
-              <label className="cms-field">
-                Image URL
-                <input
-                  value={editing.imageUrl || ""}
-                  onChange={(event) => setEditing((prev) => ({ ...prev, imageUrl: event.target.value }))}
-                  placeholder="/images/… or /uploads/…"
-                />
-              </label>
-              <div className="cms-actions" style={{ marginBottom: 12 }}>
-                <button
-                  type="button"
-                  className="cms-btn cms-btn-ghost"
-                  onClick={() => {
-                    setPickerTarget("service");
-                    setPickerOpen(true);
-                  }}
-                >
-                  Choose from library
-                </button>
-              </div>
-              {editing.imageUrl ? (
-                <img
-                  src={editing.imageUrl}
-                  alt=""
-                  style={{ width: "100%", maxWidth: 220, borderRadius: 12, objectFit: "cover", marginBottom: 12 }}
-                />
-              ) : null}
+              <CmsImageField
+                label="Service image"
+                value={editing.imageUrl}
+                onChange={(url) => setEditing((prev) => ({ ...prev, imageUrl: url }))}
+                pickerTitle="Choose service image"
+              />
               <label className="cms-field">
                 Category (All services / homepage picker)
                 <select

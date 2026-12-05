@@ -1,28 +1,27 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
 import CmsShell from "@/components/CmsShell";
 import MediaLibrary from "@/components/MediaLibrary";
-import { serializeMedia } from "@/lib/media";
+import { ensureSiteImagesInMedia, serializeMedia } from "@/lib/media";
 
 export const metadata = {
   title: "Media Library | SKYPC CMS",
   robots: { index: false, follow: false }
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminMediaPage() {
   const session = await auth();
   if (!session?.user) redirect("/admin/login");
 
-  const assets = await prisma.mediaAsset.findMany({
-    orderBy: { createdAt: "desc" }
-  });
+  const assets = await ensureSiteImagesInMedia();
 
   return (
     <CmsShell
       title="Media Library"
-      lead="Upload and manage images for the homepage, services and other CMS modules. Files stay on this server."
+      lead="Site images and uploads live here. Pick them for services, categories, blog and homepage."
       actions={
         <>
           <Link className="cms-btn cms-btn-ghost" href="/admin">

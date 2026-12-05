@@ -66,8 +66,8 @@ export default async function AdminBookingsPage({ searchParams }) {
 
   return (
     <CmsShell
-      title="Bookings"
-      lead="Live doorstep requests from the website — call, map, and mark done from here."
+      title="Service Enquiries"
+      lead="Live doorstep service requests from the website — call, map, and mark done from here."
       alerts={{ bookings: counts.new }}
       actions={
         <>

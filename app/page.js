@@ -1,4 +1,5 @@
 import SiteFrame from "../components/SiteFrame";
+import JsonLd from "../components/JsonLd";
 import { safeReadLegacy } from "../lib/legacy";
 import {
   applyHomepageToHtml,
@@ -9,12 +10,12 @@ import { pageMetadata } from "../lib/seo";
 import {
   getCachedPublishedCategories,
   getCachedPublishedHome,
-  getCachedPublishedServices
+  getCachedHomepageServices
 } from "../lib/cms-cache";
 import { applyServicesToHtml, injectCategoriesData } from "../lib/services";
 
 // Cache the public homepage HTML shell for faster Vercel TTFB.
-export const revalidate = 60;
+export const revalidate = 300;
 
 export async function generateMetadata() {
   try {
@@ -24,7 +25,9 @@ export async function generateMetadata() {
       title: normalizeHomeSeoTitle(home?.seoTitle || legacy.title),
       description: normalizeHomeSeoDescription(home?.seoDescription || legacy.description),
       path: "/",
-      image: "/images/laptop-repair.jpg?v=4"
+      image: "/images/laptop-repair.jpg?v=4",
+      noIndex: Boolean(home?.noIndex),
+      canonicalUrl: home?.canonicalUrl || ""
     });
   } catch (error) {
     console.error("homepage metadata failed", error);
@@ -42,7 +45,7 @@ export default async function HomePage() {
   try {
     const [home, services, categories] = await Promise.all([
       getCachedPublishedHome(),
-      getCachedPublishedServices(),
+      getCachedHomepageServices(),
       getCachedPublishedCategories()
     ]);
     let html = home ? applyHomepageToHtml(legacy.html, home) : legacy.html;
@@ -52,7 +55,12 @@ export default async function HomePage() {
     if (categories.length) {
       html = injectCategoriesData(html, categories);
     }
-    return <SiteFrame html={html} kind="site" />;
+    return (
+      <>
+        <JsonLd data={home?.schemaJson} />
+        <SiteFrame html={html} kind="site" />
+      </>
+    );
   } catch (error) {
     console.error("homepage render failed", error);
     return <SiteFrame html={legacy.html} kind="site" />;

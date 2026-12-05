@@ -4517,7 +4517,7 @@ function addFlowItemToCart() {
   );
   setTimeout(() => {
     flowAddLock = false;
-  }, 450);
+  }, 120);
 }
 
 function syncCheckoutGuestFields() {
@@ -5217,14 +5217,9 @@ function normalizeSiteLinks() {
   });
 }
 
-export function bootSite() {
-  if (typeof document === "undefined") return function () {};
-  hydrateCmsServices();
-  hydrateCmsCategories();
-  wireHeaderAccountMenu();
-  hydrateCustomerSession().then(() => {
-    syncHeaderAccount();
-  });
+let siteBootedOnce = false;
+
+function refreshSiteDomRefs() {
   header = document.querySelector(".site-header");
   menuBtn = document.getElementById("menuBtn");
   nav = document.getElementById("siteNav");
@@ -5243,6 +5238,89 @@ export function bootSite() {
   dialogTitle = document.getElementById("dialogTitle");
   dialogText = document.getElementById("dialogText");
   dialogPoints = document.getElementById("dialogPoints");
+}
+
+function softRefreshSite() {
+  // Soft Next remount: refresh CMS + refs without stacking global listeners.
+  hydrateCmsServices();
+  hydrateCmsCategories();
+  refreshSiteDomRefs();
+  wireHeaderAccountMenu();
+  syncHeaderAccount();
+  import("./theme.js")
+    .then((theme) => {
+      theme.wireThemeSystem();
+      document.querySelectorAll(".header-actions").forEach((actions) => {
+        theme.ensureThemeToggle(actions);
+      });
+    })
+    .catch(() => {});
+  syncServiceSelectOptions();
+  wireSupportModal();
+  wireServiceFlowDialog();
+  wireServiceFlowUrl();
+  wireDialogBackdropClose(
+    serviceDialog,
+    policyDialog,
+    supportDialog,
+    document.getElementById("comingSoonDialog")
+  );
+  normalizeSiteLinks();
+  decorateServiceSlugLinks();
+  wireComingSoonModal();
+  applyDesk();
+  bindServiceRail();
+  hydrateComingSoonPlace();
+  placeVisitor();
+  const year = document.getElementById("year");
+  if (year) year.textContent = String(new Date().getFullYear());
+  // Keep a single book bar
+  let bookBar = document.querySelector("a.book-bar");
+  if (!bookBar) {
+    bookBar = document.createElement("a");
+    bookBar.className = "book-bar";
+    bookBar.setAttribute("aria-label", "Book now");
+    bookBar.innerHTML =
+      '<span class="book-bar-label">Book now</span>' +
+      '<span class="book-bar-go" aria-hidden="true">' +
+        '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' +
+      "</span>";
+    document.body.appendChild(bookBar);
+  }
+  const onBookPage = /\/book\/?$/.test(location.pathname);
+  bookBar.href = onBookPage ? "#booking" : "/book";
+  bookBar.hidden = false;
+  document.body.classList.add("has-book-bar");
+  if (parseServiceFlowPath(location.pathname)) {
+    applyServiceFlowFromPath(location.pathname);
+  }
+  return function (cleanupOpts) {
+    if (cleanupOpts && cleanupOpts.soft) return;
+    siteBootedOnce = false;
+  };
+}
+
+export function bootSite() {
+  if (typeof document === "undefined") return function () {};
+  if (siteBootedOnce) return softRefreshSite();
+  siteBootedOnce = true;
+  hydrateCmsServices();
+  hydrateCmsCategories();
+  wireHeaderAccountMenu();
+  hydrateCustomerSession().then(() => {
+    syncHeaderAccount();
+  });
+  import("./theme.js")
+    .then((theme) => {
+      theme.wireThemeSystem();
+      document.querySelectorAll(".header-actions").forEach((actions) => {
+        theme.ensureThemeToggle(actions);
+      });
+    })
+    .catch(() => {
+      /* theme optional */
+    });
+  refreshSiteDomRefs();
   syncServiceSelectOptions();
   wireSupportModal();
   wireServiceFlowDialog();
@@ -5654,17 +5732,21 @@ navLinks.forEach((link) => {
   const year = document.getElementById("year");
   if (year) year.textContent = String(new Date().getFullYear());
 
-  const bookBar = document.createElement("a");
-  bookBar.className = "book-bar";
-  bookBar.setAttribute("aria-label", "Book now");
-  bookBar.innerHTML =
-    '<span class="book-bar-label">Book now</span>' +
-    '<span class="book-bar-go" aria-hidden="true">' +
-      '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' +
-    "</span>";
+  let bookBar = document.querySelector("a.book-bar");
+  if (!bookBar) {
+    bookBar = document.createElement("a");
+    bookBar.className = "book-bar";
+    bookBar.setAttribute("aria-label", "Book now");
+    bookBar.innerHTML =
+      '<span class="book-bar-label">Book now</span>' +
+      '<span class="book-bar-go" aria-hidden="true">' +
+        '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' +
+      "</span>";
+    document.body.appendChild(bookBar);
+  }
   const onBookPage = /\/book\/?$/.test(location.pathname);
   bookBar.href = onBookPage ? "#booking" : "/book";
-  document.body.appendChild(bookBar);
+  bookBar.hidden = false;
   document.body.classList.add("has-book-bar");
   const bookingSection = document.getElementById("booking");
   let bookBarObserver;
@@ -5758,10 +5840,31 @@ navLinks.forEach((link) => {
   }
   placeVisitor();
   window.addEventListener("storage", applyDesk);
+  // Prefetch account route so Login feels instant.
+  const warmAccount = () => {
+    try {
+      const link = document.createElement("link");
+      link.rel = "prefetch";
+      link.href = "/account";
+      link.as = "document";
+      document.head.appendChild(link);
+    } catch (error) {
+      /* ignore */
+    }
+  };
+  if (typeof requestIdleCallback === "function") {
+    requestIdleCallback(warmAccount, { timeout: 2500 });
+  } else {
+    setTimeout(warmAccount, 900);
+  }
+  document.querySelectorAll('a[href="/account"], a.login-btn').forEach((el) => {
+    el.addEventListener("pointerenter", warmAccount, { once: true, passive: true });
+  });
   return function (cleanupOpts) {
     // Soft remount must be a no-op — removing listeners/closing the dialog
     // is what made brand select look like a refresh back to home.
     if (cleanupOpts && cleanupOpts.soft) return;
+    siteBootedOnce = false;
     window.removeEventListener("storage", applyDesk);
     window.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", onResize);

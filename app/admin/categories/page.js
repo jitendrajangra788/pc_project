@@ -10,6 +10,8 @@ export const metadata = {
   robots: { index: false, follow: false }
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminCategoriesPage() {
   const session = await auth();
   if (!session?.user) redirect("/admin/login");
@@ -21,8 +23,8 @@ export default async function AdminCategoriesPage() {
 
   return (
     <CmsShell
-      title="Categories"
-      lead="Add categories with photos. Link a service under Services — flow opens from that link, not by matching names."
+      title="Service Categories"
+      lead="Blog-style desk · upload category photos, publish, and link services from All Services."
       actions={
         <>
           <Link className="cms-btn cms-btn-ghost" href="/admin/services">

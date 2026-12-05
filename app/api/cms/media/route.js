@@ -137,6 +137,11 @@ export async function DELETE(request) {
     const existing = await prisma.mediaAsset.findUnique({ where: { id } });
     if (!existing) return jsonError("Media not found", 404);
 
+    // Site catalogue images under /images stay on disk and get re-indexed — block delete.
+    if (String(existing.url || "").startsWith("/images/")) {
+      return jsonError("Site images cannot be deleted from the library. Remove uploads only.", 403);
+    }
+
     await removeUploadFile(existing.url);
     await prisma.mediaAsset.delete({ where: { id } });
 

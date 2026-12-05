@@ -54,7 +54,7 @@ export default async function AdminDashboardPage() {
   const session = await auth();
   if (!session?.user) redirect("/admin/login");
 
-  const [services, bookingsNew, bookingsTotal, faqs, pages, media, home, recentBookings, recentChanges] =
+  const [services, bookingsNew, bookingsTotal, faqs, pages, media, blogs, home, recentBookings, recentChanges] =
     await Promise.all([
       prisma.service.count({ where: { status: "PUBLISHED" } }),
       prisma.booking.count({ where: { status: "NEW" } }),
@@ -62,6 +62,7 @@ export default async function AdminDashboardPage() {
       prisma.faq.count({ where: { status: "PUBLISHED" } }),
       prisma.page.count(),
       prisma.mediaAsset.count(),
+      prisma.blogPost.count({ where: { status: "PUBLISHED" } }),
       prisma.page.findUnique({ where: { slug: "home" } }),
       prisma.booking.findMany({ take: 6, orderBy: { createdAt: "desc" } }),
       prisma.auditLog.findMany({
@@ -76,15 +77,15 @@ export default async function AdminDashboardPage() {
   return (
     <CmsShell
       title="Dashboard"
-      lead="Manage homepage, catalogue, media and bookings from one partner-style desk."
+      lead="Premium service + content desk. Live catalogue, blog guides and enquiries in one place."
       alerts={{ bookings: bookingsNew }}
       actions={
         <>
-          <Link className="cms-btn cms-btn-ghost" href="/admin/homepage">
-            Homepage
+          <Link className="cms-btn cms-btn-ghost" href="/admin/blog">
+            Blog ({blogs})
           </Link>
           <Link className="cms-btn cms-btn-primary" href="/admin/bookings">
-            {bookingsNew > 0 ? `Bookings (${bookingsNew} new)` : "Bookings"}
+            {bookingsNew > 0 ? `Enquiries (${bookingsNew} new)` : "Service Enquiries"}
           </Link>
         </>
       }
@@ -101,26 +102,26 @@ export default async function AdminDashboardPage() {
             {media === 1 ? "" : "s"} ready to use.
           </p>
           <div className="cms-hero-actions">
-            <Link className="cms-btn cms-btn-primary" href="/admin/homepage">
-              Edit homepage
-            </Link>
-            <Link className="cms-btn cms-btn-ghost" href="/admin/services">
+            <Link className="cms-btn cms-btn-primary" href="/admin/services">
               Manage services
+            </Link>
+            <Link className="cms-btn cms-btn-ghost" href="/admin/blog">
+              Manage blog
             </Link>
           </div>
         </div>
         <div className="cms-hero-side">
           <div className="cms-hero-metric">
-            <span>Published FAQs</span>
-            <strong>{faqs}</strong>
+            <span>Published blogs</span>
+            <strong>{blogs}</strong>
           </div>
           <div className="cms-hero-metric">
-            <span>Total bookings</span>
+            <span>Total enquiries</span>
             <strong>{bookingsTotal}</strong>
           </div>
           <div className="cms-hero-metric">
-            <span>CMS pages</span>
-            <strong>{pages}</strong>
+            <span>Published FAQs</span>
+            <strong>{faqs}</strong>
           </div>
         </div>
       </section>
@@ -201,12 +202,12 @@ export default async function AdminDashboardPage() {
               <strong>Categories</strong>
               <span>Catalogue groups</span>
             </Link>
-            <Link className="cms-quick-link" href="/admin/faqs">
-              <strong>FAQs</strong>
-              <span>{faqs} published</span>
+            <Link className="cms-quick-link" href="/admin/blog">
+              <strong>Blog posts</strong>
+              <span>{blogs} published</span>
             </Link>
             <Link className="cms-quick-link" href="/admin/bookings">
-              <strong>Booking inbox</strong>
+              <strong>Service enquiries</strong>
               <span>{bookingsNew} new</span>
             </Link>
           </div>
@@ -287,8 +288,8 @@ export default async function AdminDashboardPage() {
             <a className="cms-btn cms-btn-primary" href="/" target="_blank" rel="noreferrer">
               Open site
             </a>
-            <Link className="cms-btn cms-btn-ghost" href="/admin/legacy">
-              Legacy desk
+            <Link className="cms-btn cms-btn-ghost" href="/admin/blog">
+              Manage blog
             </Link>
           </div>
         </article>

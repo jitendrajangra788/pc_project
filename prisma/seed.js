@@ -211,12 +211,8 @@ async function main() {
   for (const category of categories) {
     await prisma.category.upsert({
       where: { slug: category.slug },
-      update: {
-        name: category.name,
-        imageUrl: category.imageUrl,
-        sortOrder: category.sortOrder,
-        status: "PUBLISHED"
-      },
+      // Keep live CMS edits — only seed missing categories.
+      update: {},
       create: { ...category, status: "PUBLISHED" }
     });
   }
@@ -226,17 +222,8 @@ async function main() {
     const category = await prisma.category.findUnique({ where: { slug: item.categorySlug } });
     await prisma.service.upsert({
       where: { slug: item.slug },
-      update: {
-        name: item.name,
-        shortDescription: item.shortDescription,
-        fullDescription: item.fullDescription,
-        imageUrl: item.imageUrl,
-        featuresJson: JSON.stringify(item.features),
-        categoryId: category?.id || null,
-        sortOrder: i + 1,
-        status: "PUBLISHED",
-        available: true
-      },
+      // Keep live CMS edits — only seed missing services.
+      update: {},
       create: {
         name: item.name,
         slug: item.slug,
@@ -264,14 +251,8 @@ async function main() {
 
   const home = await prisma.page.upsert({
     where: { slug: "home" },
-    update: {
-      title: "Homepage",
-      status: "PUBLISHED",
-      publishedAt: new Date(),
-      seoTitle: "On-Site Laptop, Computer & Printer Repair in Jaipur | SKYPC",
-      seoDescription:
-        "SKYPC in Durgapura, Jaipur: computer, laptop, Apple, printer, CCTV, Wi-Fi and AMC. Call +91 90246 83436."
-    },
+    // Keep homepage CMS content/SEO across Vercel builds.
+    update: {},
     create: {
       title: "Homepage",
       slug: "home",
@@ -370,6 +351,14 @@ async function main() {
         status: "NEW"
       }
     });
+  }
+
+  try {
+    const { ensureLegacyBlogPostsInDb } = await import("../lib/blog.js");
+    const blogs = await ensureLegacyBlogPostsInDb();
+    console.log("Blog posts ready:", blogs.length);
+  } catch (error) {
+    console.warn("Blog import skipped:", error.message);
   }
 
   console.log("Seed complete.");

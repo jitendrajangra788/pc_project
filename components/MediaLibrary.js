@@ -184,9 +184,15 @@ export default function MediaLibrary({ initialAssets = [] }) {
                   >
                     Edit alt
                   </button>
-                  <button type="button" className="cms-btn cms-btn-ghost" disabled={busy} onClick={() => remove(asset.id)}>
-                    Delete
-                  </button>
+                  {String(asset.url || "").startsWith("/images/") ? (
+                    <span className="cms-muted" style={{ fontSize: 12, alignSelf: "center" }}>
+                      Site image
+                    </span>
+                  ) : (
+                    <button type="button" className="cms-btn cms-btn-ghost" disabled={busy} onClick={() => remove(asset.id)}>
+                      Delete
+                    </button>
+                  )}
                 </div>
               </div>
             </article>

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import MediaPicker from "@/components/MediaPicker";
+import CmsImageField from "@/components/CmsImageField";
 
 function blankCategory() {
   return {
@@ -21,14 +21,27 @@ export default function CategoriesManager({ initialItems = [] }) {
   const router = useRouter();
   const [items, setItems] = useState(initialItems);
   const [editing, setEditing] = useState(null);
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [q, setQ] = useState("");
 
   useEffect(() => {
     setItems(initialItems);
   }, [initialItems]);
+
+  useEffect(() => {
+    document.body.classList.toggle("cms-drawer-lock", Boolean(editing));
+    return () => document.body.classList.remove("cms-drawer-lock");
+  }, [editing]);
+
+  const filtered = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    if (!needle) return items;
+    return items.filter((item) =>
+      [item.name, item.slug, item.pickerLabel, item.status].join(" ").toLowerCase().includes(needle)
+    );
+  }, [items, q]);
 
   function startCreate() {
     setEditing({
@@ -57,10 +70,7 @@ export default function CategoriesManager({ initialItems = [] }) {
     const response = await fetch("/api/cms/categories", {
       method: isNew ? "POST" : "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...editing,
-        imageUrl: editing.imageUrl || null
-      })
+      body: JSON.stringify({ ...editing, imageUrl: editing.imageUrl || null })
     });
     const data = await response.json();
     setBusy(false);
@@ -78,10 +88,9 @@ export default function CategoriesManager({ initialItems = [] }) {
   }
 
   async function remove(id) {
-    if (!window.confirm("Delete this category? Linked services will keep working without it.")) return;
+    if (!window.confirm("Delete this category?")) return;
     setBusy(true);
     setError("");
-    setMessage("");
     const response = await fetch(`/api/cms/categories?id=${encodeURIComponent(id)}`, { method: "DELETE" });
     const data = await response.json();
     setBusy(false);
@@ -96,112 +105,128 @@ export default function CategoriesManager({ initialItems = [] }) {
   }
 
   return (
-    <div style={{ display: "grid", gap: 16 }}>
-      <article className="cms-card">
-        <div className="cms-media-toolbar">
-          <p className="cms-muted" style={{ margin: 0, flex: 1 }}>
-            Add a category with photo, publish it, and turn on Show in All. Link any service to this category in Services — names do not need to match.
+    <div className="cms-blog-desk">
+      <article className="cms-card cms-card-flush">
+        <div className="cms-table-toolbar">
+          <p className="cms-muted" style={{ margin: 0, fontWeight: 700 }}>
+            {filtered.length} categor{filtered.length === 1 ? "y" : "ies"}
           </p>
-          <button type="button" className="cms-btn cms-btn-primary" onClick={startCreate}>
-            Add category
-          </button>
+          <div className="cms-table-toolbar-right">
+            <input type="search" placeholder="Search categories…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <button type="button" className="cms-btn cms-btn-primary" onClick={startCreate}>
+              + Add category
+            </button>
+          </div>
         </div>
-        {message ? <p className="cms-success" style={{ marginTop: 12 }}>{message}</p> : null}
-        {error ? <p className="cms-error" style={{ marginTop: 12 }}>{error}</p> : null}
+        {message ? <p className="cms-success cms-inline-note">{message}</p> : null}
+        {error && !editing ? <p className="cms-error cms-inline-note">{error}</p> : null}
+
+        <div className="cms-table-wrap cms-table-wrap-flush">
+          <table className="cms-table">
+            <thead>
+              <tr>
+                <th>Image</th>
+                <th>Category</th>
+                <th>Services</th>
+                <th>All picker</th>
+                <th>Status</th>
+                <th style={{ textAlign: "right" }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={6}>
+                    <div className="cms-empty">No categories yet.</div>
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((item) => (
+                  <tr key={item.id} className={editing?.id === item.id ? "is-selected" : undefined}>
+                    <td>
+                      {item.imageUrl ? (
+                        <img className="cms-table-thumb cms-table-thumb-round" src={item.imageUrl} alt="" />
+                      ) : (
+                        <span className="cms-table-thumb cms-table-thumb-round" />
+                      )}
+                    </td>
+                    <td>
+                      <div className="cms-table-product">
+                        <div>
+                          <strong>{item.name}</strong>
+                          <span>/{item.slug}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td>{item._count?.services ?? "—"}</td>
+                    <td>
+                      <span className={`cms-pill ${item.showInAll !== false ? "ok" : "muted"}`}>
+                        {item.showInAll !== false ? "Yes" : "No"}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={`cms-pill ${item.status === "PUBLISHED" ? "ok" : "warn"}`}>{item.status}</span>
+                    </td>
+                    <td>
+                      <div className="cms-table-actions">
+                        <button type="button" className="cms-btn cms-btn-ghost" style={{ minHeight: 34, padding: "0 10px" }} onClick={() => startEdit(item)}>
+                          Edit
+                        </button>
+                        <button type="button" className="cms-btn cms-btn-danger" style={{ minHeight: 34, padding: "0 10px" }} disabled={busy} onClick={() => remove(item.id)}>
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </article>
 
-      <div className="cms-grid">
-        <article className="cms-card">
-          <h2>Categories</h2>
-          {items.length === 0 ? (
-            <div className="cms-empty">No categories yet.</div>
-          ) : (
-            <ul className="cms-list">
-              {items.map((item) => (
-                <li key={item.id} style={editing?.id === item.id ? { borderColor: "#7eabf3", background: "#eef5ff" } : undefined}>
-                  <button type="button" className="cms-catalog-btn" onClick={() => startEdit(item)}>
-                    <strong>{item.name}</strong>
-                    <br />
-                    <span className="cms-muted">
-                      {item.slug}
-                      {item._count?.services != null ? ` · ${item._count.services} services` : ""}
-                    </span>
-                  </button>
-                  <div className="cms-actions">
-                    <span className={`cms-pill ${item.status === "PUBLISHED" ? "ok" : "warn"}`}>{item.status}</span>
-                    <button type="button" className="cms-btn cms-btn-ghost" style={{ minHeight: 34, padding: "0 10px" }} onClick={() => startEdit(item)}>
-                      Edit
-                    </button>
-                    <button type="button" className="cms-btn cms-btn-danger" style={{ minHeight: 34, padding: "0 10px" }} disabled={busy} onClick={() => remove(item.id)}>
-                      Delete
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </article>
-
-        <article className="cms-card">
-          <h2>{editing?.id ? "Update category" : editing ? "Add category" : "Editor"}</h2>
-          {!editing ? (
-            <div className="cms-empty">Select a category to update, or add a new one.</div>
-          ) : (
-            <div style={{ display: "grid", gap: 4 }}>
+      {editing ? (
+        <>
+          <button type="button" className="cms-drawer-scrim" aria-label="Close editor" onClick={() => setEditing(null)} />
+          <aside className="cms-drawer" aria-label="Category editor">
+            <div className="cms-drawer-head">
+              <div>
+                <p className="cms-kicker">{editing.id ? "Update" : "New"}</p>
+                <h2>{editing.id ? "Edit category" : "Add category"}</h2>
+              </div>
+              <button type="button" className="cms-icon-btn" onClick={() => setEditing(null)} aria-label="Close">
+                ×
+              </button>
+            </div>
+            <div className="cms-drawer-body cms-form-grid">
+              {error ? <p className="cms-error">{error}</p> : null}
+              {message ? <p className="cms-success">{message}</p> : null}
               <label className="cms-field">
                 Name
-                <input value={editing.name} onChange={(event) => setEditing((prev) => ({ ...prev, name: event.target.value }))} />
+                <input value={editing.name} onChange={(e) => setEditing((p) => ({ ...p, name: e.target.value }))} />
               </label>
               <label className="cms-field">
                 Slug
-                <input
-                  value={editing.slug || ""}
-                  onChange={(event) => setEditing((prev) => ({ ...prev, slug: event.target.value }))}
-                  placeholder="auto from name if blank"
-                />
+                <input value={editing.slug || ""} onChange={(e) => setEditing((p) => ({ ...p, slug: e.target.value }))} />
               </label>
               <label className="cms-field">
                 Picker label
-                <input
-                  value={editing.pickerLabel || ""}
-                  onChange={(event) => setEditing((prev) => ({ ...prev, pickerLabel: event.target.value }))}
-                  placeholder="Short label in All services (optional)"
-                />
+                <input value={editing.pickerLabel || ""} onChange={(e) => setEditing((p) => ({ ...p, pickerLabel: e.target.value }))} />
               </label>
-              <label className="cms-field">
-                Image URL
-                <input
-                  value={editing.imageUrl || ""}
-                  onChange={(event) => setEditing((prev) => ({ ...prev, imageUrl: event.target.value }))}
-                />
-              </label>
-              <div className="cms-actions" style={{ marginBottom: 12 }}>
-                <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setPickerOpen(true)}>
-                  Choose from library
-                </button>
-              </div>
-              {editing.imageUrl ? (
-                <img
-                  src={editing.imageUrl}
-                  alt=""
-                  style={{ width: 96, height: 96, borderRadius: 14, objectFit: "cover", marginBottom: 12 }}
-                />
-              ) : null}
+              <CmsImageField
+                label="Category image"
+                value={editing.imageUrl}
+                onChange={(url) => setEditing((p) => ({ ...p, imageUrl: url }))}
+                pickerTitle="Choose category image"
+              />
               <div className="cms-split-3">
                 <label className="cms-field">
                   Sort
-                  <input
-                    type="number"
-                    value={editing.sortOrder ?? 0}
-                    onChange={(event) => setEditing((prev) => ({ ...prev, sortOrder: Number(event.target.value) || 0 }))}
-                  />
+                  <input type="number" value={editing.sortOrder ?? 0} onChange={(e) => setEditing((p) => ({ ...p, sortOrder: Number(e.target.value) || 0 }))} />
                 </label>
                 <label className="cms-field">
                   Status
-                  <select
-                    value={editing.status || "DRAFT"}
-                    onChange={(event) => setEditing((prev) => ({ ...prev, status: event.target.value }))}
-                  >
+                  <select value={editing.status || "DRAFT"} onChange={(e) => setEditing((p) => ({ ...p, status: e.target.value }))}>
                     <option value="DRAFT">DRAFT</option>
                     <option value="PUBLISHED">PUBLISHED</option>
                     <option value="ARCHIVED">ARCHIVED</option>
@@ -211,39 +236,30 @@ export default function CategoriesManager({ initialItems = [] }) {
                   Show in All
                   <select
                     value={editing.showInAll === false ? "no" : "yes"}
-                    onChange={(event) =>
-                      setEditing((prev) => ({ ...prev, showInAll: event.target.value === "yes" }))
-                    }
+                    onChange={(e) => setEditing((p) => ({ ...p, showInAll: e.target.value === "yes" }))}
                   >
                     <option value="yes">Yes</option>
                     <option value="no">No</option>
                   </select>
                 </label>
               </div>
-              <div className="cms-actions">
-                <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={save}>
-                  {busy ? "Saving…" : editing.id ? "Update" : "Create"}
-                </button>
-                <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setEditing(null)}>
-                  Cancel
-                </button>
-                {editing.id ? (
-                  <button type="button" className="cms-btn cms-btn-danger" disabled={busy} onClick={() => remove(editing.id)}>
-                    Delete
-                  </button>
-                ) : null}
-              </div>
             </div>
-          )}
-        </article>
-      </div>
-
-      <MediaPicker
-        open={pickerOpen}
-        title="Choose category image"
-        onClose={() => setPickerOpen(false)}
-        onSelect={(asset) => setEditing((prev) => (prev ? { ...prev, imageUrl: asset.url } : prev))}
-      />
+            <div className="cms-drawer-foot">
+              <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={save}>
+                {busy ? "Saving…" : editing.id ? "Update" : "Create"}
+              </button>
+              <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setEditing(null)}>
+                Cancel
+              </button>
+              {editing.id ? (
+                <button type="button" className="cms-btn cms-btn-danger" disabled={busy} onClick={() => remove(editing.id)}>
+                  Delete
+                </button>
+              ) : null}
+            </div>
+          </aside>
+        </>
+      ) : null}
     </div>
   );
 }

@@ -11,6 +11,8 @@ export const metadata = {
   robots: { index: false, follow: false }
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminFaqsPage() {
   const session = await auth();
   if (!session?.user) redirect("/admin/login");
@@ -22,7 +24,7 @@ export default async function AdminFaqsPage() {
   return (
     <CmsShell
       title="FAQs"
-      lead="Add, update or delete FAQ entries. Published items appear on the public help page."
+      lead="Blog-style desk · add, edit and publish FAQs in the side panel."
       actions={
         <>
           <Link className="cms-btn cms-btn-ghost" href="/admin">

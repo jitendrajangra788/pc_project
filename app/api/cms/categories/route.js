@@ -13,8 +13,8 @@ function serializeCategory(row) {
     showInAll: row.showInAll !== false,
     sortOrder: row.sortOrder || 0,
     status: row.status,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
+    createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : null,
+    updatedAt: row.updatedAt ? new Date(row.updatedAt).toISOString() : null,
     _count: row._count || undefined
   };
 }
@@ -114,6 +114,12 @@ export async function DELETE(request) {
       include: { _count: { select: { services: true } } }
     });
     if (!existing) return jsonError("Category not found", 404);
+    if (existing._count.services > 0) {
+      return jsonError(
+        `Cannot delete category while ${existing._count.services} service(s) are linked. Reassign them first.`,
+        409
+      );
+    }
     await prisma.category.delete({ where: { id } });
     revalidateCmsCategories();
     await writeAudit({

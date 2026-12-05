@@ -1,6 +1,9 @@
 import { Manrope, Outfit, Fraunces } from "next/font/google";
 import "../css/styles.css";
-import Providers from "../components/Providers";
+import TrackingScripts, { TrackingNoscript } from "@/components/TrackingScripts";
+
+const THEME_BOOT_SCRIPT =
+  "(function(){try{var k='skypc-theme-v2';var p=localStorage.getItem(k)||'light';if(p!=='light'&&p!=='dark'&&p!=='auto')p='light';var d=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=p==='dark'||(p==='auto'&&d)?'dark':'light';var r=document.documentElement;r.setAttribute('data-theme',t);r.setAttribute('data-theme-pref',p);r.style.colorScheme=t;}catch(e){}})();";
 
 const manrope = Manrope({
   subsets: ["latin"],
@@ -51,8 +54,21 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${manrope.variable} ${outfit.variable} ${fraunces.variable}`}>
-      <body className={manrope.className}>{children}</body>
+    <html
+      lang="en"
+      className={`${manrope.variable} ${outfit.variable} ${fraunces.variable}`}
+      suppressHydrationWarning
+      data-theme-pref="light"
+      data-theme="light"
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        <TrackingScripts />
+      </head>
+      <body className={manrope.className}>
+        <TrackingNoscript />
+        {children}
+      </body>
     </html>
   );
 }

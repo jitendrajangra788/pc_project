@@ -11,9 +11,11 @@ const serviceSchema = z.object({
   shortDescription: z.string().optional(),
   fullDescription: z.string().optional().nullable(),
   imageUrl: z.string().optional().nullable(),
+  iconUrl: z.string().optional().nullable(),
   startingPrice: z.string().optional().nullable(),
   duration: z.string().optional().nullable(),
   features: z.array(z.string()).optional(),
+  showOnHomepage: z.boolean().optional(),
   flow: z
     .object({
       title: z.string().optional(),
@@ -53,28 +55,49 @@ const serviceSchema = z.object({
   categoryId: z.string().optional().nullable(),
   sortOrder: z.number().int().optional(),
   seoTitle: z.string().optional().nullable(),
-  seoDescription: z.string().optional().nullable()
+  seoDescription: z.string().optional().nullable(),
+  imageAlt: z.string().optional().nullable(),
+  h1: z.string().optional().nullable(),
+  h2: z.string().optional().nullable(),
+  h3: z.string().optional().nullable(),
+  canonicalUrl: z.string().optional().nullable(),
+  noIndex: z.boolean().optional(),
+  schemaJson: z.string().optional().nullable()
 });
 
 function toData(body, { forCreate = false } = {}) {
   const slug = slugify(body.slug || body.name);
-  return {
+  const data = {
     name: body.name,
     slug,
     shortDescription: body.shortDescription || "",
     fullDescription: body.fullDescription || null,
     imageUrl: body.imageUrl || null,
+    imageAlt: body.imageAlt || null,
+    iconUrl: body.iconUrl || null,
     startingPrice: body.startingPrice || null,
     duration: body.duration || null,
     featuresJson: JSON.stringify(body.features || []),
-    flowJson: body.flow ? JSON.stringify(body.flow) : "",
     available: body.available ?? true,
+    showOnHomepage: body.showOnHomepage ?? true,
     status: body.status || (forCreate ? "DRAFT" : undefined),
     categoryId: body.categoryId || null,
     sortOrder: body.sortOrder ?? 0,
     seoTitle: body.seoTitle || null,
-    seoDescription: body.seoDescription || null
+    seoDescription: body.seoDescription || null,
+    h1: body.h1 || null,
+    h2: body.h2 || null,
+    h3: body.h3 || null,
+    canonicalUrl: body.canonicalUrl || null,
+    noIndex: Boolean(body.noIndex),
+    schemaJson: body.schemaJson || null
   };
+  if (body.flow !== undefined) {
+    data.flowJson = body.flow ? JSON.stringify(body.flow) : "";
+  } else if (forCreate) {
+    data.flowJson = "";
+  }
+  return data;
 }
 
 export async function GET(request) {
@@ -99,7 +122,10 @@ export async function GET(request) {
           status ? { status } : {}
         ]
       },
-      include: { category: true },
+      include: {
+        category: true,
+        _count: { select: { subServices: true } }
+      },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }]
     });
 
@@ -170,8 +196,17 @@ export async function DELETE(request) {
     const id = String(searchParams.get("id") || "").trim();
     if (!id) return jsonError("Service id is required", 400);
 
-    const existing = await prisma.service.findUnique({ where: { id } });
+    const existing = await prisma.service.findUnique({
+      where: { id },
+      include: { _count: { select: { subServices: true } } }
+    });
     if (!existing) return jsonError("Service not found", 404);
+    if (existing._count.subServices > 0) {
+      return jsonError(
+        `Cannot delete service while ${existing._count.subServices} sub service(s) are linked. Reassign or delete them first.`,
+        409
+      );
+    }
 
     await prisma.service.delete({ where: { id } });
     await writeAudit({

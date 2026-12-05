@@ -915,6 +915,24 @@ export default function CustomerAccount({ section = null }) {
     />
   ) : null;
 
+  useEffect(() => {
+    let alive = true;
+    import("../js/theme.js")
+      .then((theme) => {
+        if (!alive) return;
+        theme.wireThemeSystem();
+        document.querySelectorAll(".header-actions, .account-theme-slot").forEach((slot) => {
+          theme.ensureThemeToggle(slot);
+        });
+      })
+      .catch(() => {
+        /* ignore */
+      });
+    return () => {
+      alive = false;
+    };
+  }, [customer?.phone, mode]);
+
   if (boot) {
     return <AccountLoading />;
   }
@@ -934,6 +952,7 @@ export default function CustomerAccount({ section = null }) {
               <Link className="account-back" href="/">
                 ← Home
               </Link>
+              <div className="account-theme-slot" />
               <div className="account-trust-mini" aria-hidden="true">
                 <span>Jaipur</span>
                 <span>·</span>
@@ -1434,6 +1453,7 @@ export default function CustomerAccount({ section = null }) {
               Profile
             </Link>
           </nav>
+          <div className="account-theme-slot" />
           <button type="button" className="account-appbar-logout" onClick={logout}>
             Logout
           </button>

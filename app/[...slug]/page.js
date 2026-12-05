@@ -5,7 +5,7 @@ import { pageMetadata } from "../../lib/seo";
 import {
   getCachedPublishedCategories,
   getCachedPublishedHome,
-  getCachedPublishedServices
+  getCachedHomepageServices
 } from "../../lib/cms-cache";
 import { applyServicesToHtml, injectCategoriesData } from "../../lib/services";
 
@@ -39,7 +39,7 @@ export default async function FlowShellPage() {
   try {
     const [home, services, categories] = await Promise.all([
       getCachedPublishedHome(),
-      getCachedPublishedServices(),
+      getCachedHomepageServices(),
       getCachedPublishedCategories()
     ]);
     let html = home ? applyHomepageToHtml(legacy.html, home) : legacy.html;

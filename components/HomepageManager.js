@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import MediaPicker from "@/components/MediaPicker";
+import CmsImageField from "@/components/CmsImageField";
+import CmsSeoFields from "@/components/CmsSeoFields";
 import SortableList from "@/components/builder/SortableList";
 import PanZoomCanvas from "@/components/builder/PanZoomCanvas";
 import { blankSection, HOME_SECTION_TYPES } from "@/lib/homepage-shared";
@@ -12,6 +14,12 @@ function emptyPage() {
     status: "DRAFT",
     seoTitle: "",
     seoDescription: "",
+    h1: "",
+    h2: "",
+    h3: "",
+    canonicalUrl: "",
+    noIndex: false,
+    schemaJson: "",
     sections: []
   };
 }
@@ -158,6 +166,12 @@ export default function HomepageManager({ initialPage }) {
       body: JSON.stringify({
         seoTitle: page.seoTitle,
         seoDescription: page.seoDescription,
+        h1: page.h1,
+        h2: page.h2,
+        h3: page.h3,
+        canonicalUrl: page.canonicalUrl,
+        noIndex: page.noIndex,
+        schemaJson: page.schemaJson,
         sections: sorted,
         asDraft: true
       })
@@ -171,7 +185,7 @@ export default function HomepageManager({ initialPage }) {
     setPage(data.page);
     const still = data.page.sections.find((row) => row.id === selectedId) || data.page.sections[0];
     setSelectedId(still?.id || "");
-    setMessage("Draft saved.");
+    setMessage(data.page.status === "PUBLISHED" ? "Saved (live status kept)." : "Draft saved.");
     router.refresh();
   }
 
@@ -185,6 +199,12 @@ export default function HomepageManager({ initialPage }) {
       body: JSON.stringify({
         seoTitle: page.seoTitle,
         seoDescription: page.seoDescription,
+        h1: page.h1,
+        h2: page.h2,
+        h3: page.h3,
+        canonicalUrl: page.canonicalUrl,
+        noIndex: page.noIndex,
+        schemaJson: page.schemaJson,
         sections: sorted,
         publish: true
       })
@@ -234,22 +254,33 @@ export default function HomepageManager({ initialPage }) {
 
       {showSeo ? (
         <article className="cms-card">
-          <h2>SEO</h2>
-          <label className="cms-field">
-            Meta title
-            <input
-              value={page.seoTitle || ""}
-              onChange={(event) => setPage((prev) => ({ ...prev, seoTitle: event.target.value }))}
-            />
-          </label>
-          <label className="cms-field">
-            Meta description
-            <textarea
-              rows={3}
-              value={page.seoDescription || ""}
-              onChange={(event) => setPage((prev) => ({ ...prev, seoDescription: event.target.value }))}
-            />
-          </label>
+          <h2>On-page SEO</h2>
+          <CmsSeoFields
+            showSlug={false}
+            value={{
+              seoTitle: page.seoTitle,
+              seoDescription: page.seoDescription,
+              h1: page.h1,
+              h2: page.h2,
+              h3: page.h3,
+              canonicalUrl: page.canonicalUrl,
+              noIndex: page.noIndex,
+              schemaJson: page.schemaJson
+            }}
+            onChange={(next) =>
+              setPage((prev) => ({
+                ...prev,
+                seoTitle: next.seoTitle,
+                seoDescription: next.seoDescription,
+                h1: next.h1,
+                h2: next.h2,
+                h3: next.h3,
+                canonicalUrl: next.canonicalUrl,
+                noIndex: next.noIndex,
+                schemaJson: next.schemaJson
+              }))
+            }
+          />
         </article>
       ) : null}
 
@@ -607,21 +638,12 @@ export default function HomepageManager({ initialPage }) {
                             onChange={(event) => updateListItem(selected.id, "slides", index, { href: event.target.value })}
                           />
                         </label>
-                        <label className="cms-field">
-                          Image
-                          <input
-                            value={slide.image || ""}
-                            onChange={(event) => updateListItem(selected.id, "slides", index, { image: event.target.value })}
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          className="cms-btn cms-btn-ghost"
-                          onClick={() => setPicker({ kind: "slide", sectionId: selected.id, index })}
-                        >
-                          Choose image
-                        </button>
-                        {slide.image ? <img src={slide.image} alt="" className="hb-thumb" /> : null}
+                        <CmsImageField
+                          label="Slide image"
+                          value={slide.image || ""}
+                          onChange={(url) => updateListItem(selected.id, "slides", index, { image: url })}
+                          pickerTitle="Choose slide image"
+                        />
                       </div>
                     )}
                   />
@@ -790,23 +812,12 @@ export default function HomepageManager({ initialPage }) {
                     />
                   </label>
                   {selected.type === "banner" ? (
-                    <>
-                      <label className="cms-field">
-                        Image
-                        <input
-                          value={selected.content?.image || ""}
-                          onChange={(event) => updateContent(selected.id, { image: event.target.value })}
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        className="cms-btn cms-btn-ghost"
-                        onClick={() => setPicker({ kind: "banner", sectionId: selected.id })}
-                      >
-                        Choose image
-                      </button>
-                      {selected.content?.image ? <img src={selected.content.image} alt="" className="hb-thumb" /> : null}
-                    </>
+                    <CmsImageField
+                      label="Banner image"
+                      value={selected.content?.image || ""}
+                      onChange={(url) => updateContent(selected.id, { image: url })}
+                      pickerTitle="Choose banner image"
+                    />
                   ) : null}
                 </>
               ) : null}

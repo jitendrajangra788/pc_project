@@ -22,18 +22,34 @@ export default function FaqsManager({ initialItems = [] }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [q, setQ] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
 
   useEffect(() => {
     setItems(initialItems);
   }, [initialItems]);
 
+  useEffect(() => {
+    document.body.classList.toggle("cms-drawer-lock", Boolean(editing));
+    return () => document.body.classList.remove("cms-drawer-lock");
+  }, [editing]);
+
+  const counts = useMemo(
+    () => ({
+      all: items.length,
+      published: items.filter((item) => item.status === "PUBLISHED").length,
+      draft: items.filter((item) => item.status === "DRAFT").length
+    }),
+    [items]
+  );
+
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    if (!needle) return items;
-    return items.filter((item) =>
-      [item.question, item.answer, item.category, item.status].join(" ").toLowerCase().includes(needle)
-    );
-  }, [items, q]);
+    return items.filter((item) => {
+      if (statusFilter !== "ALL" && item.status !== statusFilter) return false;
+      if (!needle) return true;
+      return [item.question, item.answer, item.category, item.status].join(" ").toLowerCase().includes(needle);
+    });
+  }, [items, q, statusFilter]);
 
   function startCreate() {
     setEditing({
@@ -83,7 +99,6 @@ export default function FaqsManager({ initialItems = [] }) {
     if (!window.confirm("Delete this FAQ?")) return;
     setBusy(true);
     setError("");
-    setMessage("");
     const response = await fetch(`/api/cms/faqs?id=${encodeURIComponent(id)}`, { method: "DELETE" });
     const data = await response.json();
     setBusy(false);
@@ -98,117 +113,160 @@ export default function FaqsManager({ initialItems = [] }) {
   }
 
   return (
-    <div style={{ display: "grid", gap: 16 }}>
-      <article className="cms-card">
-        <div className="cms-media-toolbar">
-          <input type="search" placeholder="Search FAQs…" value={q} onChange={(event) => setQ(event.target.value)} />
-          <button type="button" className="cms-btn cms-btn-primary" onClick={startCreate}>
-            Add FAQ
-          </button>
+    <div className="cms-blog-desk">
+      <div className="cms-stat-row">
+        <article className="cms-mini-stat">
+          <span>Total</span>
+          <strong>{counts.all}</strong>
+        </article>
+        <article className="cms-mini-stat">
+          <span>Published</span>
+          <strong>{counts.published}</strong>
+        </article>
+        <article className="cms-mini-stat">
+          <span>Drafts</span>
+          <strong>{counts.draft}</strong>
+        </article>
+        <article className="cms-mini-stat">
+          <span>Showing</span>
+          <strong>{filtered.length}</strong>
+        </article>
+      </div>
+
+      <article className="cms-card cms-card-flush">
+        <div className="cms-table-toolbar">
+          <div className="cms-filter-chips">
+            {[
+              ["ALL", `All (${counts.all})`],
+              ["PUBLISHED", `Published (${counts.published})`],
+              ["DRAFT", `Draft (${counts.draft})`]
+            ].map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className={`cms-chip${statusFilter === value ? " is-active" : ""}`}
+                onClick={() => setStatusFilter(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="cms-table-toolbar-right">
+            <input type="search" placeholder="Search FAQs…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <button type="button" className="cms-btn cms-btn-primary" onClick={startCreate}>
+              + Add FAQ
+            </button>
+          </div>
         </div>
-        <p className="cms-muted" style={{ margin: "10px 0 0" }}>
-          Published FAQs replace the public `/faqs` accordion list.
-        </p>
-        {message ? <p className="cms-success" style={{ marginTop: 12 }}>{message}</p> : null}
-        {error ? <p className="cms-error" style={{ marginTop: 12 }}>{error}</p> : null}
+        {message ? <p className="cms-success cms-inline-note">{message}</p> : null}
+        {error && !editing ? <p className="cms-error cms-inline-note">{error}</p> : null}
+
+        <div className="cms-table-wrap cms-table-wrap-flush">
+          <table className="cms-table">
+            <thead>
+              <tr>
+                <th>Question</th>
+                <th>Category</th>
+                <th>Sort</th>
+                <th>Status</th>
+                <th style={{ textAlign: "right" }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={5}>
+                    <div className="cms-empty">No FAQs found.</div>
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((item) => (
+                  <tr key={item.id} className={editing?.id === item.id ? "is-selected" : undefined}>
+                    <td>
+                      <strong>{item.question}</strong>
+                    </td>
+                    <td>{item.category || "general"}</td>
+                    <td>{item.sortOrder ?? 0}</td>
+                    <td>
+                      <span className={`cms-pill ${item.status === "PUBLISHED" ? "ok" : "warn"}`}>{item.status}</span>
+                    </td>
+                    <td>
+                      <div className="cms-table-actions">
+                        <button type="button" className="cms-btn cms-btn-ghost" style={{ minHeight: 34, padding: "0 10px" }} onClick={() => startEdit(item)}>
+                          Edit
+                        </button>
+                        <button type="button" className="cms-btn cms-btn-danger" style={{ minHeight: 34, padding: "0 10px" }} disabled={busy} onClick={() => remove(item.id)}>
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </article>
 
-      <div className="cms-grid">
-        <article className="cms-card">
-          <h2>Questions ({filtered.length})</h2>
-          {filtered.length === 0 ? (
-            <div className="cms-empty">No FAQs yet. Add the first question.</div>
-          ) : (
-            <ul className="cms-list">
-              {filtered.map((item) => (
-                <li key={item.id} style={editing?.id === item.id ? { borderColor: "#7eabf3", background: "#eef5ff" } : undefined}>
-                  <button type="button" className="cms-catalog-btn" onClick={() => startEdit(item)}>
-                    <strong>{item.question}</strong>
-                    <br />
-                    <span className="cms-muted">{item.category || "general"}</span>
-                  </button>
-                  <div className="cms-actions">
-                    <span className={`cms-pill ${item.status === "PUBLISHED" ? "ok" : "warn"}`}>{item.status}</span>
-                    <button type="button" className="cms-btn cms-btn-ghost" style={{ minHeight: 34, padding: "0 10px" }} onClick={() => startEdit(item)}>
-                      Edit
-                    </button>
-                    <button type="button" className="cms-btn cms-btn-danger" style={{ minHeight: 34, padding: "0 10px" }} disabled={busy} onClick={() => remove(item.id)}>
-                      Delete
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </article>
-
-        <article className="cms-card">
-          <h2>{editing?.id ? "Update FAQ" : editing ? "Add FAQ" : "Editor"}</h2>
-          {!editing ? (
-            <div className="cms-empty">Select a FAQ to update, or click Add FAQ.</div>
-          ) : (
-            <div style={{ display: "grid", gap: 4 }}>
+      {editing ? (
+        <>
+          <button type="button" className="cms-drawer-scrim" aria-label="Close editor" onClick={() => setEditing(null)} />
+          <aside className="cms-drawer" aria-label="FAQ editor">
+            <div className="cms-drawer-head">
+              <div>
+                <p className="cms-kicker">{editing.id ? "Update" : "New"}</p>
+                <h2>{editing.id ? "Edit FAQ" : "Add FAQ"}</h2>
+              </div>
+              <button type="button" className="cms-icon-btn" onClick={() => setEditing(null)} aria-label="Close">
+                ×
+              </button>
+            </div>
+            <div className="cms-drawer-body cms-form-grid">
+              {error ? <p className="cms-error">{error}</p> : null}
+              {message ? <p className="cms-success">{message}</p> : null}
               <label className="cms-field">
                 Question
-                <input
-                  value={editing.question}
-                  onChange={(event) => setEditing((prev) => ({ ...prev, question: event.target.value }))}
-                />
+                <input value={editing.question} onChange={(e) => setEditing((p) => ({ ...p, question: e.target.value }))} />
               </label>
               <label className="cms-field">
                 Answer
-                <textarea
-                  rows={5}
-                  value={editing.answer}
-                  onChange={(event) => setEditing((prev) => ({ ...prev, answer: event.target.value }))}
-                />
+                <textarea rows={6} value={editing.answer} onChange={(e) => setEditing((p) => ({ ...p, answer: e.target.value }))} />
               </label>
               <div className="cms-split-3">
                 <label className="cms-field">
                   Category
-                  <input
-                    value={editing.category || ""}
-                    onChange={(event) => setEditing((prev) => ({ ...prev, category: event.target.value }))}
-                    placeholder="general / laptop / amc"
-                  />
+                  <input value={editing.category || ""} onChange={(e) => setEditing((p) => ({ ...p, category: e.target.value }))} />
                 </label>
                 <label className="cms-field">
                   Sort
-                  <input
-                    type="number"
-                    value={editing.sortOrder ?? 0}
-                    onChange={(event) => setEditing((prev) => ({ ...prev, sortOrder: Number(event.target.value) || 0 }))}
-                  />
+                  <input type="number" value={editing.sortOrder ?? 0} onChange={(e) => setEditing((p) => ({ ...p, sortOrder: Number(e.target.value) || 0 }))} />
                 </label>
                 <label className="cms-field">
                   Status
-                  <select
-                    value={editing.status || "DRAFT"}
-                    onChange={(event) => setEditing((prev) => ({ ...prev, status: event.target.value }))}
-                  >
+                  <select value={editing.status || "DRAFT"} onChange={(e) => setEditing((p) => ({ ...p, status: e.target.value }))}>
                     <option value="DRAFT">DRAFT</option>
                     <option value="PUBLISHED">PUBLISHED</option>
                     <option value="ARCHIVED">ARCHIVED</option>
                   </select>
                 </label>
               </div>
-              <div className="cms-actions">
-                <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={save}>
-                  {busy ? "Saving…" : editing.id ? "Update" : "Create"}
-                </button>
-                <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setEditing(null)}>
-                  Cancel
-                </button>
-                {editing.id ? (
-                  <button type="button" className="cms-btn cms-btn-danger" disabled={busy} onClick={() => remove(editing.id)}>
-                    Delete
-                  </button>
-                ) : null}
-              </div>
             </div>
-          )}
-        </article>
-      </div>
+            <div className="cms-drawer-foot">
+              <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={save}>
+                {busy ? "Saving…" : editing.id ? "Update" : "Create"}
+              </button>
+              <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setEditing(null)}>
+                Cancel
+              </button>
+              {editing.id ? (
+                <button type="button" className="cms-btn cms-btn-danger" disabled={busy} onClick={() => remove(editing.id)}>
+                  Delete
+                </button>
+              ) : null}
+            </div>
+          </aside>
+        </>
+      ) : null}
     </div>
   );
 }
