@@ -61,7 +61,7 @@ export default function MediaPicker({ open, onClose, onSelect, title = "Choose i
           <div>
             <h2 style={{ margin: 0 }}>{title}</h2>
             <p className="cms-muted" style={{ margin: "6px 0 0" }}>
-              Pick an existing upload or add a new image.
+              Upload a new image or pick from the library (site photos are listed automatically).
             </p>
           </div>
           <button type="button" className="cms-btn cms-btn-ghost" onClick={onClose}>

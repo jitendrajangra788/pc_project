@@ -361,6 +361,56 @@ async function main() {
     console.warn("Blog import skipped:", error.message);
   }
 
+  const sampleSlug = "doorstep-laptop-repair-durgapura-jaipur";
+  const sampleExists = await prisma.blogPost.findUnique({ where: { slug: sampleSlug } });
+  if (!sampleExists) {
+    await prisma.blogPost.create({
+      data: {
+        title: "Doorstep laptop repair in Durgapura, Jaipur",
+        slug: sampleSlug,
+        excerpt:
+          "What a SKYPC home visit covers for screen, battery and slow laptops — with photos from a real doorstep job.",
+        body: `Need the laptop fixed at home in Durgapura? This is how a SKYPC doorstep visit usually goes.
+
+## Before the technician arrives
+
+Share the model, the issue (screen crack, battery drain, overheating), and a clear photo if you can. We confirm the slot and arrive with common parts for everyday laptop jobs.
+
+![Technician opening a laptop for doorstep diagnosis in Jaipur](/images/laptop-repair.jpg)
+
+## On the visit
+
+We diagnose on-site first. If the screen or battery needs replacement, we explain the option and cost before any work starts. You pay after the job when you are happy with the result.
+
+## After the repair
+
+- We run a quick check so the laptop boots cleanly
+- You get simple care tips for battery and heat
+- WhatsApp support stays open if something feels off later
+
+## Book from Durgapura or nearby
+
+Same-day slots are often available across Durgapura, Malviya Nagar and nearby Jaipur areas. Book online or message on WhatsApp with your pin location.`,
+        coverImageUrl: "/images/laptop-repair.jpg",
+        coverAlt: "Technician repairing a laptop on a wooden desk",
+        category: "Laptop repair",
+        author: "SKYPC technicians",
+        tagsJson: JSON.stringify(["laptop repair", "Durgapura", "Jaipur", "doorstep"]),
+        keywords:
+          "doorstep laptop repair durgapura, laptop repair jaipur home visit, screen battery repair jaipur",
+        seoTitle: "Doorstep Laptop Repair Durgapura Jaipur | SKYPC",
+        seoDescription:
+          "Book doorstep laptop repair in Durgapura, Jaipur. Screen, battery and slow-PC fixes at home — pay after the job.",
+        h1: "Doorstep laptop repair in Durgapura, Jaipur",
+        h2: "Before the technician arrives",
+        status: "PUBLISHED",
+        publishedAt: new Date(),
+        sortOrder: 1
+      }
+    });
+    console.log("Sample blog post created:", sampleSlug);
+  }
+
   console.log("Seed complete.");
   console.log("Admin login:", email);
 }

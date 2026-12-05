@@ -63,17 +63,29 @@ function formatDate(value) {
   }
 }
 
+function countBodyMedia(body) {
+  const text = String(body || "");
+  const photos = (text.match(/^!\[[^\]]*\]\([^)\s]+\)\s*$/gm) || []).length;
+  const videos = (text.match(/^!video\[[^\]]*\]\([^)\s]+\)\s*$/gim) || []).length;
+  return { photos, videos };
+}
+
 export default function BlogManager({ initialItems = [] }) {
   const router = useRouter();
   const bodyRef = useRef(null);
+  const photoInputRef = useRef(null);
   const [items, setItems] = useState(initialItems);
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [uploadingBody, setUploadingBody] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [bodyPickerOpen, setBodyPickerOpen] = useState(false);
+  const [videoOpen, setVideoOpen] = useState(false);
+  const [videoUrl, setVideoUrl] = useState("");
+  const [videoCaption, setVideoCaption] = useState("");
 
   useEffect(() => {
     setItems(initialItems);
@@ -93,6 +105,8 @@ export default function BlogManager({ initialItems = [] }) {
     }),
     [items]
   );
+
+  const mediaCounts = useMemo(() => countBodyMedia(editing?.body), [editing?.body]);
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -161,13 +175,43 @@ export default function BlogManager({ initialItems = [] }) {
     const alt = String(asset.alt || editing?.title || "Blog image").trim();
     insertAtCursor(`![${alt}](${url})`);
     setBodyPickerOpen(false);
+    setMessage("Photo inserted into body");
   }
 
-  function insertBodyVideo() {
-    const url = window.prompt("Paste YouTube / Vimeo / .mp4 URL");
-    if (!url?.trim()) return;
-    const caption = window.prompt("Optional video caption", "") || "";
-    insertAtCursor(`!video[${caption.trim()}](${url.trim()})`);
+  async function uploadBodyPhoto(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setUploadingBody(true);
+    setError("");
+    const body = new FormData();
+    body.append("file", file);
+    if (editing?.title) body.append("alt", editing.title);
+    const response = await fetch("/api/cms/media", { method: "POST", body });
+    const data = await response.json();
+    setUploadingBody(false);
+    if (!response.ok) {
+      setError(data.error || "Photo upload failed");
+      return;
+    }
+    insertBodyImage(data.asset);
+  }
+
+  function openVideoModal() {
+    setVideoUrl("");
+    setVideoCaption(editing?.title || "");
+    setVideoOpen(true);
+  }
+
+  function confirmVideoInsert() {
+    const url = videoUrl.trim();
+    if (!url) {
+      setError("Paste a YouTube, Vimeo, or .mp4 URL");
+      return;
+    }
+    insertAtCursor(`!video[${(videoCaption || "").trim()}](${url})`);
+    setVideoOpen(false);
+    setMessage("Video inserted into body");
   }
 
   async function save() {
@@ -199,10 +243,12 @@ export default function BlogManager({ initialItems = [] }) {
       return prev.map((row) => (row.id === data.item.id ? data.item : row));
     });
     setEditing({
+      ...blankPost(),
       ...data.item,
+      tags: Array.isArray(data.item.tags) ? data.item.tags : [],
       publishedAt: toDateInput(data.item.publishedAt) || todayInputValue()
     });
-    setMessage(isNew ? "Post published to CMS" : "Post updated");
+    setMessage(isNew ? "Post saved" : "Post updated");
     router.refresh();
   }
 
@@ -267,17 +313,17 @@ export default function BlogManager({ initialItems = [] }) {
           <div className="cms-table-toolbar-right">
             <input
               type="search"
-              placeholder="Search title, category, author…"
+              placeholder="Search title, tags, author…"
               value={q}
               onChange={(event) => setQ(event.target.value)}
             />
             <button type="button" className="cms-btn cms-btn-primary" onClick={startCreate}>
-              + New Post
+              + Add blog post
             </button>
           </div>
         </div>
 
-        {message ? <p className="cms-success cms-inline-note">{message}</p> : null}
+        {message && !editing ? <p className="cms-success cms-inline-note">{message}</p> : null}
         {error && !editing ? <p className="cms-error cms-inline-note">{error}</p> : null}
 
         <div className="cms-table-wrap cms-table-wrap-flush">
@@ -368,15 +414,60 @@ export default function BlogManager({ initialItems = [] }) {
 
       <MediaPicker
         open={bodyPickerOpen}
-        title="Insert photo into body"
+        title="Insert photo into article"
         onClose={() => setBodyPickerOpen(false)}
         onSelect={insertBodyImage}
       />
 
+      {videoOpen ? (
+        <div className="cms-modal-backdrop" role="dialog" aria-modal="true" aria-label="Insert video">
+          <div className="cms-modal cms-modal-sm">
+            <div className="cms-modal-head">
+              <div>
+                <h2 style={{ margin: 0 }}>Insert video</h2>
+                <p className="cms-muted" style={{ margin: "6px 0 0" }}>
+                  YouTube, Vimeo, or direct .mp4 link — inserts at the cursor in Body.
+                </p>
+              </div>
+              <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setVideoOpen(false)}>
+                Close
+              </button>
+            </div>
+            <div className="cms-form-grid">
+              <label className="cms-field cms-span-2">
+                Video URL
+                <input
+                  autoFocus
+                  value={videoUrl}
+                  onChange={(e) => setVideoUrl(e.target.value)}
+                  placeholder="https://www.youtube.com/watch?v=… or https://vimeo.com/…"
+                />
+              </label>
+              <label className="cms-field cms-span-2">
+                Caption (optional)
+                <input
+                  value={videoCaption}
+                  onChange={(e) => setVideoCaption(e.target.value)}
+                  placeholder="Doorstep laptop repair visit"
+                />
+              </label>
+            </div>
+            <div className="cms-actions" style={{ marginTop: 16, justifyContent: "flex-end" }}>
+              <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setVideoOpen(false)}>
+                Cancel
+              </button>
+              <button type="button" className="cms-btn cms-btn-primary" onClick={confirmVideoInsert}>
+                Insert into body
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       {editing ? (
         <>
           <button type="button" className="cms-drawer-scrim" aria-label="Close editor" onClick={() => setEditing(null)} />
-          <aside className="cms-drawer" aria-label="Blog editor">
+          <aside className="cms-drawer cms-drawer-wide" aria-label="Blog editor">
             <div className="cms-drawer-head">
               <div>
                 <p className="cms-kicker">{editing.id ? "Update post" : "New post"}</p>
@@ -387,132 +478,170 @@ export default function BlogManager({ initialItems = [] }) {
               </button>
             </div>
             <div className="cms-drawer-body cms-form-grid">
-              {error ? <p className="cms-error">{error}</p> : null}
-              {message ? <p className="cms-success">{message}</p> : null}
-              <label className="cms-field">
-                Title
-                <input
-                  value={editing.title}
-                  onChange={(event) => setEditing((prev) => ({ ...prev, title: event.target.value }))}
-                />
-              </label>
-              <label className="cms-field">
-                Short excerpt
-                <textarea
-                  rows={2}
-                  value={editing.excerpt || ""}
-                  onChange={(event) => setEditing((prev) => ({ ...prev, excerpt: event.target.value }))}
-                />
-              </label>
-              <div className="cms-field cms-span-2">
-                <span className="cms-label-row">
-                  Body
-                  <span className="cms-muted" style={{ fontWeight: 650 }}>
-                    Insert photo/video mid-article
-                  </span>
-                </span>
-                <div className="cms-body-toolbar">
-                  <button type="button" className="cms-btn cms-btn-ghost" style={{ minHeight: 34 }} onClick={() => setBodyPickerOpen(true)}>
-                    Insert photo
+              {error ? <p className="cms-error cms-span-2">{error}</p> : null}
+              {message ? <p className="cms-success cms-span-2">{message}</p> : null}
+
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Basics</p>
+                <div className="cms-form-grid" style={{ marginTop: 8 }}>
+                  <label className="cms-field cms-span-2">
+                    Title
+                    <input
+                      value={editing.title}
+                      onChange={(event) => setEditing((prev) => ({ ...prev, title: event.target.value }))}
+                      placeholder="Doorstep laptop repair in Durgapura, Jaipur"
+                    />
+                  </label>
+                  <label className="cms-field cms-span-2">
+                    Short excerpt
+                    <textarea
+                      rows={2}
+                      value={editing.excerpt || ""}
+                      onChange={(event) => setEditing((prev) => ({ ...prev, excerpt: event.target.value }))}
+                      placeholder="One or two lines shown on the blog list card"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Article body</p>
+                <p className="cms-form-hint">
+                  Write the guide, then insert photos/videos in the middle — like a normal blog post.
+                </p>
+                <div className="cms-body-toolbar" style={{ marginTop: 10 }}>
+                  <button
+                    type="button"
+                    className="cms-btn cms-btn-primary"
+                    style={{ minHeight: 36 }}
+                    disabled={uploadingBody}
+                    onClick={() => photoInputRef.current?.click()}
+                  >
+                    {uploadingBody ? "Uploading…" : "Upload photo"}
                   </button>
-                  <button type="button" className="cms-btn cms-btn-ghost" style={{ minHeight: 34 }} onClick={insertBodyVideo}>
+                  <input
+                    ref={photoInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    hidden
+                    onChange={uploadBodyPhoto}
+                  />
+                  <button
+                    type="button"
+                    className="cms-btn cms-btn-ghost"
+                    style={{ minHeight: 36 }}
+                    onClick={() => setBodyPickerOpen(true)}
+                  >
+                    From library
+                  </button>
+                  <button type="button" className="cms-btn cms-btn-ghost" style={{ minHeight: 36 }} onClick={openVideoModal}>
                     Insert video
                   </button>
+                  <span className="cms-body-media-pills">
+                    <span className="cms-pill muted">{mediaCounts.photos} photo{mediaCounts.photos === 1 ? "" : "s"}</span>
+                    <span className="cms-pill muted">{mediaCounts.videos} video{mediaCounts.videos === 1 ? "" : "s"}</span>
+                  </span>
                 </div>
-                <textarea
-                  ref={bodyRef}
-                  rows={12}
-                  value={editing.body || ""}
-                  onChange={(event) => setEditing((prev) => ({ ...prev, body: event.target.value }))}
-                  placeholder={
-                    "Intro paragraph.\n\n## Heading\n\nMore text.\n\n![Photo caption](/images/laptop-repair.jpg)\n\n!video[Demo](https://www.youtube.com/watch?v=xxxxx)\n\n- Point one\n- Point two"
-                  }
-                />
-                <p className="cms-form-hint">
-                  Photo: <code>![caption](/image.jpg)</code> · Video: <code>!video[caption](youtube-url)</code> · cursor pe Insert dabao.
-                </p>
-              </div>
-              <CmsImageField
-                label="Cover image"
-                value={editing.coverImageUrl}
-                onChange={(url) => setEditing((prev) => ({ ...prev, coverImageUrl: url }))}
-                showAlt
-                altValue={editing.coverAlt || ""}
-                onAltChange={(alt) => setEditing((prev) => ({ ...prev, coverAlt: alt }))}
-                pickerTitle="Choose blog cover"
-              />
-              <div className="cms-split-3">
-                <label className="cms-field">
-                  Category
-                  <input
-                    value={editing.category || ""}
-                    onChange={(event) => setEditing((prev) => ({ ...prev, category: event.target.value }))}
-                    placeholder="Laptop / CCTV / Wi-Fi"
-                  />
-                </label>
-                <label className="cms-field">
-                  Publish date
-                  <input
-                    type="date"
-                    value={editing.publishedAt || ""}
-                    onChange={(event) => setEditing((prev) => ({ ...prev, publishedAt: event.target.value }))}
-                  />
-                </label>
-                <label className="cms-field">
-                  Status
-                  <select
-                    value={editing.status || "DRAFT"}
-                    onChange={(event) => setEditing((prev) => ({ ...prev, status: event.target.value }))}
-                  >
-                    <option value="DRAFT">DRAFT</option>
-                    <option value="PUBLISHED">PUBLISHED</option>
-                    <option value="ARCHIVED">ARCHIVED</option>
-                  </select>
-                </label>
-              </div>
-              <label className="cms-field cms-span-2">
-                Tags
-                <input
-                  value={tagsToInput(editing.tags)}
-                  onChange={(event) =>
-                    setEditing((prev) => ({
-                      ...prev,
-                      tags: event.target.value
-                        .split(",")
-                        .map((tag) => tag.trim())
-                        .filter(Boolean)
-                    }))
-                  }
-                  placeholder="laptop repair, Jaipur, screen replacement"
-                />
-              </label>
-              <label className="cms-field cms-span-2">
-                Keywords
-                <input
-                  value={editing.keywords || ""}
-                  onChange={(event) => setEditing((prev) => ({ ...prev, keywords: event.target.value }))}
-                  placeholder="laptop repair durgapura, doorstep laptop service jaipur"
-                />
-              </label>
-              <div className="cms-split-3">
-                <label className="cms-field">
-                  Author
-                  <input
-                    value={editing.author || ""}
-                    onChange={(event) => setEditing((prev) => ({ ...prev, author: event.target.value }))}
-                  />
-                </label>
-                <label className="cms-field">
-                  Sort
-                  <input
-                    type="number"
-                    value={editing.sortOrder ?? 0}
-                    onChange={(event) =>
-                      setEditing((prev) => ({ ...prev, sortOrder: Number(event.target.value) || 0 }))
+                <label className="cms-field" style={{ marginTop: 10, marginBottom: 0 }}>
+                  Body
+                  <textarea
+                    ref={bodyRef}
+                    className="cms-body-editor"
+                    rows={14}
+                    value={editing.body || ""}
+                    onChange={(event) => setEditing((prev) => ({ ...prev, body: event.target.value }))}
+                    placeholder={
+                      "Start with an intro paragraph.\n\n## What we check on the visit\n\nExplain the steps.\n\nUpload a photo here with the button above.\n\n## After the repair\n\n- Point one\n- Point two"
                     }
                   />
                 </label>
               </div>
+
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Cover & publish</p>
+                <div className="cms-form-grid" style={{ marginTop: 8 }}>
+                  <div className="cms-span-2">
+                    <CmsImageField
+                      label="Cover image"
+                      value={editing.coverImageUrl}
+                      onChange={(url) => setEditing((prev) => ({ ...prev, coverImageUrl: url }))}
+                      showAlt
+                      altValue={editing.coverAlt || ""}
+                      onAltChange={(alt) => setEditing((prev) => ({ ...prev, coverAlt: alt }))}
+                      pickerTitle="Choose blog cover"
+                    />
+                  </div>
+                  <label className="cms-field">
+                    Category
+                    <input
+                      value={editing.category || ""}
+                      onChange={(event) => setEditing((prev) => ({ ...prev, category: event.target.value }))}
+                      placeholder="Laptop / CCTV / Wi-Fi"
+                    />
+                  </label>
+                  <label className="cms-field">
+                    Publish date
+                    <input
+                      type="date"
+                      value={editing.publishedAt || ""}
+                      onChange={(event) => setEditing((prev) => ({ ...prev, publishedAt: event.target.value }))}
+                    />
+                  </label>
+                  <label className="cms-field">
+                    Status
+                    <select
+                      value={editing.status || "DRAFT"}
+                      onChange={(event) => setEditing((prev) => ({ ...prev, status: event.target.value }))}
+                    >
+                      <option value="DRAFT">DRAFT</option>
+                      <option value="PUBLISHED">PUBLISHED</option>
+                      <option value="ARCHIVED">ARCHIVED</option>
+                    </select>
+                  </label>
+                  <label className="cms-field">
+                    Author
+                    <input
+                      value={editing.author || ""}
+                      onChange={(event) => setEditing((prev) => ({ ...prev, author: event.target.value }))}
+                    />
+                  </label>
+                  <label className="cms-field">
+                    Sort
+                    <input
+                      type="number"
+                      value={editing.sortOrder ?? 0}
+                      onChange={(event) =>
+                        setEditing((prev) => ({ ...prev, sortOrder: Number(event.target.value) || 0 }))
+                      }
+                    />
+                  </label>
+                  <label className="cms-field cms-span-2">
+                    Tags
+                    <input
+                      value={tagsToInput(editing.tags)}
+                      onChange={(event) =>
+                        setEditing((prev) => ({
+                          ...prev,
+                          tags: event.target.value
+                            .split(",")
+                            .map((tag) => tag.trim())
+                            .filter(Boolean)
+                        }))
+                      }
+                      placeholder="laptop repair, Jaipur, screen replacement"
+                    />
+                  </label>
+                  <label className="cms-field cms-span-2">
+                    Keywords
+                    <input
+                      value={editing.keywords || ""}
+                      onChange={(event) => setEditing((prev) => ({ ...prev, keywords: event.target.value }))}
+                      placeholder="laptop repair durgapura, doorstep laptop service jaipur"
+                    />
+                  </label>
+                </div>
+              </div>
+
               <div className="cms-span-2">
                 <CmsSeoFields
                   slugPrefix="skypc.in/blog/"
@@ -533,7 +662,7 @@ export default function BlogManager({ initialItems = [] }) {
             </div>
             <div className="cms-drawer-foot">
               <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={save}>
-                {busy ? "Saving…" : editing.id ? "Update post" : "Create post"}
+                {busy ? "Saving…" : editing.id ? "Update post" : "Publish post"}
               </button>
               <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setEditing(null)}>
                 Cancel

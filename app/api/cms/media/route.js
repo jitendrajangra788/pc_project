@@ -5,6 +5,7 @@ import {
   ALLOWED_MIME,
   MAX_UPLOAD_BYTES,
   buildUploadFilename,
+  ensureSiteImagesInMedia,
   optimizeUploadBuffer,
   removeUploadFile,
   saveUploadBuffer,
@@ -16,6 +17,8 @@ export const runtime = "nodejs";
 export async function GET(request) {
   try {
     await requireAdmin();
+    // Keep library stocked with /public/images on live (even before Blob uploads).
+    await ensureSiteImagesInMedia();
     const { searchParams } = new URL(request.url);
     const q = String(searchParams.get("q") || "").trim();
     const assets = await prisma.mediaAsset.findMany({
