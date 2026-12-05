@@ -1181,7 +1181,7 @@ button.cms-btn.cms-btn-primary.cms-login-submit {
   resize: vertical;
 }
 
-.cms-field input:focus,
+.cms-field input:not([type="checkbox"]):not([type="radio"]):focus,
 .cms-field textarea:focus,
 .cms-field select:focus,
 .cms-media-toolbar input[type="search"]:focus,
