@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { formatBytes } from "@/lib/media-client";
+import { ACCEPT_MEDIA, formatBytes, isVideoFile, uploadMediaFile } from "@/lib/media-client";
 import CmsUploadStatus from "@/components/CmsUploadStatus";
 
 export default function MediaLibrary({ initialAssets = [] }) {
@@ -39,27 +39,17 @@ export default function MediaLibrary({ initialAssets = [] }) {
     setMessage("");
     setUploadStatus("uploading");
     setUploadName(file.name);
-    setUploadMessage("");
+    setUploadMessage(isVideoFile(file) ? "Uploading video — this can take a minute…" : "Uploading image…");
     setUploadPreview("");
-    const body = new FormData();
-    body.append("file", file);
-    body.append("alt", file.name.replace(/\.[^.]+$/, ""));
     try {
-      const response = await fetch("/api/cms/media", { method: "POST", body });
-      const data = await response.json();
+      const asset = await uploadMediaFile(file, { alt: file.name.replace(/\.[^.]+$/, "") });
       setBusy(false);
-      if (!response.ok) {
-        setUploadStatus("error");
-        setUploadMessage(data.error || "Upload failed");
-        setError(data.error || "Upload failed");
-        return;
-      }
-      setAssets((prev) => [data.asset, ...prev]);
+      setAssets((prev) => [asset, ...prev.filter((row) => row.id !== asset.id)]);
       setUploadStatus("done");
-      setUploadName(data.asset.filename || file.name);
-      setUploadPreview(data.asset.url || "");
-      setUploadMessage("Upload complete — image is in the library");
-      setMessage(`Uploaded ${data.asset.filename}`);
+      setUploadName(asset.filename || file.name);
+      setUploadPreview(asset.isVideo ? "" : asset.url || "");
+      setUploadMessage(asset.isVideo ? "Video uploaded to library" : "Upload complete — image is in the library");
+      setMessage(`Uploaded ${asset.filename}`);
       window.setTimeout(() => setUploadStatus(""), 2800);
       router.refresh();
     } catch (err) {
@@ -92,7 +82,7 @@ export default function MediaLibrary({ initialAssets = [] }) {
   }
 
   async function remove(id) {
-    if (!window.confirm("Delete this image from the library?")) return;
+    if (!window.confirm("Delete this file from the library?")) return;
     setBusy(true);
     setError("");
     setMessage("");
@@ -104,7 +94,7 @@ export default function MediaLibrary({ initialAssets = [] }) {
       return;
     }
     setAssets((prev) => prev.filter((row) => row.id !== id));
-    setMessage("Image deleted");
+    setMessage("Media deleted");
     router.refresh();
   }
 
@@ -142,18 +132,12 @@ export default function MediaLibrary({ initialAssets = [] }) {
             Search
           </button>
           <label className="cms-btn cms-btn-primary cms-file-btn">
-            {busy ? "Working…" : "Upload image"}
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              hidden
-              disabled={busy}
-              onChange={onUpload}
-            />
+            {busy && uploadStatus === "uploading" ? "Uploading…" : "Upload media"}
+            <input type="file" accept={ACCEPT_MEDIA} hidden disabled={busy} onChange={onUpload} />
           </label>
         </div>
         <p className="cms-muted" style={{ margin: "10px 0 0" }}>
-          JPG, PNG, WebP or GIF · max 5 MB · local <code>/uploads</code> · live uses Vercel Blob
+          Images: JPG, PNG, WebP, GIF, AVIF (max 12 MB) · Videos: MP4, WebM, MOV (max 80 MB) · live uses Vercel Blob
         </p>
         <CmsUploadStatus
           status={uploadStatus}
@@ -168,64 +152,72 @@ export default function MediaLibrary({ initialAssets = [] }) {
       {assets.length === 0 ? (
         <article className="cms-card">
           <h2>No media yet</h2>
-          <div className="cms-empty">Upload service photos, hero images, or category shots to reuse across the CMS.</div>
+          <div className="cms-empty">Upload photos or videos to reuse across the CMS.</div>
         </article>
       ) : (
         <div className="cms-media-grid">
-          {assets.map((asset) => (
-            <article className="cms-media-card cms-media-card-static" key={asset.id}>
-              <img src={asset.url} alt={asset.alt || asset.filename} />
-              <div className="cms-media-meta">
-                <strong title={asset.filename}>{asset.filename}</strong>
-                <small>
-                  {formatBytes(asset.size)} · {new Date(asset.createdAt).toLocaleString()}
-                </small>
-                {editingId === asset.id ? (
-                  <div className="cms-media-edit">
-                    <input
-                      value={altDraft}
-                      onChange={(event) => setAltDraft(event.target.value)}
-                      placeholder="Alt text"
-                    />
-                    <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={() => saveAlt(asset.id)}>
-                      Save
-                    </button>
-                    <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setEditingId("")}>
-                      Cancel
-                    </button>
-                  </div>
+          {assets.map((asset) => {
+            const video = asset.isVideo || isVideoFile(asset.mimeType || asset.url);
+            return (
+              <article className="cms-media-card cms-media-card-static" key={asset.id}>
+                {video ? (
+                  <video src={asset.url} muted playsInline preload="metadata" controls />
                 ) : (
-                  <p className="cms-muted" style={{ margin: "6px 0 0", fontSize: 13 }}>
-                    {asset.alt || "No alt text"}
-                  </p>
+                  <img src={asset.url} alt={asset.alt || asset.filename} />
                 )}
-                <div className="cms-actions" style={{ marginTop: 10 }}>
-                  <button type="button" className="cms-btn cms-btn-ghost" onClick={() => copyUrl(asset.url)}>
-                    Copy URL
-                  </button>
-                  <button
-                    type="button"
-                    className="cms-btn cms-btn-ghost"
-                    onClick={() => {
-                      setEditingId(asset.id);
-                      setAltDraft(asset.alt || "");
-                    }}
-                  >
-                    Edit alt
-                  </button>
-                  {String(asset.url || "").startsWith("/images/") ? (
-                    <span className="cms-muted" style={{ fontSize: 12, alignSelf: "center" }}>
-                      Site image
-                    </span>
+                <div className="cms-media-meta">
+                  <strong title={asset.filename}>{asset.filename}</strong>
+                  <small>
+                    {video ? "Video · " : ""}
+                    {formatBytes(asset.size)} · {new Date(asset.createdAt).toLocaleString()}
+                  </small>
+                  {editingId === asset.id ? (
+                    <div className="cms-media-edit">
+                      <input
+                        value={altDraft}
+                        onChange={(event) => setAltDraft(event.target.value)}
+                        placeholder="Alt text"
+                      />
+                      <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={() => saveAlt(asset.id)}>
+                        Save
+                      </button>
+                      <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setEditingId("")}>
+                        Cancel
+                      </button>
+                    </div>
                   ) : (
-                    <button type="button" className="cms-btn cms-btn-ghost" disabled={busy} onClick={() => remove(asset.id)}>
-                      Delete
-                    </button>
+                    <p className="cms-muted" style={{ margin: "6px 0 0", fontSize: 13 }}>
+                      {asset.alt || "No alt text"}
+                    </p>
                   )}
+                  <div className="cms-actions" style={{ marginTop: 10 }}>
+                    <button type="button" className="cms-btn cms-btn-ghost" onClick={() => copyUrl(asset.url)}>
+                      Copy URL
+                    </button>
+                    <button
+                      type="button"
+                      className="cms-btn cms-btn-ghost"
+                      onClick={() => {
+                        setEditingId(asset.id);
+                        setAltDraft(asset.alt || "");
+                      }}
+                    >
+                      Edit alt
+                    </button>
+                    {String(asset.url || "").startsWith("/images/") ? (
+                      <span className="cms-muted" style={{ fontSize: 12, alignSelf: "center" }}>
+                        Site image
+                      </span>
+                    ) : (
+                      <button type="button" className="cms-btn cms-btn-ghost" disabled={busy} onClick={() => remove(asset.id)}>
+                        Delete
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       )}
     </div>

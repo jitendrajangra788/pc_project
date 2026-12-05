@@ -6,6 +6,7 @@ import CmsImageField from "@/components/CmsImageField";
 import CmsSeoFields from "@/components/CmsSeoFields";
 import CmsUploadStatus from "@/components/CmsUploadStatus";
 import MediaPicker from "@/components/MediaPicker";
+import { ACCEPT_IMAGES, ACCEPT_VIDEOS, isVideoFile, uploadMediaFile } from "@/lib/media-client";
 
 function todayInputValue() {
   return new Date().toISOString().slice(0, 10);
@@ -75,6 +76,7 @@ export default function BlogManager({ initialItems = [] }) {
   const router = useRouter();
   const bodyRef = useRef(null);
   const photoInputRef = useRef(null);
+  const videoInputRef = useRef(null);
   const [items, setItems] = useState(initialItems);
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -173,41 +175,40 @@ export default function BlogManager({ initialItems = [] }) {
     });
   }
 
-  function insertBodyImage(asset) {
+  function insertBodyMedia(asset) {
     const url = asset?.url || "";
     if (!url) return;
-    const alt = String(asset.alt || editing?.title || "Blog image").trim();
-    insertAtCursor(`![${alt}](${url})`);
+    const caption = String(asset.alt || editing?.title || "Blog media").trim();
+    const video = asset.isVideo || isVideoFile(asset.mimeType || asset.url);
+    if (video) {
+      insertAtCursor(`!video[${caption}](${url})`);
+      setBodyPickerOpen(false);
+      setMessage("Video inserted into body");
+      return;
+    }
+    insertAtCursor(`![${caption}](${url})`);
     setBodyPickerOpen(false);
     setMessage("Photo inserted into body");
   }
 
-  async function uploadBodyPhoto(event) {
+  async function uploadBodyFile(event, kind = "image") {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
+    const asVideo = kind === "video" || isVideoFile(file);
     setBodyUploadStatus("uploading");
     setBodyUploadName(file.name);
-    setBodyUploadMessage("");
+    setBodyUploadMessage(asVideo ? "Uploading video — this can take a minute…" : "Uploading photo…");
     setBodyUploadPreview("");
     setError("");
-    const body = new FormData();
-    body.append("file", file);
-    if (editing?.title) body.append("alt", editing.title);
     try {
-      const response = await fetch("/api/cms/media", { method: "POST", body });
-      const data = await response.json();
-      if (!response.ok) {
-        setBodyUploadStatus("error");
-        setBodyUploadMessage(data.error || "Photo upload failed");
-        setError(data.error || "Photo upload failed");
-        return;
-      }
-      insertBodyImage(data.asset);
+      const asset = await uploadMediaFile(file, { alt: editing?.title || "" });
+      insertBodyMedia(asset);
       setBodyUploadStatus("done");
-      setBodyUploadName(data.asset.filename || file.name);
-      setBodyUploadPreview(data.asset.url || "");
-      setBodyUploadMessage("Photo uploaded and inserted into body");
+      setBodyUploadName(asset.filename || file.name);
+      setBodyUploadPreview(asset.isVideo ? "" : asset.url || "");
+      setBodyUploadMessage(asset.isVideo ? "Video uploaded and inserted into body" : "Photo uploaded and inserted into body");
+      setVideoOpen(false);
       window.setTimeout(() => setBodyUploadStatus(""), 2800);
     } catch (err) {
       setBodyUploadStatus("error");
@@ -435,50 +436,71 @@ export default function BlogManager({ initialItems = [] }) {
 
       <MediaPicker
         open={bodyPickerOpen}
-        title="Insert photo into article"
+        title="Insert media into article"
         onClose={() => setBodyPickerOpen(false)}
-        onSelect={insertBodyImage}
+        onSelect={insertBodyMedia}
       />
 
       {videoOpen ? (
         <div className="cms-modal-backdrop" role="dialog" aria-modal="true" aria-label="Insert video">
-          <div className="cms-modal cms-modal-sm">
+          <div className={`cms-modal cms-modal-sm${uploadingBody ? " is-uploading" : ""}`}>
             <div className="cms-modal-head">
               <div>
                 <h2 style={{ margin: 0 }}>Insert video</h2>
                 <p className="cms-muted" style={{ margin: "6px 0 0" }}>
-                  YouTube, Vimeo, or direct .mp4 link — inserts at the cursor in Body.
+                  Upload MP4/WebM/MOV, or paste a YouTube / Vimeo / .mp4 link.
                 </p>
               </div>
-              <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setVideoOpen(false)}>
+              <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setVideoOpen(false)} disabled={uploadingBody}>
                 Close
               </button>
             </div>
+            <CmsUploadStatus
+              status={bodyUploadStatus}
+              fileName={bodyUploadName}
+              message={bodyUploadMessage}
+              previewUrl=""
+            />
+            <div className="cms-actions" style={{ marginBottom: 12 }}>
+              <label className={`cms-btn cms-btn-primary cms-file-btn${uploadingBody ? " is-disabled" : ""}`}>
+                {uploadingBody ? "Uploading…" : "Upload video file"}
+                <input
+                  ref={videoInputRef}
+                  type="file"
+                  accept={ACCEPT_VIDEOS}
+                  hidden
+                  disabled={uploadingBody}
+                  onChange={(event) => uploadBodyFile(event, "video")}
+                />
+              </label>
+            </div>
             <div className="cms-form-grid">
               <label className="cms-field cms-span-2">
-                Video URL
+                Or video URL
                 <input
                   autoFocus
                   value={videoUrl}
+                  disabled={uploadingBody}
                   onChange={(e) => setVideoUrl(e.target.value)}
-                  placeholder="https://www.youtube.com/watch?v=… or https://vimeo.com/…"
+                  placeholder="https://www.youtube.com/watch?v=… or https://….mp4"
                 />
               </label>
               <label className="cms-field cms-span-2">
                 Caption (optional)
                 <input
                   value={videoCaption}
+                  disabled={uploadingBody}
                   onChange={(e) => setVideoCaption(e.target.value)}
                   placeholder="Doorstep laptop repair visit"
                 />
               </label>
             </div>
             <div className="cms-actions" style={{ marginTop: 16, justifyContent: "flex-end" }}>
-              <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setVideoOpen(false)}>
+              <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setVideoOpen(false)} disabled={uploadingBody}>
                 Cancel
               </button>
-              <button type="button" className="cms-btn cms-btn-primary" onClick={confirmVideoInsert}>
-                Insert into body
+              <button type="button" className="cms-btn cms-btn-primary" onClick={confirmVideoInsert} disabled={uploadingBody}>
+                Insert URL into body
               </button>
             </div>
           </div>
@@ -543,10 +565,10 @@ export default function BlogManager({ initialItems = [] }) {
                   <input
                     ref={photoInputRef}
                     type="file"
-                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    accept={ACCEPT_IMAGES}
                     hidden
                     disabled={uploadingBody}
-                    onChange={uploadBodyPhoto}
+                    onChange={(event) => uploadBodyFile(event, "image")}
                   />
                   <button
                     type="button"
@@ -564,7 +586,7 @@ export default function BlogManager({ initialItems = [] }) {
                     disabled={uploadingBody}
                     onClick={openVideoModal}
                   >
-                    Insert video
+                    Upload / insert video
                   </button>
                   <span className="cms-body-media-pills">
                     <span className="cms-pill muted">{mediaCounts.photos} photo{mediaCounts.photos === 1 ? "" : "s"}</span>

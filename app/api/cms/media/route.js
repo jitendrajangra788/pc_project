@@ -3,16 +3,19 @@ import { prisma } from "@/lib/prisma";
 import { jsonError, requireAdmin, writeAudit } from "@/lib/cms";
 import {
   ALLOWED_MIME,
-  MAX_UPLOAD_BYTES,
   buildUploadFilename,
   ensureSiteImagesInMedia,
+  isVideoMime,
+  maxBytesForMime,
   optimizeUploadBuffer,
   removeUploadFile,
+  resolveUploadMime,
   saveUploadBuffer,
   serializeMedia
 } from "@/lib/media";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 export async function GET(request) {
   try {
@@ -47,32 +50,29 @@ export async function POST(request) {
     const alt = String(form.get("alt") || "").trim();
 
     if (!file || typeof file === "string" || typeof file.arrayBuffer !== "function") {
-      return jsonError("Image file is required", 400);
+      return jsonError("Image or video file is required", 400);
     }
 
-    const originalName = String(file.name || "image");
-    const lowerName = originalName.toLowerCase();
-    const mimeFromExt =
-      lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg")
-        ? "image/jpeg"
-        : lowerName.endsWith(".png")
-          ? "image/png"
-          : lowerName.endsWith(".webp")
-            ? "image/webp"
-            : lowerName.endsWith(".gif")
-              ? "image/gif"
-              : "";
-    const mimeType = ALLOWED_MIME.has(String(file.type || ""))
-      ? String(file.type)
-      : mimeFromExt;
+    const originalName = String(file.name || "media");
+    const mimeType = resolveUploadMime(file.type, originalName);
 
-    if (!ALLOWED_MIME.has(mimeType)) {
-      return jsonError("Only JPG, PNG, WebP or GIF images are allowed", 400);
+    if (
+      !ALLOWED_MIME.has(mimeType) &&
+      !String(file.type || "").startsWith("image/") &&
+      !String(file.type || "").startsWith("video/")
+    ) {
+      return jsonError("Use JPG, PNG, WebP, GIF, AVIF (images) or MP4, WebM, MOV (videos)", 400);
     }
 
     const size = Number(file.size || 0);
-    if (!size || size > MAX_UPLOAD_BYTES) {
-      return jsonError("Image must be under 5 MB", 400);
+    const limit = maxBytesForMime(mimeType);
+    if (!size || size > limit) {
+      return jsonError(
+        isVideoMime(mimeType)
+          ? "Video must be under 80 MB"
+          : "Image must be under 12 MB",
+        400
+      );
     }
 
     const raw = Buffer.from(await file.arrayBuffer());
@@ -95,7 +95,7 @@ export async function POST(request) {
       action: "media.upload",
       entity: "MediaAsset",
       entityId: asset.id,
-      meta: { filename, size: buffer.length, originalSize: size }
+      meta: { filename, size: buffer.length, originalSize: size, mimeType }
     });
 
     return Response.json({ asset: serializeMedia(asset) }, { status: 201 });

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import MediaPicker from "@/components/MediaPicker";
 import CmsUploadStatus from "@/components/CmsUploadStatus";
+import { ACCEPT_IMAGES, uploadMediaFile } from "@/lib/media-client";
 
 export default function CmsImageField({
   label = "Image",
@@ -31,24 +32,14 @@ export default function CmsImageField({
     if (!file) return;
     setUploadStatus("uploading");
     setUploadName(file.name);
-    setUploadMessage("");
+    setUploadMessage("Uploading image…");
     setError("");
-    const body = new FormData();
-    body.append("file", file);
-    if (altValue) body.append("alt", altValue);
     try {
-      const response = await fetch("/api/cms/media", { method: "POST", body });
-      const data = await response.json();
-      if (!response.ok) {
-        setUploadStatus("error");
-        setUploadMessage(data.error || "Upload failed");
-        setError(data.error || "Upload failed");
-        return;
-      }
-      onChange?.(data.asset.url);
-      if (onAltChange && !altValue && data.asset.alt) onAltChange(data.asset.alt);
+      const asset = await uploadMediaFile(file, { alt: altValue || "" });
+      onChange?.(asset.url);
+      if (onAltChange && !altValue && asset.alt) onAltChange(asset.alt);
       setUploadStatus("done");
-      setUploadName(data.asset.filename || file.name);
+      setUploadName(asset.filename || file.name);
       setUploadMessage("Image uploaded successfully");
       window.setTimeout(() => setUploadStatus(""), 2500);
     } catch (err) {
@@ -71,13 +62,7 @@ export default function CmsImageField({
           <div className="cms-actions">
             <label className="cms-btn cms-btn-primary" style={{ cursor: uploading ? "wait" : "pointer", minHeight: 38 }}>
               {uploading ? "Uploading…" : "Upload"}
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                hidden
-                disabled={uploading}
-                onChange={uploadFile}
-              />
+              <input type="file" accept={ACCEPT_IMAGES} hidden disabled={uploading} onChange={uploadFile} />
             </label>
             <button type="button" className="cms-btn cms-btn-ghost" style={{ minHeight: 38 }} disabled={uploading} onClick={() => setPickerOpen(true)}>
               Library
@@ -94,6 +79,8 @@ export default function CmsImageField({
         <MediaPicker
           open={pickerOpen}
           title={pickerTitle}
+          accept={ACCEPT_IMAGES}
+          imagesOnly
           onClose={() => setPickerOpen(false)}
           onSelect={(asset) => {
             onChange?.(asset.url);
@@ -120,13 +107,7 @@ export default function CmsImageField({
       <div className="cms-actions" style={{ marginTop: 4 }}>
         <label className="cms-btn cms-btn-primary" style={{ cursor: uploading ? "wait" : "pointer" }}>
           {uploading ? "Uploading…" : "Upload image"}
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif"
-            hidden
-            disabled={uploading}
-            onChange={uploadFile}
-          />
+          <input type="file" accept={ACCEPT_IMAGES} hidden disabled={uploading} onChange={uploadFile} />
         </label>
         <button type="button" className="cms-btn cms-btn-ghost" disabled={uploading} onClick={() => setPickerOpen(true)}>
           Choose from library
@@ -143,7 +124,7 @@ export default function CmsImageField({
         <img className="cms-cover-preview" src={value} alt="" />
       ) : hideEmpty ? null : (
         <div className="cms-empty" style={{ margin: "8px 0 0" }}>
-          Upload an image or pick one from Media.
+          Upload JPG, PNG, WebP, GIF, AVIF… or pick from Media.
         </div>
       )}
       {showAlt ? (
@@ -155,6 +136,8 @@ export default function CmsImageField({
       <MediaPicker
         open={pickerOpen}
         title={pickerTitle}
+        accept={ACCEPT_IMAGES}
+        imagesOnly
         onClose={() => setPickerOpen(false)}
         onSelect={(asset) => {
           onChange?.(asset.url);

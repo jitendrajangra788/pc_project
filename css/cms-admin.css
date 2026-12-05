@@ -1399,7 +1399,8 @@ button.cms-btn.cms-btn-primary.cms-login-submit {
 .cms-media-card-static { cursor: default; }
 .cms-media-card-static:hover { transform: none; }
 
-.cms-media-card img {
+.cms-media-card img,
+.cms-media-card video {
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
