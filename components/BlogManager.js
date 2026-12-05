@@ -206,7 +206,7 @@ export default function BlogManager({ initialItems = [] }) {
       insertBodyMedia(asset);
       setBodyUploadStatus("done");
       setBodyUploadName(asset.filename || file.name);
-      setBodyUploadPreview(asset.isVideo ? "" : asset.url || "");
+      setBodyUploadPreview(asset.url || "");
       setBodyUploadMessage(asset.isVideo ? "Video uploaded and inserted into body" : "Photo uploaded and inserted into body");
       setVideoOpen(false);
       window.setTimeout(() => setBodyUploadStatus(""), 2800);
@@ -446,9 +446,9 @@ export default function BlogManager({ initialItems = [] }) {
           <div className={`cms-modal cms-modal-sm${uploadingBody ? " is-uploading" : ""}`}>
             <div className="cms-modal-head">
               <div>
-                <h2 style={{ margin: 0 }}>Insert video</h2>
+                <h2 style={{ margin: 0 }}>Insert video link</h2>
                 <p className="cms-muted" style={{ margin: "6px 0 0" }}>
-                  Upload MP4/WebM/MOV, or paste a YouTube / Vimeo / .mp4 link.
+                  Paste a YouTube, Vimeo, or direct .mp4 link. To upload a file, use Upload video.
                 </p>
               </div>
               <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setVideoOpen(false)} disabled={uploadingBody}>
@@ -461,22 +461,9 @@ export default function BlogManager({ initialItems = [] }) {
               message={bodyUploadMessage}
               previewUrl=""
             />
-            <div className="cms-actions" style={{ marginBottom: 12 }}>
-              <label className={`cms-btn cms-btn-primary cms-file-btn${uploadingBody ? " is-disabled" : ""}`}>
-                {uploadingBody ? "Uploading…" : "Upload video file"}
-                <input
-                  ref={videoInputRef}
-                  type="file"
-                  accept={ACCEPT_VIDEOS}
-                  hidden
-                  disabled={uploadingBody}
-                  onChange={(event) => uploadBodyFile(event, "video")}
-                />
-              </label>
-            </div>
             <div className="cms-form-grid">
               <label className="cms-field cms-span-2">
-                Or video URL
+                Video URL
                 <input
                   autoFocus
                   value={videoUrl}
@@ -572,6 +559,23 @@ export default function BlogManager({ initialItems = [] }) {
                   />
                   <button
                     type="button"
+                    className="cms-btn cms-btn-primary"
+                    style={{ minHeight: 36 }}
+                    disabled={uploadingBody}
+                    onClick={() => videoInputRef.current?.click()}
+                  >
+                    {uploadingBody ? "Uploading…" : "Upload video"}
+                  </button>
+                  <input
+                    ref={videoInputRef}
+                    type="file"
+                    accept={ACCEPT_VIDEOS}
+                    hidden
+                    disabled={uploadingBody}
+                    onChange={(event) => uploadBodyFile(event, "video")}
+                  />
+                  <button
+                    type="button"
                     className="cms-btn cms-btn-ghost"
                     style={{ minHeight: 36 }}
                     disabled={uploadingBody}
@@ -586,7 +590,7 @@ export default function BlogManager({ initialItems = [] }) {
                     disabled={uploadingBody}
                     onClick={openVideoModal}
                   >
-                    Upload / insert video
+                    Video link
                   </button>
                   <span className="cms-body-media-pills">
                     <span className="cms-pill muted">{mediaCounts.photos} photo{mediaCounts.photos === 1 ? "" : "s"}</span>

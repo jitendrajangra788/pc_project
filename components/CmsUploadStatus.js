@@ -31,7 +31,11 @@ export default function CmsUploadStatus({ status = "", fileName = "", message = 
       <div className="cms-upload-status-main">
         {status === "uploading" ? <span className="cms-upload-spinner" aria-hidden="true" /> : null}
         {status === "done" && previewUrl ? (
-          <img className="cms-upload-thumb" src={previewUrl} alt="" />
+          /\.(mp4|webm|ogv|mov|avi|mkv)(\?|$)/i.test(previewUrl) ? (
+            <video className="cms-upload-thumb" src={previewUrl} muted playsInline preload="metadata" />
+          ) : (
+            <img className="cms-upload-thumb" src={previewUrl} alt="" />
+          )
         ) : null}
         <div>
           <strong>{title}</strong>
