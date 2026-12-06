@@ -4343,7 +4343,86 @@ function renderServiceFlow() {
   }
 
   dialog.classList.toggle("is-checkout", isConfirmStep || isPaymentStep);
+  if (isConfirmStep) maybeAutoDetectFlowVisitLocation();
   syncServiceFlowUrl();
+}
+
+let flowVisitGeoBusy = false;
+let flowVisitGeoTried = false;
+
+function maybeAutoDetectFlowVisitLocation() {
+  if (flowVisitGeoBusy || flowVisitGeoTried) return;
+  if (!window.isSecureContext || !navigator.geolocation) return;
+  const visit = serviceFlowState.visitLocation || null;
+  const hasPin =
+    visit &&
+    parseBookingCoord(visit.lat) != null &&
+    parseBookingCoord(visit.lng) != null;
+  if (hasPin) return;
+  // Try GPS once to attach coords (and refine address if empty).
+  flowVisitGeoTried = true;
+  flowVisitGeoBusy = true;
+  const ask = (accurate) => {
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+        fetch(
+          "/api/geo/reverse?lat=" +
+            encodeURIComponent(String(lat)) +
+            "&lng=" +
+            encodeURIComponent(String(lng)),
+          { headers: { Accept: "application/json" } }
+        )
+          .then((response) => response.json().then((data) => ({ ok: response.ok, data })))
+          .then((pack) => {
+            flowVisitGeoBusy = false;
+            if (!pack.ok || serviceFlowState.step !== "confirm") return;
+            const data = pack.data || {};
+            const street = String(data.streetAddress || data.label || "").trim();
+            const plotNo = String(data.plotNo || (visit && visit.plotNo) || "").trim();
+            const address =
+              formatBookingFullAddress(plotNo, street) ||
+              street ||
+              (visit && (visit.address || visit.streetAddress)) ||
+              "Jaipur";
+            serviceFlowState.visitLocation = {
+              plotNo,
+              streetAddress: street || (visit && visit.streetAddress) || "",
+              address,
+              pincode: String(data.pincode || (visit && visit.pincode) || "").replace(/\D/g, "").slice(0, 6),
+              lat,
+              lng
+            };
+            try {
+              sessionStorage.setItem(
+                "skypc-visit-location",
+                JSON.stringify(serviceFlowState.visitLocation)
+              );
+            } catch (error) {
+              /* ignore */
+            }
+            if (serviceFlowState.step === "confirm") renderServiceFlow();
+          })
+          .catch(() => {
+            flowVisitGeoBusy = false;
+          });
+      },
+      (error) => {
+        if (!accurate && error && error.code !== 1) {
+          ask(true);
+          return;
+        }
+        flowVisitGeoBusy = false;
+      },
+      {
+        enableHighAccuracy: accurate,
+        timeout: accurate ? 14000 : 9000,
+        maximumAge: accurate ? 0 : 60000
+      }
+    );
+  };
+  ask(false);
 }
 
 function paymentMethodLabel(method) {
@@ -4663,7 +4742,10 @@ function validateFlowCheckoutReady() {
     if (mapBtn) mapBtn.focus();
     return null;
   }
-  if (!/\bjaipur\b/i.test(areaValue) && !(visit?.lat && visit?.lng)) {
+  if (
+    !/\bjaipur\b/i.test(areaValue) &&
+    !(parseBookingCoord(visit?.lat) != null && parseBookingCoord(visit?.lng) != null)
+  ) {
     showFlowToast("Bookings are available in Jaipur only");
     return null;
   }
@@ -4945,6 +5027,8 @@ function wireServiceFlowDialog() {
       event.stopPropagation();
       const seed = serviceFlowState.visitLocation || {};
       const customer = getCustomerSession();
+      const seedLat = parseBookingCoord(seed.lat);
+      const seedLng = parseBookingCoord(seed.lng);
       const restoreFlowDialog = () => {
         serviceFlowDialog = ensureServiceFlowDialog();
         delete serviceFlowDialog.dataset.mapPause;
@@ -4978,8 +5062,8 @@ function wireServiceFlowDialog() {
             plotNo: seed.plotNo || "",
             streetAddress: seed.streetAddress || customer?.address || "",
             address: seed.address || customer?.address || "",
-            lat: seed.lat,
-            lng: seed.lng,
+            lat: seedLat,
+            lng: seedLng,
             pincode: seed.pincode || customer?.pincode || "",
             onClose: () => {
               if (flowWasOpen) restoreFlowDialog();
@@ -7050,11 +7134,19 @@ function applyBookingMapPlace(place) {
   }
 }
 
+function parseBookingCoord(value) {
+  if (value == null || value === "") return null;
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
 async function openBookingMapPicker(seed) {
   const start = seed || {};
   const plot = document.getElementById("bookingPlot");
   const area = document.getElementById("area");
   const coords = getBookingCoords();
+  const seedLat = parseBookingCoord(start.lat);
+  const seedLng = parseBookingCoord(start.lng);
   if (!window.SkypcMapPicker || typeof window.SkypcMapPicker.open !== "function") {
     setLocationStatus("Opening map…", false);
     try {
@@ -7073,9 +7165,9 @@ async function openBookingMapPicker(seed) {
     plotNo: start.plotNo != null ? start.plotNo : plot && plot.value,
     streetAddress: start.streetAddress != null ? start.streetAddress : area && area.value,
     address: start.address,
-    // Prefer saved pin; otherwise start in Jaipur so GPS outside city does not blank the map.
-    lat: start.lat != null ? start.lat : coords && coords.lat,
-    lng: start.lng != null ? start.lng : coords && coords.lng,
+    // Prefer a real saved pin; null/empty must not become 0,0 (that skips auto GPS).
+    lat: seedLat != null ? seedLat : coords && coords.lat,
+    lng: seedLng != null ? seedLng : coords && coords.lng,
     pincode: start.pincode || "",
     onConfirm: applyBookingMapPlace
   });
@@ -7084,17 +7176,19 @@ async function openBookingMapPicker(seed) {
 function getBookingCoords() {
   const latEl = document.getElementById("bookingLat");
   const lngEl = document.getElementById("bookingLng");
-  const lat = Number(latEl && latEl.value);
-  const lng = Number(lngEl && lngEl.value);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  const lat = parseBookingCoord(latEl && latEl.value);
+  const lng = parseBookingCoord(lngEl && lngEl.value);
+  if (lat == null || lng == null) return null;
   return { lat, lng };
 }
 
 function setBookingCoords(lat, lng) {
   const latInput = document.getElementById("bookingLat");
   const lngInput = document.getElementById("bookingLng");
-  if (latInput) latInput.value = Number.isFinite(Number(lat)) ? String(lat) : "";
-  if (lngInput) lngInput.value = Number.isFinite(Number(lng)) ? String(lng) : "";
+  const nextLat = parseBookingCoord(lat);
+  const nextLng = parseBookingCoord(lng);
+  if (latInput) latInput.value = nextLat == null ? "" : String(nextLat);
+  if (lngInput) lngInput.value = nextLng == null ? "" : String(nextLng);
 }
 
 function clearBookingCoords() {
@@ -7228,19 +7322,25 @@ function wireBookingLocation() {
   }
 
   // Restore map pin saved from service-flow checkout / earlier visit.
+  let restoredWithPin = false;
   try {
     const raw = sessionStorage.getItem("skypc-visit-location");
     const saved = raw ? JSON.parse(raw) : null;
-    if (saved && (saved.address || saved.streetAddress)) {
+    if (saved && (saved.address || saved.streetAddress || parseBookingCoord(saved.lat) != null)) {
       applyBookingMapPlace(saved);
       setLocationStatus("", false);
-      return;
+      restoredWithPin =
+        parseBookingCoord(saved.lat) != null && parseBookingCoord(saved.lng) != null;
+      // Text-only saved address (no lat/lng) — still auto-detect GPS below.
+      if (restoredWithPin) return;
     }
   } catch (error) {
     /* ignore */
   }
 
-  setLocationCardState("idle", { label: "Pin your Jaipur address on the map" });
+  if (!document.getElementById("locationConfirmed")?.value || document.getElementById("locationConfirmed")?.value === "0") {
+    setLocationCardState("idle", { label: "Pin your Jaipur address on the map" });
+  }
   syncBookingFullPreview();
   // Auto GPS when already allowed. If browser needs a tap, button stays ready.
   readGeoPermission().then((state) => {

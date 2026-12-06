@@ -4,6 +4,13 @@
   let loadPromise = null;
   let activeRoot = null;
 
+  // Number(null)===0 would fake Atlantic Ocean and skip auto GPS — reject empty.
+  function parseCoord(value) {
+    if (value == null || value === "") return null;
+    const n = typeof value === "number" ? value : Number(value);
+    return Number.isFinite(n) ? n : null;
+  }
+
   function formatFullAddress(plotNo, street) {
     const plot = String(plotNo || "").trim();
     const area = String(street || "").trim();
@@ -143,8 +150,11 @@
     const opts = options || {};
     closeActive();
 
-    const startLat = Number.isFinite(Number(opts.lat)) ? Number(opts.lat) : JAIPUR.lat;
-    const startLng = Number.isFinite(Number(opts.lng)) ? Number(opts.lng) : JAIPUR.lng;
+    const seedLat = parseCoord(opts.lat);
+    const seedLng = parseCoord(opts.lng);
+    const hasSeedPin = seedLat != null && seedLng != null;
+    const startLat = hasSeedPin ? seedLat : JAIPUR.lat;
+    const startLng = hasSeedPin ? seedLng : JAIPUR.lng;
     let plotNo = String(opts.plotNo || "").slice(0, 40);
     let street = String(opts.streetAddress || opts.address || "").slice(0, 200);
     let pincode = String(opts.pincode || "");
@@ -482,9 +492,7 @@
           map.setCenter(marker.getPosition());
         });
 
-        const hasStart =
-          Number.isFinite(Number(opts.lat)) && Number.isFinite(Number(opts.lng));
-        if (hasStart) {
+        if (hasSeedPin) {
           if (!street) reverseAt(startLat, startLng, false);
           return;
         }

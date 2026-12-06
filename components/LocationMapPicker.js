@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatFullAddress } from "@/lib/geo-format";
-import { geoErrorMessage, locateUserPosition } from "@/lib/geo-locate";
+import { geoErrorMessage, locateUserPosition, parseCoord } from "@/lib/geo-locate";
 import { JAIPUR, loadGoogleMaps } from "@/lib/google-maps-loader";
 
 export default function LocationMapPicker({
@@ -30,9 +30,12 @@ export default function LocationMapPicker({
   const [plotNo, setPlotNo] = useState(initialPlotNo || "");
   const [street, setStreet] = useState(initialStreet || "");
   const [pincode, setPincode] = useState("");
+  const seedLat = parseCoord(initialLat);
+  const seedLng = parseCoord(initialLng);
+  const hasSeedPin = seedLat != null && seedLng != null;
   const [coords, setCoords] = useState({
-    lat: Number.isFinite(Number(initialLat)) ? Number(initialLat) : JAIPUR.lat,
-    lng: Number.isFinite(Number(initialLng)) ? Number(initialLng) : JAIPUR.lng
+    lat: hasSeedPin ? seedLat : JAIPUR.lat,
+    lng: hasSeedPin ? seedLng : JAIPUR.lng
   });
   const [error, setError] = useState("");
   const [mapReady, setMapReady] = useState(false);
@@ -146,8 +149,11 @@ export default function LocationMapPicker({
         mapRef.current.innerHTML = "";
       }
 
-      const startLat = Number.isFinite(Number(initialLat)) ? Number(initialLat) : JAIPUR.lat;
-      const startLng = Number.isFinite(Number(initialLng)) ? Number(initialLng) : JAIPUR.lng;
+      const pinnedLat = parseCoord(initialLat);
+      const pinnedLng = parseCoord(initialLng);
+      const hasPinnedStart = pinnedLat != null && pinnedLng != null;
+      const startLat = hasPinnedStart ? pinnedLat : JAIPUR.lat;
+      const startLng = hasPinnedStart ? pinnedLng : JAIPUR.lng;
       const start = { lat: startLat, lng: startLng };
 
       const map = new maps.Map(mapRef.current, {
@@ -202,9 +208,7 @@ export default function LocationMapPicker({
       setTimeout(() => {
         if (cancelled) return;
         maps.event.trigger(map, "resize");
-        const hasStart =
-          Number.isFinite(Number(initialLat)) && Number.isFinite(Number(initialLng));
-        if (hasStart) {
+        if (hasPinnedStart) {
           if (!initialStreet) syncRef.current?.(startLat, startLng, { forcePlot: true });
           return;
         }

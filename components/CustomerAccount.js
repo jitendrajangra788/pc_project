@@ -137,40 +137,57 @@ function storeCustomer(customer) {
 
 function detectCurrentLocation() {
   return new Promise((resolve, reject) => {
+    if (typeof window !== "undefined" && !window.isSecureContext) {
+      reject(new Error("Location needs HTTPS. Open map to pin address."));
+      return;
+    }
     if (!navigator.geolocation) {
       reject(new Error("Location not supported on this device."));
       return;
     }
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        try {
-          const lat = position.coords.latitude;
-          const lng = position.coords.longitude;
-          const response = await fetch(
-            `/api/geo/reverse?lat=${encodeURIComponent(String(lat))}&lng=${encodeURIComponent(String(lng))}`,
-            { headers: { Accept: "application/json" } }
-          );
-          const data = await response.json().catch(() => null);
-          if (!response.ok) {
-            throw new Error(data?.error || "Could not read current location.");
+    const ask = (accurate) => {
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          try {
+            const lat = position.coords.latitude;
+            const lng = position.coords.longitude;
+            const response = await fetch(
+              `/api/geo/reverse?lat=${encodeURIComponent(String(lat))}&lng=${encodeURIComponent(String(lng))}`,
+              { headers: { Accept: "application/json" } }
+            );
+            const data = await response.json().catch(() => null);
+            if (!response.ok) {
+              throw new Error(data?.error || "Could not read current location.");
+            }
+            const plotNo = String(data?.plotNo || "").trim();
+            const streetAddress = String(data?.streetAddress || data?.label || "").trim() || "Jaipur";
+            resolve({
+              plotNo,
+              streetAddress,
+              address: formatFullAddress(plotNo, streetAddress) || "Jaipur",
+              pincode: String(data?.pincode || data?.address?.postcode || "").replace(/\D/g, "").slice(0, 6),
+              lat,
+              lng
+            });
+          } catch (error) {
+            reject(error);
           }
-          const plotNo = String(data?.plotNo || "").trim();
-          const streetAddress = String(data?.streetAddress || data?.label || "").trim() || "Jaipur";
-          resolve({
-            plotNo,
-            streetAddress,
-            address: formatFullAddress(plotNo, streetAddress) || "Jaipur",
-            pincode: String(data?.pincode || data?.address?.postcode || "").replace(/\D/g, "").slice(0, 6),
-            lat,
-            lng
-          });
-        } catch (error) {
-          reject(error);
+        },
+        (error) => {
+          if (!accurate && error && error.code !== 1) {
+            ask(true);
+            return;
+          }
+          reject(new Error("Allow location permission, or pick on map."));
+        },
+        {
+          enableHighAccuracy: accurate,
+          timeout: accurate ? 14000 : 9000,
+          maximumAge: accurate ? 0 : 60000
         }
-      },
-      () => reject(new Error("Allow location permission, or pick on map.")),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
-    );
+      );
+    };
+    ask(false);
   });
 }
 
