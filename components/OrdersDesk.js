@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import CmsRowActions from "@/components/CmsRowActions";
 import CmsStatusRow from "@/components/CmsStatusRow";
 import { playNotifySound, unlockNotifySound } from "@/lib/notify-sound";
 
@@ -145,7 +146,18 @@ export default function OrdersDesk({ initialItems = [], editId = "" }) {
       setToast(flash);
       window.setTimeout(() => setToast((cur) => (cur?.id === flash.id ? null : cur)), 4500);
     }
+    await reloadOrders();
     router.refresh();
+  }
+
+  async function reloadOrders() {
+    try {
+      const response = await fetch("/api/cms/orders", { headers: { Accept: "application/json" } });
+      const data = await response.json();
+      if (response.ok && Array.isArray(data.items)) setItems(data.items);
+    } catch {
+      /* keep local */
+    }
   }
 
   async function saveOrder() {
@@ -188,6 +200,9 @@ export default function OrdersDesk({ initialItems = [], editId = "" }) {
     setItems((prev) => prev.filter((row) => row.id !== id));
     if (editing?.id === id) closeEditor();
     setMessage("Order deleted");
+    await unlockNotifySound();
+    playNotifySound("cancel");
+    await reloadOrders();
     router.refresh();
   }
 
@@ -290,34 +305,15 @@ export default function OrdersDesk({ initialItems = [], editId = "" }) {
                     </td>
                     <td>
                       <div className="cms-table-actions">
-                        <button
-                          type="button"
-                          className="cms-btn cms-btn-ghost"
-                          style={{ minHeight: 34, padding: "0 10px" }}
-                          onClick={() => openEdit(item)}
-                        >
-                          Edit
-                        </button>
-                        {item.status === "NEW" ? (
-                          <button
-                            type="button"
-                            className="cms-btn cms-btn-primary"
-                            style={{ minHeight: 34, padding: "0 10px" }}
-                            disabled={busyId === item.id}
-                            onClick={() => setStatus(item.id, "CONFIRMED")}
-                          >
-                            Confirm
-                          </button>
-                        ) : null}
-                        <button
-                          type="button"
-                          className="cms-btn cms-btn-danger"
-                          style={{ minHeight: 34, padding: "0 10px" }}
+                        <CmsRowActions
                           disabled={busyId === item.id}
-                          onClick={() => remove(item.id)}
-                        >
-                          Delete
-                        </button>
+                          onView={() => openEdit(item)}
+                          onEdit={() => openEdit(item)}
+                          onDelete={() => remove(item.id)}
+                          showConfirm={item.status === "NEW"}
+                          confirmLabel="Confirm order"
+                          onConfirm={() => setStatus(item.id, "CONFIRMED")}
+                        />
                       </div>
                     </td>
                   </tr>

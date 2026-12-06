@@ -3,12 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import CmsImageField from "@/components/CmsImageField";
+import CmsRowActions from "@/components/CmsRowActions";
 import CmsSeoFields from "@/components/CmsSeoFields";
 import CmsStatusRow from "@/components/CmsStatusRow";
 import CmsUploadStatus from "@/components/CmsUploadStatus";
 import MediaPicker from "@/components/MediaPicker";
 import { ACCEPT_IMAGES, ACCEPT_VIDEOS, isVideoFile, uploadMediaFile } from "@/lib/media-client";
 import { bodyToHtml } from "@/lib/blog-body";
+import { playNotifySound, unlockNotifySound } from "@/lib/notify-sound";
 
 function slugifyClient(input) {
   return String(input || "")
@@ -417,13 +419,29 @@ export default function BlogManager({ initialItems = [] }) {
             ? "Unpublished (archived)"
             : "Draft saved";
     setMessage(label);
+    if (data.item.status === "PUBLISHED") {
+      await unlockNotifySound();
+      playNotifySound("book");
+    }
+    await reloadList();
     router.refresh();
     return data.item;
+  }
+
+  async function reloadList() {
+    try {
+      const response = await fetch("/api/cms/blog", { headers: { Accept: "application/json" } });
+      const data = await response.json();
+      if (response.ok && Array.isArray(data.items)) setItems(data.items);
+    } catch {
+      /* keep local state */
+    }
   }
 
   async function setStatusQuick(item, status) {
     setBusy(true);
     setError("");
+    await unlockNotifySound();
     const response = await fetch("/api/cms/blog", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -455,6 +473,8 @@ export default function BlogManager({ initialItems = [] }) {
       });
     }
     setMessage(`Status → ${data.item.status}`);
+    if (status === "PUBLISHED") playNotifySound("book");
+    await reloadList();
     router.refresh();
   }
 
@@ -507,6 +527,7 @@ export default function BlogManager({ initialItems = [] }) {
     setBusy(true);
     setError("");
     setMessage("");
+    await unlockNotifySound();
     const response = await fetch(`/api/cms/blog?id=${encodeURIComponent(id)}`, { method: "DELETE" });
     const data = await response.json();
     setBusy(false);
@@ -517,6 +538,8 @@ export default function BlogManager({ initialItems = [] }) {
     setItems((prev) => prev.filter((row) => row.id !== id));
     if (editing?.id === id) setEditing(null);
     setMessage("Blog post deleted");
+    playNotifySound("cancel");
+    await reloadList();
     router.refresh();
   }
 
@@ -627,52 +650,15 @@ export default function BlogManager({ initialItems = [] }) {
                     </td>
                     <td>
                       <div className="cms-table-actions">
-                        <button
-                          type="button"
-                          className="cms-btn cms-btn-ghost"
-                          style={{ minHeight: 34, padding: "0 10px" }}
-                          onClick={() => openPreview(item)}
-                        >
-                          Preview
-                        </button>
-                        {item.status !== "PUBLISHED" ? (
-                          <button
-                            type="button"
-                            className="cms-btn cms-btn-primary"
-                            style={{ minHeight: 34, padding: "0 10px" }}
-                            disabled={busy}
-                            onClick={() => setStatusQuick(item, "PUBLISHED")}
-                          >
-                            Publish
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className="cms-btn cms-btn-ghost"
-                            style={{ minHeight: 34, padding: "0 10px" }}
-                            disabled={busy}
-                            onClick={() => setStatusQuick(item, "DRAFT")}
-                          >
-                            Unpublish
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="cms-btn cms-btn-ghost"
-                          style={{ minHeight: 34, padding: "0 10px" }}
-                          onClick={() => startEdit(item)}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="cms-btn cms-btn-danger"
-                          style={{ minHeight: 34, padding: "0 10px" }}
+                        <CmsRowActions
                           disabled={busy}
-                          onClick={() => remove(item.id)}
-                        >
-                          Delete
-                        </button>
+                          onView={() => openPreview(item)}
+                          onEdit={() => startEdit(item)}
+                          onDelete={() => remove(item.id)}
+                          showConfirm={item.status !== "PUBLISHED"}
+                          confirmLabel="Publish"
+                          onConfirm={() => setStatusQuick(item, "PUBLISHED")}
+                        />
                       </div>
                     </td>
                   </tr>
