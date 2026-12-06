@@ -4772,6 +4772,9 @@ function wireServiceFlowDialog() {
   serviceFlowDialog.dataset.flowWired = "1";
   serviceFlowWired = true;
   serviceFlowDialog.addEventListener("close", () => {
+    // Map picker briefly closes this dialog so it can own the top-layer;
+    // keep checkout state intact and skip URL/body cleanup.
+    if (serviceFlowDialog.dataset.mapPause === "1") return;
     pendingFlowAction = null;
     closeFlowAuthLayer();
     closeFlowCartLayer();
@@ -4938,42 +4941,75 @@ function wireServiceFlowDialog() {
       return;
     }
     if (target.closest("[data-flow-open-map]")) {
+      event.preventDefault();
+      event.stopPropagation();
       const seed = serviceFlowState.visitLocation || {};
       const customer = getCustomerSession();
+      const restoreFlowDialog = () => {
+        serviceFlowDialog = ensureServiceFlowDialog();
+        delete serviceFlowDialog.dataset.mapPause;
+        if (serviceFlowDialog && !serviceFlowDialog.open) {
+          try {
+            showDialog(serviceFlowDialog);
+          } catch (error) {
+            /* ignore */
+          }
+        }
+        renderServiceFlow();
+      };
       const openFlowMap = () => {
         if (!window.SkypcMapPicker || typeof window.SkypcMapPicker.open !== "function") {
           showFlowToast("Map is loading… try again");
           return;
         }
-        window.SkypcMapPicker.open({
-          plotNo: seed.plotNo || "",
-          streetAddress: seed.streetAddress || customer?.address || "",
-          address: seed.address || customer?.address || "",
-          lat: seed.lat,
-          lng: seed.lng,
-          pincode: seed.pincode || customer?.pincode || "",
-          onConfirm: (place) => {
-            serviceFlowState.visitLocation = {
-              plotNo: place.plotNo || "",
-              streetAddress: place.streetAddress || "",
-              address: place.address || "",
-              pincode: place.pincode || "",
-              lat: place.lat,
-              lng: place.lng
-            };
-            try {
-              sessionStorage.setItem(
-                "skypc-visit-location",
-                JSON.stringify(serviceFlowState.visitLocation)
-              );
-            } catch (error) {
-              /* ignore */
-            }
-            if (document.getElementById("bookForm")) applyBookingMapPlace(place);
-            showFlowToast("Visit address saved");
-            renderServiceFlow();
+        // Pause booking dialog so the map picker owns the top-layer alone
+        // (nested <dialog>.showModal stacks are flaky across browsers).
+        const flowWasOpen = Boolean(serviceFlowDialog && serviceFlowDialog.open);
+        if (flowWasOpen) {
+          serviceFlowDialog.dataset.mapPause = "1";
+          try {
+            serviceFlowDialog.close();
+          } catch (error) {
+            delete serviceFlowDialog.dataset.mapPause;
           }
-        });
+        }
+        try {
+          window.SkypcMapPicker.open({
+            plotNo: seed.plotNo || "",
+            streetAddress: seed.streetAddress || customer?.address || "",
+            address: seed.address || customer?.address || "",
+            lat: seed.lat,
+            lng: seed.lng,
+            pincode: seed.pincode || customer?.pincode || "",
+            onClose: () => {
+              if (flowWasOpen) restoreFlowDialog();
+            },
+            onConfirm: (place) => {
+              serviceFlowState.visitLocation = {
+                plotNo: place.plotNo || "",
+                streetAddress: place.streetAddress || "",
+                address: place.address || "",
+                pincode: place.pincode || "",
+                lat: place.lat,
+                lng: place.lng
+              };
+              try {
+                sessionStorage.setItem(
+                  "skypc-visit-location",
+                  JSON.stringify(serviceFlowState.visitLocation)
+                );
+              } catch (error) {
+                /* ignore */
+              }
+              if (document.getElementById("bookForm")) applyBookingMapPlace(place);
+              if (flowWasOpen) restoreFlowDialog();
+              showFlowToast("Visit address saved");
+            }
+          });
+        } catch (error) {
+          if (flowWasOpen) restoreFlowDialog();
+          showFlowToast(error?.message || "Could not open map");
+        }
       };
       if (window.SkypcMapPicker && window.SkypcMapPicker.open) openFlowMap();
       else {

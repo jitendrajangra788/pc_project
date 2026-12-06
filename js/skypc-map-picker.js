@@ -130,6 +130,11 @@
     if (!activeRoot) return;
     document.body.classList.remove("has-map-picker");
     document.body.style.overflow = activeRoot._prevOverflow || "";
+    try {
+      if (typeof activeRoot.close === "function" && activeRoot.open) activeRoot.close();
+    } catch (error) {
+      /* ignore */
+    }
     activeRoot.remove();
     activeRoot = null;
   }
@@ -150,10 +155,10 @@
     let searchTimer = null;
     const listeners = [];
 
-    const root = document.createElement("div");
+    // Use <dialog>.showModal() so the picker sits in the browser top-layer
+    // above booking <dialog> modals (plain fixed z-index stays hidden behind them).
+    const root = document.createElement("dialog");
     root.className = "map-picker map-picker-v2";
-    root.setAttribute("role", "dialog");
-    root.setAttribute("aria-modal", "true");
     root.setAttribute("aria-label", "Pick location on map");
     root.innerHTML =
       '<div class="map-picker-top">' +
@@ -195,6 +200,18 @@
     root._prevOverflow = document.body.style.overflow;
     document.body.classList.add("has-map-picker");
     document.body.style.overflow = "hidden";
+    try {
+      if (typeof root.showModal === "function") root.showModal();
+      else root.setAttribute("open", "");
+    } catch (error) {
+      root.setAttribute("open", "");
+    }
+    // Native dialog cancel (Escape / light dismiss) should clean up the same way.
+    root.addEventListener("cancel", function (event) {
+      event.preventDefault();
+      closeActive();
+      if (typeof opts.onClose === "function") opts.onClose();
+    });
 
     const els = {
       canvas: root.querySelector("[data-map-canvas]"),

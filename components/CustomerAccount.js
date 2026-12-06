@@ -1587,10 +1587,12 @@ export default function CustomerAccount({ section = null }) {
               Profile
             </Link>
           </nav>
-          <div className="account-theme-slot" />
-          <button type="button" className="account-appbar-logout" onClick={logout}>
-            Logout
-          </button>
+          <div className="account-appbar-tools">
+            <div className="account-theme-slot" />
+            <button type="button" className="account-appbar-logout" onClick={logout}>
+              Logout
+            </button>
+          </div>
         </div>
       </header>
 
@@ -1642,14 +1644,48 @@ export default function CustomerAccount({ section = null }) {
         </section>
 
         {activePage === "orders" ? (
-          <section className="account-section account-panel account-panel-page">
+          <section className="account-section account-panel account-panel-page account-orders-panel">
+            <div className="account-orders-toolbar">
+              <div className="account-orders-toolbar-copy">
+                <strong>Visit timeline</strong>
+                <p>
+                  {openCount
+                    ? `${openCount} active · track confirmation to completion`
+                    : "Book a visit and follow status here"}
+                </p>
+              </div>
+              <div className="account-filter-row" role="tablist" aria-label="Order filters">
+                <button
+                  type="button"
+                  className={bookingFilter === "open" ? "is-on" : ""}
+                  onClick={() => setBookingFilter("open")}
+                >
+                  Open <em>{openCount}</em>
+                </button>
+                <button
+                  type="button"
+                  className={bookingFilter === "all" ? "is-on" : ""}
+                  onClick={() => setBookingFilter("all")}
+                >
+                  All <em>{bookings.length}</em>
+                </button>
+                <button
+                  type="button"
+                  className={bookingFilter === "past" ? "is-on" : ""}
+                  onClick={() => setBookingFilter("past")}
+                >
+                  Past <em>{pastCount}</em>
+                </button>
+              </div>
+            </div>
+
             {openCount > 0 && bookingFilter !== "open" ? (
               <div className="account-check-strip">
                 <div>
                   <strong>
                     {openCount} open order{openCount === 1 ? "" : "s"}
                   </strong>
-                  <p>SKYPC team confirm call / WhatsApp karegi</p>
+                  <p>SKYPC will call / WhatsApp to confirm visit time</p>
                 </div>
                 <button
                   type="button"
@@ -1660,30 +1696,6 @@ export default function CustomerAccount({ section = null }) {
                 </button>
               </div>
             ) : null}
-
-            <div className="account-filter-row" role="tablist" aria-label="Order filters">
-              <button
-                type="button"
-                className={bookingFilter === "open" ? "is-on" : ""}
-                onClick={() => setBookingFilter("open")}
-              >
-                Open <em>{openCount}</em>
-              </button>
-              <button
-                type="button"
-                className={bookingFilter === "all" ? "is-on" : ""}
-                onClick={() => setBookingFilter("all")}
-              >
-                All <em>{bookings.length}</em>
-              </button>
-              <button
-                type="button"
-                className={bookingFilter === "past" ? "is-on" : ""}
-                onClick={() => setBookingFilter("past")}
-              >
-                Past <em>{pastCount}</em>
-              </button>
-            </div>
 
             {notice ? <p className="account-status">{notice}</p> : null}
             {loadingBooks && !bookings.length ? (
@@ -1702,7 +1714,7 @@ export default function CustomerAccount({ section = null }) {
             ) : null}
 
             {!loadingBooks && !filteredBookings.length ? (
-              <div className="account-empty">
+              <div className="account-empty account-orders-empty">
                 <strong>
                   {bookingFilter === "open"
                     ? "No open orders"
@@ -1712,7 +1724,7 @@ export default function CustomerAccount({ section = null }) {
                 </strong>
                 <p>
                   {bookingFilter === "open"
-                    ? "Nayi booking yahan Open me dikhegi."
+                    ? "New bookings show up here under Open."
                     : "Book a doorstep visit and check status here anytime."}
                 </p>
                 <Link className="account-primary" href="/account/book">
@@ -1728,8 +1740,12 @@ export default function CustomerAccount({ section = null }) {
                 const isOpen = statusKey === "NEW" || statusKey === "CONFIRMED" || statusKey === "ASSIGNED";
                 const isDone = statusKey === "DONE";
                 const alreadyReviewed = reviewedIds.includes(item.id);
+                const progressMax = Math.max(timeline.steps.length - 1, 1);
+                const progressFill = timeline.cancelled
+                  ? "0%"
+                  : `${Math.min(75, Math.round((Math.min(timeline.active, progressMax) / progressMax) * 75))}%`;
                 return (
-                  <li key={item.id} className={`account-order${isOpen ? " is-open" : ""}`}>
+                  <li key={item.id} className={`account-order${isOpen ? " is-open" : ""}${isDone ? " is-done" : ""}${timeline.cancelled ? " is-cancelled" : ""}`}>
                     <div className="account-order-top">
                       <div className="account-order-identity">
                         <span className="account-order-thumb" aria-hidden="true">
@@ -1750,7 +1766,7 @@ export default function CustomerAccount({ section = null }) {
 
                     <div
                       className={`account-order-banner${timeline.cancelled ? " is-bad" : ""}${
-                        String(item.status || "").toUpperCase() === "DONE" ? " is-ok" : ""
+                        isDone ? " is-ok" : ""
                       }`}
                     >
                       <strong>{timeline.banner}</strong>
@@ -1772,7 +1788,10 @@ export default function CustomerAccount({ section = null }) {
                       </div>
                     </div>
 
-                    <div className={`account-timeline${timeline.cancelled ? " is-cancelled" : ""}`}>
+                    <div
+                      className={`account-timeline${timeline.cancelled ? " is-cancelled" : ""}`}
+                      style={{ "--timeline-fill": progressFill }}
+                    >
                       {timeline.steps.map((step, index) => (
                         <div
                           key={step.id}

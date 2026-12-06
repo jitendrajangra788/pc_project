@@ -16,6 +16,7 @@ export default function LocationMapPicker({
   initialStreet = ""
 }) {
   const mapRef = useRef(null);
+  const dialogRef = useRef(null);
   const mapObj = useRef(null);
   const markerObj = useRef(null);
   const searchTimer = useRef(null);
@@ -58,10 +59,27 @@ export default function LocationMapPicker({
       if (event.key === "Escape") onClose?.();
     };
     window.addEventListener("keydown", onKey);
+    // Raise into the browser top-layer above any open booking <dialog>.
+    requestAnimationFrame(() => {
+      const node = dialogRef.current;
+      if (!node) return;
+      try {
+        if (typeof node.showModal === "function" && !node.open) node.showModal();
+        else node.setAttribute("open", "");
+      } catch {
+        node.setAttribute("open", "");
+      }
+    });
     return () => {
       document.body.classList.remove("has-map-picker");
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKey);
+      const node = dialogRef.current;
+      try {
+        if (node && typeof node.close === "function" && node.open) node.close();
+      } catch {
+        /* ignore */
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialPlotNo, initialStreet]);
@@ -307,7 +325,15 @@ export default function LocationMapPicker({
   if (!mounted || !open) return null;
 
   return createPortal(
-    <div className="map-picker map-picker-v2" role="dialog" aria-modal="true" aria-label="Pick location on map">
+    <dialog
+      ref={dialogRef}
+      className="map-picker map-picker-v2"
+      aria-label="Pick location on map"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose?.();
+      }}
+    >
       <div className="map-picker-top">
         <button type="button" className="map-picker-back" onClick={onClose} aria-label="Close">
           ←
@@ -390,7 +416,7 @@ export default function LocationMapPicker({
           Use this location
         </button>
       </div>
-    </div>,
+    </dialog>,
     document.body
   );
 }
