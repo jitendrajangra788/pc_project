@@ -15381,6 +15381,173 @@ html[data-theme="dark"] .coming-soon-card {
   color: var(--ink) !important;
 }
 
+/* ——— Dark mode contrast: no light-on-light / dark-on-dark ——— */
+html[data-theme="dark"] .review-card,
+html[data-theme="dark"] .review-grid .review-card {
+  background: #162236 !important;
+  border-color: var(--line) !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+  color: var(--ink) !important;
+}
+
+html[data-theme="dark"] .review-comment,
+html[data-theme="dark"] .review-card p {
+  color: #e8eef8 !important;
+}
+
+html[data-theme="dark"] .review-by {
+  color: #a3b1c4 !important;
+}
+
+html[data-theme="dark"] .review-by strong {
+  color: #e8eef8 !important;
+}
+
+html[data-theme="dark"] .support-band {
+  background:
+    radial-gradient(640px 220px at 12% 18%, rgba(18, 91, 212, 0.18), transparent 68%),
+    linear-gradient(180deg, #0c1422 0%, #0a101c 100%) !important;
+}
+
+html[data-theme="dark"] .support-copy h2 {
+  color: #e8eef8 !important;
+}
+
+html[data-theme="dark"] .support-copy h2 span {
+  color: #5b96ff !important;
+}
+
+html[data-theme="dark"] .support-lead {
+  color: #a3b1c4 !important;
+}
+
+html[data-theme="dark"] .support-meta li {
+  background: #1a2740 !important;
+  border-color: var(--line) !important;
+  color: #e8eef8 !important;
+}
+
+html[data-theme="dark"] .header-account-menu {
+  background: #121c2e !important;
+  border-color: var(--line) !important;
+  color: #e8eef8 !important;
+}
+
+html[data-theme="dark"] .header-account-stat,
+html[data-theme="dark"] .header-account-latest,
+html[data-theme="dark"] .header-account-latest.is-empty,
+html[data-theme="dark"] .header-account-links a,
+html[data-theme="dark"] .header-account-logout,
+html[data-theme="dark"] .header-account-quick-btn {
+  background: #1a2740 !important;
+  border-color: var(--line) !important;
+  color: #e8eef8 !important;
+}
+
+html[data-theme="dark"] .header-account-stat strong,
+html[data-theme="dark"] .header-account-latest strong,
+html[data-theme="dark"] .header-account-latest-main strong,
+html[data-theme="dark"] .header-account-links a,
+html[data-theme="dark"] .header-account-logout {
+  color: #e8eef8 !important;
+}
+
+html[data-theme="dark"] .header-account-stat span,
+html[data-theme="dark"] .header-account-latest-meta,
+html[data-theme="dark"] .header-account-latest > span,
+html[data-theme="dark"] .header-account-latest-main span {
+  color: #a3b1c4 !important;
+}
+
+html[data-theme="dark"] .header-account-stat.has-open {
+  background: linear-gradient(180deg, #2a1c10 0%, #3a2414 100%) !important;
+  border-color: #7c4a1e !important;
+}
+
+html[data-theme="dark"] .header-account-stat.has-open strong {
+  color: #fdba74 !important;
+}
+
+html[data-theme="dark"] .header-account-stat:hover,
+html[data-theme="dark"] .header-account-links a:hover,
+html[data-theme="dark"] .header-account-logout:hover {
+  background: #243552 !important;
+  border-color: rgba(91, 150, 255, 0.4) !important;
+}
+
+html[data-theme="dark"] .account-empty,
+html[data-theme="dark"] .account-booking,
+html[data-theme="dark"] .account-page-dash .account-booking,
+html[data-theme="dark"] .account-chip,
+html[data-theme="dark"] .account-profile-pill,
+html[data-theme="dark"] .account-stat,
+html[data-theme="dark"] .account-stats > *,
+html[data-theme="dark"] .account-hero-card,
+html[data-theme="dark"] .account-panel,
+html[data-theme="dark"] .account-card {
+  background: #162236 !important;
+  border-color: var(--line) !important;
+  color: #e8eef8 !important;
+}
+
+html[data-theme="dark"] .account-empty strong,
+html[data-theme="dark"] .account-empty p,
+html[data-theme="dark"] .account-kicker,
+html[data-theme="dark"] .account-lead,
+html[data-theme="dark"] .account-hint,
+html[data-theme="dark"] .account-meta {
+  color: #a3b1c4 !important;
+}
+
+html[data-theme="dark"] .account-empty strong,
+html[data-theme="dark"] .account-page-hero h1,
+html[data-theme="dark"] .account-card h1,
+html[data-theme="dark"] .account-card h2,
+html[data-theme="dark"] .account-card h3 {
+  color: #e8eef8 !important;
+}
+
+html[data-theme="dark"] .account-appbar-logout,
+html[data-theme="dark"] .account-ghost {
+  background: #1a2740 !important;
+  border-color: var(--line) !important;
+  color: #e8eef8 !important;
+}
+
+html[data-theme="dark"] .post-tags li {
+  background: rgba(91, 150, 255, 0.16) !important;
+  border-color: rgba(91, 150, 255, 0.35) !important;
+  color: #c7dbff !important;
+}
+
+html[data-theme="dark"] .post-meta,
+html[data-theme="dark"] .post-meta span,
+html[data-theme="dark"] .post-meta time,
+html[data-theme="dark"] .post-lede,
+html[data-theme="dark"] .post-wrap .lede {
+  color: #a3b1c4 !important;
+}
+
+html[data-theme="dark"] .post-wrap h1,
+html[data-theme="dark"] .post-wrap h2,
+html[data-theme="dark"] .post-wrap h3,
+html[data-theme="dark"] .post-body,
+html[data-theme="dark"] .post-body p,
+html[data-theme="dark"] .post-body li {
+  color: #e8eef8 !important;
+}
+
+html[data-theme="dark"] .btn.btn-white,
+html[data-theme="dark"] .support-wa {
+  background: #e8eef8 !important;
+  color: #0c1a30 !important;
+  border-color: transparent !important;
+}
+
+html[data-theme="dark"] .support-wa {
+  color: #14914a !important;
+}
+
 
 /* Mobile / iOS+Android: prevent focus zoom on inputs under 16px */
 @media (max-width: 900px) {
