@@ -9984,6 +9984,61 @@ body.has-flow-page .wa-float {
   letter-spacing: 0.02em;
 }
 
+.account-pass-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  border: 1px solid #d5e2f2;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.account-page-auth .account-pass-row {
+  border: 1.5px solid #ddd6e8;
+  border-radius: 14px;
+  background: #fff;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.account-page-auth .account-pass-row:focus-within {
+  border-color: #6b3fa0;
+  box-shadow: 0 0 0 4px rgba(107, 63, 160, 0.12);
+}
+
+.account-pass-row input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.account-page-auth .account-pass-row input {
+  min-height: 42px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.account-pass-eye {
+  min-width: 58px;
+  padding: 0 14px;
+  border: 0;
+  border-left: 1px solid #e4dceb;
+  background: #faf8fc;
+  color: #6b3fa0;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 780;
+  cursor: pointer;
+}
+
+.account-pass-eye:hover {
+  background: #f3eef9;
+}
+
 .account-page-auth .account-phone-row input::placeholder,
 .account-page-auth .account-field input::placeholder {
   color: transparent;
@@ -15247,11 +15302,23 @@ html[data-theme="dark"] .account-input,
 html[data-theme="dark"] .account-page-auth .account-phone-row,
 html[data-theme="dark"] .account-page-auth .account-phone-row input,
 html[data-theme="dark"] .account-page-auth .account-field input,
-html[data-theme="dark"] .account-field-phone .account-phone-row {
+html[data-theme="dark"] .account-field-phone .account-phone-row,
+html[data-theme="dark"] .account-pass-row,
+html[data-theme="dark"] .account-page-auth .account-pass-row {
   background: var(--panel-2) !important;
   border-color: var(--line) !important;
   color: var(--ink) !important;
   box-shadow: none !important;
+}
+
+html[data-theme="dark"] .account-pass-eye {
+  background: #1a2740;
+  border-left-color: var(--line);
+  color: var(--blue);
+}
+
+html[data-theme="dark"] .account-pass-eye:hover {
+  background: #243352;
 }
 
 html[data-theme="dark"] .account-page-auth .account-phone-row span {

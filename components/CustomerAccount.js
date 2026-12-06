@@ -297,6 +297,7 @@ export default function CustomerAccount({ section = null }) {
       !readStoredServices().length
   );
   const [login, setLogin] = useState(emptyLogin);
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [signup, setSignup] = useState(emptySignup);
   const [forgot, setForgot] = useState(emptyForgot);
   const [profile, setProfile] = useState(() => ({
@@ -746,6 +747,7 @@ export default function CustomerAccount({ section = null }) {
   function goMode(next) {
     setMode(next);
     setSignupStep(1);
+    setShowLoginPassword(false);
     setSignup((prev) => ({ ...prev, error: "", status: "" }));
     setLogin((prev) => ({ ...prev, error: "", status: "" }));
     setForgot((prev) => ({ ...prev, error: "", status: "" }));
@@ -1184,16 +1186,26 @@ export default function CustomerAccount({ section = null }) {
                 </label>
                 <label className="account-field">
                   Password
-                  <input
-                    type="password"
-                    autoComplete="current-password"
-                    placeholder=""
-                    aria-label="Password"
-                    value={login.password}
-                    onChange={(event) =>
-                      setLogin((prev) => ({ ...prev, password: event.target.value, error: "" }))
-                    }
-                  />
+                  <div className="account-pass-row">
+                    <input
+                      type={showLoginPassword ? "text" : "password"}
+                      autoComplete="current-password"
+                      placeholder=""
+                      aria-label="Password"
+                      value={login.password}
+                      onChange={(event) =>
+                        setLogin((prev) => ({ ...prev, password: event.target.value, error: "" }))
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="account-pass-eye"
+                      aria-label={showLoginPassword ? "Hide password" : "Show password"}
+                      onClick={() => setShowLoginPassword((prev) => !prev)}
+                    >
+                      {showLoginPassword ? "Hide" : "Show"}
+                    </button>
+                  </div>
                 </label>
                 <button type="submit" className="account-primary" disabled={login.busy}>
                   {login.busy ? "Logging in…" : "Login"}
