@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import CmsImageField from "@/components/CmsImageField";
+import CmsStatusRow from "@/components/CmsStatusRow";
 
 function blankCategory() {
   return {
@@ -229,30 +230,28 @@ export default function CategoriesManager({ initialItems = [] }) {
               </div>
               <div className="cms-form-section cms-span-2">
                 <p className="cms-form-section-title">Status</p>
-                <div className="cms-split-3">
-                  <label className="cms-field">
-                    Sort
-                    <input type="number" value={editing.sortOrder ?? 0} onChange={(e) => setEditing((p) => ({ ...p, sortOrder: Number(e.target.value) || 0 }))} />
-                  </label>
-                  <label className="cms-field">
-                    Status
-                    <select value={editing.status || "DRAFT"} onChange={(e) => setEditing((p) => ({ ...p, status: e.target.value }))}>
-                      <option value="DRAFT">DRAFT</option>
-                      <option value="PUBLISHED">PUBLISHED</option>
-                      <option value="ARCHIVED">ARCHIVED</option>
-                    </select>
-                  </label>
-                  <label className="cms-field">
-                    Show in All
-                    <select
-                      value={editing.showInAll === false ? "no" : "yes"}
-                      onChange={(e) => setEditing((p) => ({ ...p, showInAll: e.target.value === "yes" }))}
-                    >
-                      <option value="yes">Yes</option>
-                      <option value="no">No</option>
-                    </select>
-                  </label>
-                </div>
+                <label className="cms-field">
+                  Sort
+                  <input type="number" value={editing.sortOrder ?? 0} onChange={(e) => setEditing((p) => ({ ...p, sortOrder: Number(e.target.value) || 0 }))} />
+                </label>
+                <CmsStatusRow
+                  status={editing.status || "DRAFT"}
+                  onStatusChange={(status) => setEditing((p) => ({ ...p, status }))}
+                  flags={[
+                    {
+                      key: "active",
+                      label: "Active",
+                      checked: String(editing.status || "").toUpperCase() === "PUBLISHED",
+                      onChange: (on) => setEditing((p) => ({ ...p, status: on ? "PUBLISHED" : "DRAFT" }))
+                    },
+                    {
+                      key: "showInAll",
+                      label: "Homepage",
+                      checked: editing.showInAll !== false,
+                      onChange: (showInAll) => setEditing((p) => ({ ...p, showInAll }))
+                    }
+                  ]}
+                />
               </div>
             </div>
             <div className="cms-drawer-foot">

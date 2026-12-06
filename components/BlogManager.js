@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import CmsImageField from "@/components/CmsImageField";
 import CmsSeoFields from "@/components/CmsSeoFields";
+import CmsStatusRow from "@/components/CmsStatusRow";
 import CmsUploadStatus from "@/components/CmsUploadStatus";
 import MediaPicker from "@/components/MediaPicker";
 import { ACCEPT_IMAGES, ACCEPT_VIDEOS, isVideoFile, uploadMediaFile } from "@/lib/media-client";
@@ -885,17 +886,21 @@ export default function BlogManager({ initialItems = [] }) {
                       onChange={(event) => setEditing((prev) => ({ ...prev, publishedAt: event.target.value }))}
                     />
                   </label>
-                  <label className="cms-field">
-                    Status
-                    <select
-                      value={editing.status || "DRAFT"}
-                      onChange={(event) => setEditing((prev) => ({ ...prev, status: event.target.value }))}
-                    >
-                      <option value="DRAFT">DRAFT</option>
-                      <option value="PUBLISHED">PUBLISHED</option>
-                      <option value="ARCHIVED">ARCHIVED</option>
-                    </select>
-                  </label>
+                  <div className="cms-span-2">
+                    <CmsStatusRow
+                      status={editing.status || "DRAFT"}
+                      onStatusChange={(status) => setEditing((prev) => ({ ...prev, status }))}
+                      flags={[
+                        {
+                          key: "active",
+                          label: "Active",
+                          checked: String(editing.status || "").toUpperCase() === "PUBLISHED",
+                          onChange: (on) =>
+                            setEditing((prev) => ({ ...prev, status: on ? "PUBLISHED" : "DRAFT" }))
+                        }
+                      ]}
+                    />
+                  </div>
                   <label className="cms-field">
                     Author
                     <input

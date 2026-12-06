@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import CmsStatusRow from "@/components/CmsStatusRow";
 import { playNotifySound, unlockNotifySound } from "@/lib/notify-sound";
 
 const STATUS_OPTIONS = ["NEW", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "CANCELLED"];
@@ -341,38 +342,61 @@ export default function OrdersDesk({ initialItems = [], editId = "" }) {
               </button>
             </div>
             <div className="cms-drawer-body cms-form-grid">
-              <p className="cms-muted cms-span-2" style={{ margin: 0 }}>
-                Placed {formatWhenLong(editing.createdAt)}
-              </p>
-              <label>
-                <span>Status</span>
-                <select value={editing.status} onChange={(e) => setEditing((prev) => ({ ...prev, status: e.target.value }))}>
-                  {STATUS_OPTIONS.map((value) => (
-                    <option key={value} value={value}>
-                      {value}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>Payment</span>
-                <select
-                  value={editing.paymentStatus}
-                  onChange={(e) => setEditing((prev) => ({ ...prev, paymentStatus: e.target.value }))}
-                >
-                  {PAYMENT_OPTIONS.map((value) => (
-                    <option key={value} value={value}>
-                      {value}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="cms-span-2">
-                <span>Notes</span>
-                <textarea rows={3} value={editing.notes || ""} onChange={(e) => setEditing((prev) => ({ ...prev, notes: e.target.value }))} />
-              </label>
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Status</p>
+                <p className="cms-form-hint">Placed {formatWhenLong(editing.createdAt)}</p>
+                <CmsStatusRow
+                  status={editing.status}
+                  onStatusChange={(status) => setEditing((prev) => ({ ...prev, status }))}
+                  options={STATUS_OPTIONS.map((value) => ({ value, label: value }))}
+                  flags={[
+                    {
+                      key: "paid",
+                      label: "Paid",
+                      checked: editing.paymentStatus === "PAID",
+                      onChange: (on) =>
+                        setEditing((prev) => ({ ...prev, paymentStatus: on ? "PAID" : "PENDING" }))
+                    },
+                    {
+                      key: "confirm",
+                      label: "Confirmed",
+                      checked: editing.status === "CONFIRMED" || editing.status === "PACKED" || editing.status === "SHIPPED" || editing.status === "DELIVERED",
+                      onChange: (on) =>
+                        setEditing((prev) => ({
+                          ...prev,
+                          status: on
+                            ? prev.status === "NEW" || prev.status === "CANCELLED"
+                              ? "CONFIRMED"
+                              : prev.status
+                            : "NEW"
+                        }))
+                    }
+                  ]}
+                />
+                <label className="cms-field">
+                  Payment status
+                  <select
+                    value={editing.paymentStatus}
+                    onChange={(e) => setEditing((prev) => ({ ...prev, paymentStatus: e.target.value }))}
+                  >
+                    {PAYMENT_OPTIONS.map((value) => (
+                      <option key={value} value={value}>
+                        {value}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="cms-field">
+                  Notes
+                  <textarea
+                    rows={3}
+                    value={editing.notes || ""}
+                    onChange={(e) => setEditing((prev) => ({ ...prev, notes: e.target.value }))}
+                  />
+                </label>
+              </div>
 
-              <div className="cms-span-2" style={{ display: "grid", gap: 8 }}>
+              <div className="cms-form-section cms-span-2">
                 <p className="cms-form-section-title">Customer</p>
                 <strong>{editing.customerName}</strong>
                 <span className="cms-muted">{editing.customerPhone}</span>
@@ -380,7 +404,7 @@ export default function OrdersDesk({ initialItems = [], editId = "" }) {
                 {editing.address ? <span className="cms-muted">{editing.address}</span> : null}
               </div>
 
-              <div className="cms-span-2" style={{ display: "grid", gap: 8 }}>
+              <div className="cms-form-section cms-span-2">
                 <p className="cms-form-section-title">Items · {editing.totalAmount || "—"}</p>
                 {(editing.items || []).length === 0 ? (
                   <div className="cms-empty">No line items.</div>

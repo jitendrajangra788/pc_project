@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import CmsImageField from "@/components/CmsImageField";
+import CmsSeoFields from "@/components/CmsSeoFields";
+import CmsStatusRow from "@/components/CmsStatusRow";
 
 function blankSubService(serviceId = "") {
   return {
@@ -327,29 +329,50 @@ export default function SubServicesDesk({
                     <input value={editing.duration || ""} onChange={(e) => setEditing((p) => ({ ...p, duration: e.target.value }))} />
                   </label>
                   <label className="cms-field">
-                    Status
-                    <select value={editing.status || "DRAFT"} onChange={(e) => setEditing((p) => ({ ...p, status: e.target.value }))}>
-                      <option value="DRAFT">DRAFT</option>
-                      <option value="PUBLISHED">PUBLISHED</option>
-                      <option value="ARCHIVED">ARCHIVED</option>
-                    </select>
+                    Sort
+                    <input
+                      type="number"
+                      value={editing.sortOrder ?? 0}
+                      onChange={(e) => setEditing((p) => ({ ...p, sortOrder: Number(e.target.value) || 0 }))}
+                    />
                   </label>
                 </div>
+                <CmsStatusRow
+                  status={editing.status || "DRAFT"}
+                  onStatusChange={(status) => setEditing((p) => ({ ...p, status }))}
+                  flags={[
+                    {
+                      key: "active",
+                      label: "Active",
+                      checked: String(editing.status || "").toUpperCase() === "PUBLISHED",
+                      onChange: (on) =>
+                        setEditing((p) => ({ ...p, status: on ? "PUBLISHED" : "DRAFT" }))
+                    }
+                  ]}
+                />
                 <label className="cms-field">
                   Features (one per line)
                   <textarea rows={3} value={featuresText} onChange={(e) => setFeaturesText(e.target.value)} />
                 </label>
               </div>
-              <div className="cms-form-section cms-span-2">
-                <p className="cms-form-section-title">SEO</p>
-                <label className="cms-field">
-                  SEO title
-                  <input value={editing.seoTitle || ""} onChange={(e) => setEditing((p) => ({ ...p, seoTitle: e.target.value }))} />
-                </label>
-                <label className="cms-field">
-                  SEO description
-                  <textarea rows={2} value={editing.seoDescription || ""} onChange={(e) => setEditing((p) => ({ ...p, seoDescription: e.target.value }))} />
-                </label>
+              <div className="cms-span-2">
+                <CmsSeoFields
+                  compact
+                  slugPrefix="skypc.in/"
+                  value={{
+                    seoTitle: editing.seoTitle,
+                    seoDescription: editing.seoDescription,
+                    slug: editing.slug
+                  }}
+                  onChange={(next) =>
+                    setEditing((p) => ({
+                      ...p,
+                      seoTitle: next.seoTitle,
+                      seoDescription: next.seoDescription,
+                      slug: next.slug
+                    }))
+                  }
+                />
               </div>
             </div>
             <div className="cms-drawer-foot">

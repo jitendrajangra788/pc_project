@@ -22,7 +22,8 @@ export default function CmsSeoFields({
   slugLocked = false,
   slugPrefix = "skypc.in/",
   titleMax = 60,
-  descMax = 160
+  descMax = 160,
+  compact = false
 }) {
   const v = value || {};
 
@@ -78,62 +79,66 @@ export default function CmsSeoFields({
         </div>
       </div>
 
-      <div className="cms-form-section cms-span-2">
-        <p className="cms-form-section-title">Headings</p>
-        <p className="cms-form-hint">Optional overrides for the main H1 / H2 / H3 on this page.</p>
-        <div className="cms-form-grid" style={{ marginTop: 8 }}>
-          <label className="cms-field cms-span-2">
-            H1
-            <input value={v.h1 || ""} onChange={(e) => set("h1", e.target.value)} placeholder="Main page heading" />
-          </label>
-          <label className="cms-field">
-            H2
-            <input value={v.h2 || ""} onChange={(e) => set("h2", e.target.value)} placeholder="Secondary heading" />
-          </label>
-          <label className="cms-field">
-            H3
-            <input value={v.h3 || ""} onChange={(e) => set("h3", e.target.value)} placeholder="Supporting heading" />
-          </label>
-        </div>
-      </div>
+      {compact ? null : (
+        <>
+          <div className="cms-form-section cms-span-2">
+            <p className="cms-form-section-title">Headings</p>
+            <p className="cms-form-hint">Optional overrides for the main H1 / H2 / H3 on this page.</p>
+            <div className="cms-form-grid" style={{ marginTop: 8 }}>
+              <label className="cms-field cms-span-2">
+                H1
+                <input value={v.h1 || ""} onChange={(e) => set("h1", e.target.value)} placeholder="Main page heading" />
+              </label>
+              <label className="cms-field">
+                H2
+                <input value={v.h2 || ""} onChange={(e) => set("h2", e.target.value)} placeholder="Secondary heading" />
+              </label>
+              <label className="cms-field">
+                H3
+                <input value={v.h3 || ""} onChange={(e) => set("h3", e.target.value)} placeholder="Supporting heading" />
+              </label>
+            </div>
+          </div>
 
-      <div className="cms-form-section cms-span-2">
-        <p className="cms-form-section-title">Indexing</p>
-        <div className="cms-form-grid" style={{ marginTop: 8 }}>
-          <label className="cms-field cms-span-2">
-            Canonical URL
-            <input
-              value={v.canonicalUrl || ""}
-              onChange={(e) => set("canonicalUrl", e.target.value)}
-              placeholder="https://skypc.in/laptop-repair-durgapura-jaipur or /path"
-            />
-          </label>
-          <label className="cms-check-row cms-span-2">
-            <input
-              type="checkbox"
-              checked={Boolean(v.noIndex)}
-              onChange={(e) => set("noIndex", e.target.checked)}
-            />
-            <span>No-index — hide this page from Google</span>
-          </label>
-        </div>
-      </div>
+          <div className="cms-form-section cms-span-2">
+            <p className="cms-form-section-title">Indexing</p>
+            <div className="cms-form-grid" style={{ marginTop: 8 }}>
+              <label className="cms-field cms-span-2">
+                Canonical URL
+                <input
+                  value={v.canonicalUrl || ""}
+                  onChange={(e) => set("canonicalUrl", e.target.value)}
+                  placeholder="https://skypc.in/laptop-repair-durgapura-jaipur or /path"
+                />
+              </label>
+              <label className="cms-check-row cms-span-2">
+                <input
+                  type="checkbox"
+                  checked={Boolean(v.noIndex)}
+                  onChange={(e) => set("noIndex", e.target.checked)}
+                />
+                <span>No-index — hide this page from Google</span>
+              </label>
+            </div>
+          </div>
 
-      <div className="cms-form-section cms-span-2">
-        <p className="cms-form-section-title">Schema markup (JSON-LD)</p>
-        <p className="cms-form-hint">Optional LocalBusiness / Service / FAQ JSON. Leave blank to use built-in defaults.</p>
-        <label className="cms-field cms-span-2" style={{ marginTop: 8 }}>
-          JSON-LD
-          <textarea
-            className="cms-code-area"
-            rows={8}
-            value={v.schemaJson || ""}
-            onChange={(e) => set("schemaJson", e.target.value)}
-            placeholder={'{\n  "@context": "https://schema.org",\n  "@type": "LocalBusiness",\n  ...\n}'}
-            spellCheck={false}
-          />
-        </label>
-      </div>
+          <div className="cms-form-section cms-span-2">
+            <p className="cms-form-section-title">Schema markup (JSON-LD)</p>
+            <p className="cms-form-hint">Optional LocalBusiness / Service / FAQ JSON. Leave blank to use built-in defaults.</p>
+            <label className="cms-field cms-span-2" style={{ marginTop: 8 }}>
+              JSON-LD
+              <textarea
+                className="cms-code-area"
+                rows={8}
+                value={v.schemaJson || ""}
+                onChange={(e) => set("schemaJson", e.target.value)}
+                placeholder={'{\n  "@context": "https://schema.org",\n  "@type": "LocalBusiness",\n  ...\n}'}
+                spellCheck={false}
+              />
+            </label>
+          </div>
+        </>
+      )}
     </div>
   );
 }

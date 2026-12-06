@@ -1696,6 +1696,53 @@ button.cms-btn.cms-btn-primary.cms-login-submit {
   grid-column: 1 / -1;
 }
 
+/* Status + Active/Homepage cards (Services-style) */
+.cms-status-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.1fr) repeat(auto-fit, minmax(120px, 0.7fr));
+  gap: 12px;
+  align-items: end;
+  min-width: 0;
+  grid-column: 1 / -1;
+}
+
+.cms-status-row > .cms-field,
+.cms-status-row > .cms-status-select {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #31455f;
+}
+
+.cms-status-row > .cms-field > select,
+.cms-status-row > .cms-status-select > select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid #d5e0ee;
+  border-radius: 12px;
+  background: #fbfcfe;
+  color: var(--cms-ink);
+  font: inherit;
+  font-weight: 600;
+}
+
+.cms-status-row > .cms-check-row {
+  align-self: end;
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+@media (max-width: 720px) {
+  .cms-status-row {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+}
+
 .cms-split-3 > label,
 .cms-split-3 > .cms-field {
   display: grid;

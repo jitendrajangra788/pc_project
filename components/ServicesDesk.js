@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import CmsImageField from "@/components/CmsImageField";
 import CmsSeoFields from "@/components/CmsSeoFields";
+import CmsStatusRow from "@/components/CmsStatusRow";
 
 function blankService() {
   return {
@@ -370,24 +371,24 @@ export default function ServicesDesk({ initialItems = [], categories = [], openC
                   Features (one per line)
                   <textarea rows={4} value={featuresText} onChange={(e) => setFeaturesText(e.target.value)} />
                 </label>
-                <div className="cms-split-3">
-                  <label className="cms-field">
-                    Status
-                    <select value={editing.status || "DRAFT"} onChange={(e) => setEditing((p) => ({ ...p, status: e.target.value }))}>
-                      <option value="DRAFT">DRAFT</option>
-                      <option value="PUBLISHED">PUBLISHED</option>
-                      <option value="ARCHIVED">ARCHIVED</option>
-                    </select>
-                  </label>
-                  <label className="cms-check-row">
-                    <input type="checkbox" checked={editing.available !== false} onChange={(e) => setEditing((p) => ({ ...p, available: e.target.checked }))} />
-                    Active
-                  </label>
-                  <label className="cms-check-row">
-                    <input type="checkbox" checked={editing.showOnHomepage !== false} onChange={(e) => setEditing((p) => ({ ...p, showOnHomepage: e.target.checked }))} />
-                    Homepage
-                  </label>
-                </div>
+                <CmsStatusRow
+                  status={editing.status || "DRAFT"}
+                  onStatusChange={(status) => setEditing((p) => ({ ...p, status }))}
+                  flags={[
+                    {
+                      key: "available",
+                      label: "Active",
+                      checked: editing.available !== false,
+                      onChange: (available) => setEditing((p) => ({ ...p, available }))
+                    },
+                    {
+                      key: "homepage",
+                      label: "Homepage",
+                      checked: editing.showOnHomepage !== false,
+                      onChange: (showOnHomepage) => setEditing((p) => ({ ...p, showOnHomepage }))
+                    }
+                  ]}
+                />
               </div>
               <div className="cms-span-2">
                 <CmsSeoFields

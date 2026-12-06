@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import CmsImageField from "@/components/CmsImageField";
+import CmsStatusRow from "@/components/CmsStatusRow";
 
 function blankBrand() {
   return {
@@ -241,15 +242,19 @@ export default function BrandsManager({ initialItems = [] }) {
                       onChange={(e) => setEditing((prev) => ({ ...prev, sortOrder: Number(e.target.value) || 0 }))}
                     />
                   </label>
-                  <label className="cms-field">
-                    Status
-                    <select value={editing.status} onChange={(e) => setEditing((prev) => ({ ...prev, status: e.target.value }))}>
-                      <option value="PUBLISHED">Published</option>
-                      <option value="DRAFT">Draft</option>
-                      <option value="ARCHIVED">Archived</option>
-                    </select>
-                  </label>
                 </div>
+                <CmsStatusRow
+                  status={editing.status || "DRAFT"}
+                  onStatusChange={(status) => setEditing((prev) => ({ ...prev, status }))}
+                  flags={[
+                    {
+                      key: "active",
+                      label: "Active",
+                      checked: String(editing.status || "").toUpperCase() === "PUBLISHED",
+                      onChange: (on) => setEditing((prev) => ({ ...prev, status: on ? "PUBLISHED" : "DRAFT" }))
+                    }
+                  ]}
+                />
               </div>
               <div className="cms-form-section cms-span-2">
                 <p className="cms-form-section-title">Media</p>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import CmsImageField from "@/components/CmsImageField";
 import CmsSeoFields from "@/components/CmsSeoFields";
+import CmsStatusRow from "@/components/CmsStatusRow";
 
 function blankService() {
   return {
@@ -208,35 +209,24 @@ export default function ServiceForm({ initialItem = null, categories = [] }) {
           Features (one per line)
           <textarea rows={4} value={featuresText} onChange={(event) => setFeaturesText(event.target.value)} />
         </label>
-        <div className="cms-split-3">
-          <label className="cms-field">
-            Status
-            <select
-              value={editing.status || "DRAFT"}
-              onChange={(event) => setEditing((prev) => ({ ...prev, status: event.target.value }))}
-            >
-              <option value="DRAFT">DRAFT</option>
-              <option value="PUBLISHED">PUBLISHED</option>
-              <option value="ARCHIVED">ARCHIVED</option>
-            </select>
-          </label>
-          <label className="cms-check-row">
-            <input
-              type="checkbox"
-              checked={editing.available !== false}
-              onChange={(event) => setEditing((prev) => ({ ...prev, available: event.target.checked }))}
-            />
-            Active / available
-          </label>
-          <label className="cms-check-row">
-            <input
-              type="checkbox"
-              checked={editing.showOnHomepage !== false}
-              onChange={(event) => setEditing((prev) => ({ ...prev, showOnHomepage: event.target.checked }))}
-            />
-            Show on homepage
-          </label>
-        </div>
+        <CmsStatusRow
+          status={editing.status || "DRAFT"}
+          onStatusChange={(status) => setEditing((prev) => ({ ...prev, status }))}
+          flags={[
+            {
+              key: "available",
+              label: "Active",
+              checked: editing.available !== false,
+              onChange: (available) => setEditing((prev) => ({ ...prev, available }))
+            },
+            {
+              key: "homepage",
+              label: "Homepage",
+              checked: editing.showOnHomepage !== false,
+              onChange: (showOnHomepage) => setEditing((prev) => ({ ...prev, showOnHomepage }))
+            }
+          ]}
+        />
         <CmsSeoFields
           slugPrefix="skypc.in/services/"
           value={{
