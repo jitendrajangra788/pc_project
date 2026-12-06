@@ -46,6 +46,14 @@ function Icon({ name }) {
       </svg>
     );
   }
+  if (name === "confirm") {
+    return (
+      <svg {...common}>
+        <path d="M20 6 9 17l-5-5" />
+        <path d="M12 3v4M12 17v4M3 12h4M17 12h4" />
+      </svg>
+    );
+  }
   return (
     <svg {...common}>
       <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" />
@@ -82,6 +90,12 @@ export default function BookingActions({ id, status, compact = false }) {
 
   return (
     <div className={`bk-actions ${compact ? "is-compact" : ""}`}>
+      {status === "NEW" ? (
+        <button className="bk-btn bk-btn-done" type="button" disabled={busy} onClick={() => update("CONFIRMED")}>
+          <Icon name="confirm" />
+          <span>Confirm</span>
+        </button>
+      ) : null}
       {status !== "DONE" && status !== "CANCELLED" && status !== "ASSIGNED" ? (
         <button className="bk-btn bk-btn-soft" type="button" disabled={busy} onClick={() => update("ASSIGNED")}>
           <Icon name="assign" />

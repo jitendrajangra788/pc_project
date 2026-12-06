@@ -2,15 +2,26 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { playNotifySound, unlockNotifySound } from "@/lib/notify-sound";
 
 const STATUS_OPTIONS = ["NEW", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "CANCELLED"];
 const PAYMENT_OPTIONS = ["PENDING", "PAID", "REFUNDED"];
 
 function statusClass(status) {
   if (status === "NEW") return "warn";
+  if (status === "CONFIRMED") return "info";
   if (status === "CANCELLED") return "danger";
   if (status === "DELIVERED") return "ok";
   return "muted";
+}
+
+function soundKindForOrderStatus(status) {
+  const key = String(status || "").toUpperCase();
+  if (key === "CONFIRMED") return "book";
+  if (key === "DELIVERED") return "done";
+  if (key === "CANCELLED") return "cancel";
+  if (key === "PACKED" || key === "SHIPPED") return "assigned";
+  return "info";
 }
 
 function formatWhen(value) {
@@ -54,6 +65,7 @@ export default function OrdersDesk({ initialItems = [], editId = "" }) {
   const [error, setError] = useState("");
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [toast, setToast] = useState(null);
 
   useEffect(() => setItems(initialItems), [initialItems]);
 
@@ -107,6 +119,7 @@ export default function OrdersDesk({ initialItems = [], editId = "" }) {
     setBusyId(id);
     setError("");
     setMessage("");
+    await unlockNotifySound();
     const response = await fetch("/api/cms/orders", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -121,6 +134,16 @@ export default function OrdersDesk({ initialItems = [], editId = "" }) {
     setItems((prev) => prev.map((row) => (row.id === data.item.id ? data.item : row)));
     if (editing?.id === data.item.id) setEditing((prev) => ({ ...prev, ...data.item }));
     setMessage(`Order ${data.item.orderNumber} → ${data.item.status}`);
+    playNotifySound(soundKindForOrderStatus(data.item.status));
+    if (String(data.item.status).toUpperCase() === "CONFIRMED") {
+      const flash = {
+        id: `order-${data.item.id}-${Date.now()}`,
+        title: "Order confirmed",
+        detail: `${data.item.orderNumber || "Order"} · ${data.item.customerName || "Customer"}`
+      };
+      setToast(flash);
+      window.setTimeout(() => setToast((cur) => (cur?.id === flash.id ? null : cur)), 4500);
+    }
     router.refresh();
   }
 
@@ -169,6 +192,17 @@ export default function OrdersDesk({ initialItems = [], editId = "" }) {
 
   return (
     <div className="cms-blog-desk">
+      {toast ? (
+        <div className="cms-toast is-ringing is-assigned" role="status">
+          <span className="cms-toast-ico" aria-hidden="true">
+            🔔
+          </span>
+          <div>
+            <strong>{toast.title}</strong>
+            <span>{toast.detail}</span>
+          </div>
+        </div>
+      ) : null}
       <div className="cms-stat-row">
         <article className="cms-mini-stat">
           <span>Total</span>

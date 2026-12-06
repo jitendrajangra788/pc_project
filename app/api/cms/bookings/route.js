@@ -24,7 +24,7 @@ export async function PATCH(request) {
     const body = await request.json();
     const id = String(body.id || "");
     const status = String(body.status || "");
-    if (!id || !["NEW", "ASSIGNED", "DONE", "CANCELLED"].includes(status)) {
+    if (!id || !["NEW", "CONFIRMED", "ASSIGNED", "DONE", "CANCELLED"].includes(status)) {
       return jsonError("Invalid booking update", 400);
     }
 

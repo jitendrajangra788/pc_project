@@ -43,7 +43,7 @@ function statusTone(status) {
   const key = String(status || "NEW").toUpperCase();
   if (key === "DONE") return "ok";
   if (key === "CANCELLED") return "bad";
-  if (key === "ASSIGNED") return "assigned";
+  if (key === "ASSIGNED" || key === "CONFIRMED") return "assigned";
   return "new";
 }
 
@@ -52,6 +52,7 @@ function statusLabel(status) {
   if (key === "DONE") return "Completed";
   if (key === "CANCELLED") return "Cancelled";
   if (key === "ASSIGNED") return "Technician assigned";
+  if (key === "CONFIRMED") return "Confirmed";
   return "Open";
 }
 
@@ -59,8 +60,8 @@ function orderTimeline(status) {
   const key = String(status || "NEW").toUpperCase();
   const steps = [
     { id: "placed", label: "Booked" },
+    { id: "confirmed", label: "Confirmed" },
     { id: "assigned", label: "Assigned" },
-    { id: "visit", label: "Visit" },
     { id: "done", label: "Done" }
   ];
   if (key === "CANCELLED") {
@@ -84,10 +85,19 @@ function orderTimeline(status) {
   if (key === "ASSIGNED") {
     return {
       steps,
-      active: 2,
+      active: 3,
       cancelled: false,
       banner: "Technician assigned",
       next: "Your technician will visit at the confirmed time."
+    };
+  }
+  if (key === "CONFIRMED") {
+    return {
+      steps,
+      active: 2,
+      cancelled: false,
+      banner: "Order confirmed",
+      next: "SKYPC confirmed your booking. Technician assignment is next."
     };
   }
   return {
@@ -322,7 +332,7 @@ export default function CustomerAccount({ section = null }) {
         const id = String(item.id || "");
         const status = String(item.status || "NEW").toUpperCase();
         const prev = statusMapRef.current[id];
-        if (prev && prev !== status && ["ASSIGNED", "DONE", "CANCELLED"].includes(status)) {
+        if (prev && prev !== status && ["CONFIRMED", "ASSIGNED", "DONE", "CANCELLED"].includes(status)) {
           const label = notifyLabelForStatus(status);
           playNotifySound(label.kind);
           setStatusToast({
@@ -590,15 +600,16 @@ export default function CustomerAccount({ section = null }) {
 
   const openCount = useMemo(
     () =>
-      bookings.filter((item) => ["NEW", "ASSIGNED"].includes(String(item.status || "NEW").toUpperCase()))
-        .length,
+      bookings.filter((item) =>
+        ["NEW", "CONFIRMED", "ASSIGNED"].includes(String(item.status || "NEW").toUpperCase())
+      ).length,
     [bookings]
   );
 
   const pastCount = useMemo(
     () =>
       bookings.filter(
-        (item) => !["NEW", "ASSIGNED"].includes(String(item.status || "NEW").toUpperCase())
+        (item) => !["NEW", "CONFIRMED", "ASSIGNED"].includes(String(item.status || "NEW").toUpperCase())
       ).length,
     [bookings]
   );
@@ -653,12 +664,12 @@ export default function CustomerAccount({ section = null }) {
   const filteredBookings = useMemo(() => {
     if (bookingFilter === "open") {
       return bookings.filter((item) =>
-        ["NEW", "ASSIGNED"].includes(String(item.status || "NEW").toUpperCase())
+        ["NEW", "CONFIRMED", "ASSIGNED"].includes(String(item.status || "NEW").toUpperCase())
       );
     }
     if (bookingFilter === "past") {
       return bookings.filter(
-        (item) => !["NEW", "ASSIGNED"].includes(String(item.status || "NEW").toUpperCase())
+        (item) => !["NEW", "CONFIRMED", "ASSIGNED"].includes(String(item.status || "NEW").toUpperCase())
       );
     }
     return bookings;
@@ -1711,7 +1722,7 @@ export default function CustomerAccount({ section = null }) {
               {filteredBookings.map((item) => {
                 const timeline = orderTimeline(item.status);
                 const statusKey = String(item.status || "NEW").toUpperCase();
-                const isOpen = statusKey === "NEW" || statusKey === "ASSIGNED";
+                const isOpen = statusKey === "NEW" || statusKey === "CONFIRMED" || statusKey === "ASSIGNED";
                 const isDone = statusKey === "DONE";
                 const alreadyReviewed = reviewedIds.includes(item.id);
                 return (
