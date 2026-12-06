@@ -21,7 +21,7 @@ export default async function AdminBrandsPage() {
   return (
     <CmsShell
       title="Brands"
-      lead="Device brands for service booking (Dell, HP, Apple…). Upload logos and set groups here."
+      lead="Published brands appear on the live Select brand step. Set group (laptop / desktop / printer) so the right services show them."
       actions={
         <>
           <Link className="cms-btn cms-btn-ghost" href="/admin/categories">

@@ -4,10 +4,12 @@ import { safeReadLegacy } from "../../lib/legacy";
 import {
   getCachedCmsPageSeo,
   getCachedPublishedCategories,
-  getCachedPublishedServices
+  getCachedPublishedServices,
+  getCachedPublishedBrands
 } from "../../lib/cms-cache";
 import { applySeoHeadings, legacyPageMetadata, pageMetadata } from "../../lib/seo";
 import { applyServicesToHtml, injectCategoriesData } from "../../lib/services";
+import { injectBrandsData } from "../../lib/brands";
 
 export const revalidate = 300;
 
@@ -29,9 +31,10 @@ export async function generateMetadata() {
 
 export default async function ServicesPage() {
   const page = safeReadLegacy("services/index.html");
-  const [services, categories, seo] = await Promise.all([
+  const [services, categories, brands, seo] = await Promise.all([
     getCachedPublishedServices(),
     getCachedPublishedCategories(),
+    getCachedPublishedBrands(),
     getCachedCmsPageSeo("services")
   ]);
   let html = services.length
@@ -39,6 +42,9 @@ export default async function ServicesPage() {
     : page.html;
   if (categories.length) {
     html = injectCategoriesData(html, categories);
+  }
+  if (brands.length) {
+    html = injectBrandsData(html, brands);
   }
   if (seo) html = applySeoHeadings(html, seo);
   return (

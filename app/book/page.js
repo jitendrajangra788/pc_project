@@ -1,8 +1,9 @@
 import SiteFrame from "../../components/SiteFrame";
 import { safeReadLegacy } from "../../lib/legacy";
 import { legacyPageMetadata } from "../../lib/seo";
-import { getCachedPublishedCategories } from "../../lib/cms-cache";
+import { getCachedPublishedCategories, getCachedPublishedBrands } from "../../lib/cms-cache";
 import { injectCategoriesData } from "../../lib/services";
+import { injectBrandsData } from "../../lib/brands";
 
 export const revalidate = 60;
 
@@ -13,9 +14,12 @@ export function generateMetadata() {
 
 export default async function BookPage() {
   const page = safeReadLegacy("book/index.html");
-  const categories = await getCachedPublishedCategories();
-  const html = categories.length
-    ? injectCategoriesData(page.html, categories)
-    : page.html;
+  const [categories, brands] = await Promise.all([
+    getCachedPublishedCategories(),
+    getCachedPublishedBrands()
+  ]);
+  let html = page.html;
+  if (categories.length) html = injectCategoriesData(html, categories);
+  if (brands.length) html = injectBrandsData(html, brands);
   return <SiteFrame html={html} kind="site" />;
 }

@@ -13,9 +13,11 @@ import {
   getCachedHomepageServices,
   getCachedPublicBlogCards,
   getCachedPublishedBanners,
-  getCachedPublishedReviews
+  getCachedPublishedReviews,
+  getCachedPublishedBrands
 } from "../lib/cms-cache";
 import { applyServicesToHtml, injectCategoriesData } from "../lib/services";
+import { injectBrandsData } from "../lib/brands";
 import { applyBlogListToHtml, ensureLegacyBlogPostsImported } from "../lib/blog";
 import { applyHomeBannersToHtml, applyHomeReviewsToHtml } from "../lib/commerce";
 
@@ -49,13 +51,14 @@ export default async function HomePage() {
   const legacy = safeReadLegacy("index.html");
   try {
     await ensureLegacyBlogPostsImported();
-    const [home, services, categories, blogCards, banners, reviews] = await Promise.all([
+    const [home, services, categories, blogCards, banners, reviews, brands] = await Promise.all([
       getCachedPublishedHome(),
       getCachedHomepageServices(),
       getCachedPublishedCategories(),
       getCachedPublicBlogCards(),
       getCachedPublishedBanners(),
-      getCachedPublishedReviews()
+      getCachedPublishedReviews(),
+      getCachedPublishedBrands()
     ]);
     let html = home ? applyHomepageToHtml(legacy.html, home) : legacy.html;
     if (banners.length) {
@@ -66,6 +69,9 @@ export default async function HomePage() {
     }
     if (categories.length) {
       html = injectCategoriesData(html, categories);
+    }
+    if (brands.length) {
+      html = injectBrandsData(html, brands);
     }
     if (reviews.length) {
       html = applyHomeReviewsToHtml(html, reviews);

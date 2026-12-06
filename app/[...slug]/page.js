@@ -5,9 +5,11 @@ import { pageMetadata } from "../../lib/seo";
 import {
   getCachedPublishedCategories,
   getCachedPublishedHome,
-  getCachedHomepageServices
+  getCachedHomepageServices,
+  getCachedPublishedBrands
 } from "../../lib/cms-cache";
 import { applyServicesToHtml, injectCategoriesData } from "../../lib/services";
+import { injectBrandsData } from "../../lib/brands";
 
 export const revalidate = 60;
 
@@ -37,10 +39,11 @@ export async function generateMetadata() {
 export default async function FlowShellPage() {
   const legacy = safeReadLegacy("index.html");
   try {
-    const [home, services, categories] = await Promise.all([
+    const [home, services, categories, brands] = await Promise.all([
       getCachedPublishedHome(),
       getCachedHomepageServices(),
-      getCachedPublishedCategories()
+      getCachedPublishedCategories(),
+      getCachedPublishedBrands()
     ]);
     let html = home ? applyHomepageToHtml(legacy.html, home) : legacy.html;
     if (services.length) {
@@ -48,6 +51,9 @@ export default async function FlowShellPage() {
     }
     if (categories.length) {
       html = injectCategoriesData(html, categories);
+    }
+    if (brands.length) {
+      html = injectBrandsData(html, brands);
     }
     return <SiteFrame html={html} kind="site" />;
   } catch (error) {

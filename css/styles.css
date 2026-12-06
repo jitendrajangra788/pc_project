@@ -5343,6 +5343,25 @@ body.has-flow-page .wa-float {
   font-size: 16px;
   font-weight: 820;
   letter-spacing: -0.03em;
+  overflow: hidden;
+}
+
+.flow-brand-mark.has-logo {
+  background: #fff;
+  border: 1px solid #e7ebf0;
+  padding: 4px;
+}
+
+.flow-brand-mark.has-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.flow-brand:hover .flow-brand-mark.has-logo {
+  background: #fff;
+  border-color: #c9b6e4;
 }
 
 .flow-brand strong {

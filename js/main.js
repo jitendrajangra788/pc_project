@@ -85,6 +85,8 @@ const LAPTOP_BRANDS = ["Dell", "HP", "Lenovo", "Apple", "Asus", "Acer", "Other"]
 const DESKTOP_BRANDS = ["Dell", "HP", "Lenovo", "Custom PC", "Apple", "Other"];
 const PRINTER_BRANDS = ["HP", "Canon", "Epson", "Brother", "Other"];
 const PLACE_TYPES = ["Home", "Shop", "Office", "Other"];
+/** CMS published brands keyed by name — logos + groups for Select brand step. */
+let cmsBrandMeta = Object.create(null);
 
 const FLOW_ICONS = {
   screen:
@@ -1053,6 +1055,79 @@ function openFlowIssueDetails(issueId) {
 
 function brandHintFor(brand) {
   return FLOW_BRAND_HINTS[brand] || "Tap to continue";
+}
+
+function brandNamesForGroups(groups, fallback) {
+  const wanted = new Set((groups || []).map((g) => String(g || "").toLowerCase()));
+  const names = Object.keys(cmsBrandMeta)
+    .map((name) => cmsBrandMeta[name])
+    .filter((row) => {
+      const group = String(row.group || "general").toLowerCase();
+      return wanted.has(group) || group === "general";
+    })
+    .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0) || String(a.name).localeCompare(String(b.name)))
+    .map((row) => row.name)
+    .filter(Boolean);
+  if (!names.length) return fallback.slice();
+  // Keep "Other" last when present.
+  const other = names.filter((n) => /^other$/i.test(n));
+  const rest = names.filter((n) => !/^other$/i.test(n));
+  return rest.concat(other);
+}
+
+function applyCmsBrandsToFlows() {
+  if (serviceFlows["Laptop Services"]) {
+    serviceFlows["Laptop Services"].brands = brandNamesForGroups(["laptop"], LAPTOP_BRANDS);
+  }
+  if (serviceFlows["Computer Services"]) {
+    serviceFlows["Computer Services"].brands = brandNamesForGroups(["desktop", "laptop"], DESKTOP_BRANDS);
+  }
+  if (serviceFlows["Printer Services"]) {
+    serviceFlows["Printer Services"].brands = brandNamesForGroups(["printer"], PRINTER_BRANDS);
+  }
+}
+
+function hydrateCmsBrands(list) {
+  const rows = Array.isArray(list) ? list : [];
+  cmsBrandMeta = Object.create(null);
+  rows.forEach((row) => {
+    if (!row || !row.name) return;
+    if (String(row.status || "PUBLISHED").toUpperCase() === "DRAFT") return;
+    if (String(row.status || "").toUpperCase() === "ARCHIVED") return;
+    cmsBrandMeta[row.name] = {
+      name: row.name,
+      slug: row.slug || "",
+      logoUrl: row.logoUrl || "",
+      group: row.group || "general",
+      sortOrder: Number(row.sortOrder) || 0
+    };
+  });
+  applyCmsBrandsToFlows();
+}
+
+function loadCmsBrandsFromDom() {
+  const node = document.getElementById("cms-brands-data");
+  if (!node) return false;
+  try {
+    const list = JSON.parse(node.textContent || "[]");
+    if (!Array.isArray(list) || !list.length) return false;
+    hydrateCmsBrands(list);
+    return true;
+  } catch (error) {
+    console.warn("cms brands hydrate failed", error);
+    return false;
+  }
+}
+
+async function fetchCmsBrands() {
+  try {
+    const response = await fetch("/api/catalog/brands", { headers: { Accept: "application/json" } });
+    if (!response.ok) return;
+    const data = await response.json();
+    if (Array.isArray(data?.items) && data.items.length) hydrateCmsBrands(data.items);
+  } catch (error) {
+    console.warn("cms brands fetch failed", error);
+  }
 }
 
 const serviceFlows = {
@@ -3864,9 +3939,15 @@ function renderServiceFlow() {
       btn.type = "button";
       btn.className = "flow-brand";
       btn.dataset.flowBrand = brand;
+      const meta = cmsBrandMeta[brand] || {};
       const initial = String(brand || "?").trim().charAt(0).toUpperCase() || "?";
+      const mark = meta.logoUrl
+        ? '<span class="flow-brand-mark has-logo" aria-hidden="true"><img src="' +
+            escapeFlowText(meta.logoUrl) +
+            '" alt=""></span>'
+        : '<span class="flow-brand-mark" aria-hidden="true">' + escapeFlowText(initial) + "</span>";
       btn.innerHTML =
-        '<span class="flow-brand-mark" aria-hidden="true">' + escapeFlowText(initial) + "</span>" +
+        mark +
         "<strong>" + escapeFlowText(brand) + "</strong>" +
         '<span class="flow-brand-hint">' + escapeFlowText(brandHintFor(brand)) + "</span>";
       grid.append(btn);
@@ -5244,6 +5325,7 @@ function softRefreshSite() {
   // Soft Next remount: refresh CMS + refs without stacking global listeners.
   hydrateCmsServices();
   hydrateCmsCategories();
+  if (!loadCmsBrandsFromDom()) fetchCmsBrands();
   refreshSiteDomRefs();
   wireHeaderAccountMenu();
   syncHeaderAccount();
@@ -5306,6 +5388,7 @@ export function bootSite() {
   siteBootedOnce = true;
   hydrateCmsServices();
   hydrateCmsCategories();
+  if (!loadCmsBrandsFromDom()) fetchCmsBrands();
   wireHeaderAccountMenu();
   hydrateCustomerSession().then(() => {
     syncHeaderAccount();

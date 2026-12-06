@@ -2,7 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { jsonError, requireAdmin, slugify, writeAudit } from "@/lib/cms";
 import { serializeBrand } from "@/lib/brands";
-import { revalidateCmsProducts } from "@/lib/cms-revalidate";
+import { revalidateCmsBrands, revalidateCmsProducts } from "@/lib/cms-revalidate";
 
 const brandSchema = z.object({
   id: z.string().optional(),
@@ -48,6 +48,7 @@ export async function POST(request) {
       entityId: created.id
     });
     revalidateCmsProducts();
+    revalidateCmsBrands();
     return Response.json({ item: serializeBrand(created) }, { status: 201 });
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Invalid brand payload", 400);
@@ -79,6 +80,7 @@ export async function PUT(request) {
       entityId: updated.id
     });
     revalidateCmsProducts();
+    revalidateCmsBrands();
     return Response.json({ item: serializeBrand(updated) });
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Invalid brand payload", 400);
@@ -101,6 +103,7 @@ export async function DELETE(request) {
       entityId: id
     });
     revalidateCmsProducts();
+    revalidateCmsBrands();
     return Response.json({ ok: true });
   } catch (error) {
     return jsonError(error.message || "Failed to delete brand", error.status || 500);
