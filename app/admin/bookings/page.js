@@ -33,6 +33,7 @@ function shortId(id) {
 
 function statusClass(status) {
   if (status === "NEW") return "warn";
+  if (status === "ASSIGNED") return "info";
   if (status === "CANCELLED") return "danger";
   return "ok";
 }
@@ -48,18 +49,20 @@ export default async function AdminBookingsPage({ searchParams }) {
   const counts = {
     all: items.length,
     new: items.filter((row) => row.status === "NEW").length,
+    assigned: items.filter((row) => row.status === "ASSIGNED").length,
     done: items.filter((row) => row.status === "DONE").length,
     cancelled: items.filter((row) => row.status === "CANCELLED").length
   };
 
   const visible =
-    filter === "NEW" || filter === "DONE" || filter === "CANCELLED"
+    filter === "NEW" || filter === "ASSIGNED" || filter === "DONE" || filter === "CANCELLED"
       ? items.filter((row) => row.status === filter)
       : items;
 
   const tabs = [
     { key: "all", label: "All", count: counts.all, href: "/admin/bookings" },
     { key: "NEW", label: "New", count: counts.new, href: "/admin/bookings?status=NEW" },
+    { key: "ASSIGNED", label: "Assigned", count: counts.assigned, href: "/admin/bookings?status=ASSIGNED" },
     { key: "DONE", label: "Done", count: counts.done, href: "/admin/bookings?status=DONE" },
     { key: "CANCELLED", label: "Cancelled", count: counts.cancelled, href: "/admin/bookings?status=CANCELLED" }
   ];
@@ -86,6 +89,10 @@ export default async function AdminBookingsPage({ searchParams }) {
           <strong>{counts.new}</strong>
         </article>
         <article className="bk-stat">
+          <span>Assigned</span>
+          <strong>{counts.assigned}</strong>
+        </article>
+        <article className="bk-stat">
           <span>Done</span>
           <strong>{counts.done}</strong>
         </article>
@@ -109,7 +116,7 @@ export default async function AdminBookingsPage({ searchParams }) {
             {tabs.map((tab) => {
               const isOn =
                 tab.key === "all"
-                  ? filter !== "NEW" && filter !== "DONE" && filter !== "CANCELLED"
+                  ? filter !== "NEW" && filter !== "ASSIGNED" && filter !== "DONE" && filter !== "CANCELLED"
                   : filter === tab.key;
               return (
                 <Link

@@ -1070,7 +1070,7 @@ h2 { font-size: clamp(1.7rem, 3vw, 2.35rem); }
   align-self: end;
   height: 100%;
   min-height: 280px;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .hero-slide-media img {
@@ -9966,6 +9966,80 @@ body.has-flow-page .wa-float {
   font-weight: 700;
 }
 
+.account-status-toast {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  z-index: 90;
+  display: grid;
+  gap: 2px;
+  width: min(360px, calc(100vw - 24px));
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid #d0d5dd;
+  background: #fff;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.18);
+  transform: translateX(-50%);
+}
+
+.account-status-toast strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.account-status-toast span {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.account-status-toast.is-cancel {
+  border-color: #fecdca;
+  background: #fff5f5;
+}
+
+.account-status-toast.is-done {
+  border-color: #abefc6;
+  background: #f3faf6;
+}
+
+.account-status-toast.is-assigned {
+  border-color: #b2ddff;
+  background: #f0f7ff;
+}
+
+.account-review-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: end center;
+  padding: 16px;
+  background: rgba(8, 16, 30, 0.45);
+}
+
+.account-review-card {
+  width: min(440px, 100%);
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px 18px 14px 14px;
+  background: #fff;
+  box-shadow: 0 20px 48px rgba(11, 33, 68, 0.22);
+}
+
+.account-review-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.account-review-head p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .account-error {
   color: #c62828;
   font-size: 13px;
@@ -10949,7 +11023,7 @@ body.has-flow-page .wa-float {
   .menu-btn { display: inline-grid; }
 
   .header-inner {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
     overflow: visible;
@@ -10967,7 +11041,7 @@ body.has-flow-page .wa-float {
     flex: 0 1 auto;
     width: auto;
     min-width: 0;
-    max-width: min(28vw, 110px);
+    max-width: min(36vw, 140px);
     min-height: 36px;
     padding: 0 10px;
     gap: 5px;
@@ -10980,12 +11054,14 @@ body.has-flow-page .wa-float {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* Row 2: search full width — avoids loc/search/actions overlap on tablets + phones */
   .header-search {
-    flex: 1 1 auto;
-    order: 0;
+    flex: 1 1 100%;
+    order: 5;
     max-width: none;
-    min-width: 72px;
-    z-index: 3;
+    min-width: 0;
+    width: 100%;
+    z-index: 4;
   }
   .header-search-field {
     min-height: 40px;
@@ -11002,7 +11078,7 @@ body.has-flow-page .wa-float {
     align-items: center;
     flex: 0 0 auto;
     gap: 5px;
-    margin-left: 0;
+    margin-left: auto;
     z-index: 2;
   }
   .header-actions .theme-toggle {
@@ -11214,14 +11290,25 @@ body.has-flow-page .wa-float {
     max-width: none;
   }
   .post {
-    padding: 18px 0 48px;
+    padding: 10px 0 48px;
   }
   .post-wrap {
-    padding: 16px;
-    border-radius: 16px;
+    padding: 14px 4px;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
   }
   .post h1 {
     font-size: 1.35rem;
+  }
+  .post-photo-hero {
+    width: 100%;
+    margin: 0 0 12px;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .post-photo img {
+    max-height: min(42vh, 280px);
   }
   .about-follow {
     flex-direction: column;
@@ -12506,12 +12593,13 @@ body.has-flow-page .wa-float {
 }
 
 .post-modern .post-top {
-  padding-top: 10px;
+  padding-top: 0;
   margin-bottom: 8px;
 }
 
 .post-modern .post-top .post-wrap {
   width: min(860px, calc(100% - 32px));
+  margin-top: 8px;
 }
 
 .crumbs {
@@ -12585,7 +12673,7 @@ body.has-flow-page .wa-float {
 
 .post-photo-hero {
   width: min(1100px, calc(100% - 32px));
-  margin: 8px auto 34px;
+  margin: 0 auto 18px;
   border-radius: 24px;
   box-shadow: 0 18px 48px rgba(11, 33, 68, 0.14);
 }
@@ -12593,8 +12681,11 @@ body.has-flow-page .wa-float {
 .post-photo img {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  max-height: min(62vh, 560px);
+  aspect-ratio: auto;
+  height: auto;
   object-fit: cover;
+  object-position: center;
 }
 
 .post-prose {
@@ -12650,7 +12741,22 @@ body.has-flow-page .wa-float {
   width: 100%;
   height: auto;
   max-height: 640px;
-  object-fit: cover;
+  object-fit: contain;
+  margin-inline: auto;
+  background: color-mix(in srgb, var(--blue) 4%, transparent);
+}
+
+.post-inline-media.is-sized {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: transparent;
+  border: 0;
+}
+
+.post-inline-media.is-sized img {
+  max-width: 100%;
+  max-height: none;
 }
 
 .post-inline-media figcaption {
@@ -12824,11 +12930,41 @@ body.has-flow-page .wa-float {
   }
 
   .post-photo-hero {
-    border-radius: 18px;
+    width: calc(100% - 24px);
+    margin: 0 auto 14px;
+    border-radius: 16px;
+  }
+
+  .post-photo img {
+    max-height: min(48vh, 360px);
+  }
+
+  .post-modern .post-top .post-wrap {
+    width: min(860px, calc(100% - 24px));
+  }
+
+  .post-inline-media {
+    margin: 20px 0;
+    border-radius: 14px;
+  }
+
+  .post-inline-media img,
+  .post-inline-media video {
+    max-height: min(52vh, 420px);
+    object-fit: contain;
+  }
+
+  .post-prose {
+    font-size: 15.5px;
+    line-height: 1.65;
   }
 
   .post-cta {
     padding: 20px;
+  }
+
+  .post-cta .row {
+    flex-direction: column;
   }
 
   .post-cta .row .btn {
@@ -15546,6 +15682,30 @@ html[data-theme="dark"] .support-wa {
 
 html[data-theme="dark"] .support-wa {
   color: #14914a !important;
+}
+
+html[data-theme="dark"] .account-status-toast,
+html[data-theme="dark"] .account-review-card {
+  background: #121a2a !important;
+  border-color: #2a3a55 !important;
+  color: #e8eef8 !important;
+}
+
+html[data-theme="dark"] .account-status-toast strong,
+html[data-theme="dark"] .account-review-head strong {
+  color: #e8eef8 !important;
+}
+
+html[data-theme="dark"] .account-review-card select,
+html[data-theme="dark"] .account-review-card textarea {
+  background: #0c1320 !important;
+  border-color: #2a3a55 !important;
+  color: #e8eef8 !important;
+}
+
+html[data-theme="dark"] .post-inline-media {
+  background: #121a2a !important;
+  border-color: #2a3a55 !important;
 }
 
 

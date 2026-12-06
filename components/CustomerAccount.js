@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import AccountLoading from "@/components/AccountLoading";
 import { formatFullAddress } from "@/lib/geo-format";
+import { notifyLabelForStatus, playNotifySound } from "@/lib/notify-sound";
 
 const LocationMapPicker = dynamic(() => import("@/components/LocationMapPicker"), {
   ssr: false,
@@ -42,6 +43,7 @@ function statusTone(status) {
   const key = String(status || "NEW").toUpperCase();
   if (key === "DONE") return "ok";
   if (key === "CANCELLED") return "bad";
+  if (key === "ASSIGNED") return "assigned";
   return "new";
 }
 
@@ -49,6 +51,7 @@ function statusLabel(status) {
   const key = String(status || "NEW").toUpperCase();
   if (key === "DONE") return "Completed";
   if (key === "CANCELLED") return "Cancelled";
+  if (key === "ASSIGNED") return "Technician assigned";
   return "Open";
 }
 
@@ -56,7 +59,7 @@ function orderTimeline(status) {
   const key = String(status || "NEW").toUpperCase();
   const steps = [
     { id: "placed", label: "Booked" },
-    { id: "confirm", label: "Confirmed" },
+    { id: "assigned", label: "Assigned" },
     { id: "visit", label: "Visit" },
     { id: "done", label: "Done" }
   ];
@@ -72,10 +75,19 @@ function orderTimeline(status) {
   if (key === "DONE") {
     return {
       steps,
-      active: 3,
+      active: 4,
       cancelled: false,
       banner: "Visit completed",
-      next: "Need the same service again? Tap Book again."
+      next: "Share a quick review of this visit."
+    };
+  }
+  if (key === "ASSIGNED") {
+    return {
+      steps,
+      active: 2,
+      cancelled: false,
+      banner: "Technician assigned",
+      next: "Your technician will visit at the confirmed time."
     };
   }
   return {
@@ -290,9 +302,53 @@ export default function CustomerAccount({ section = null }) {
   const [savingProfile, setSavingProfile] = useState(false);
   const [mapPicker, setMapPicker] = useState({ open: false, target: "signup" });
   const [notice, setNotice] = useState("");
+  const [statusToast, setStatusToast] = useState(null);
+  const [reviewFor, setReviewFor] = useState(null);
+  const [reviewForm, setReviewForm] = useState({ rating: 5, comment: "", busy: false, error: "" });
+  const [reviewedIds, setReviewedIds] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("skypc-reviewed-bookings") || "[]");
+    } catch {
+      return [];
+    }
+  });
+  const statusMapRef = useRef({});
+  const statusPrimedRef = useRef(false);
 
-  const loadBookings = useCallback(async () => {
-    setLoadingBooks(true);
+  const applyBookingItems = useCallback((items, { announce = false } = {}) => {
+    const list = Array.isArray(items) ? items : [];
+    if (announce && statusPrimedRef.current) {
+      for (const item of list) {
+        const id = String(item.id || "");
+        const status = String(item.status || "NEW").toUpperCase();
+        const prev = statusMapRef.current[id];
+        if (prev && prev !== status && ["ASSIGNED", "DONE", "CANCELLED"].includes(status)) {
+          const label = notifyLabelForStatus(status);
+          playNotifySound(label.kind);
+          setStatusToast({
+            id: `${id}-${status}`,
+            title: label.title,
+            detail: item.service || "Your booking"
+          });
+          window.setTimeout(
+            () => setStatusToast((cur) => (cur?.id === `${id}-${status}` ? null : cur)),
+            5000
+          );
+        }
+        statusMapRef.current[id] = status;
+      }
+    } else {
+      for (const item of list) {
+        statusMapRef.current[String(item.id || "")] = String(item.status || "NEW").toUpperCase();
+      }
+      statusPrimedRef.current = true;
+    }
+    setBookings(list);
+    storeBookingsCache(list);
+  }, []);
+
+  const loadBookings = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoadingBooks(true);
     try {
       const response = await fetch("/api/customer/bookings", {
         headers: { Accept: "application/json" }
@@ -305,9 +361,7 @@ export default function CustomerAccount({ section = null }) {
       }
       if (!response.ok) throw new Error(data.error || "Could not load bookings");
       setCustomer(data.customer || null);
-      const items = Array.isArray(data.items) ? data.items : [];
-      setBookings(items);
-      storeBookingsCache(items);
+      applyBookingItems(Array.isArray(data.items) ? data.items : [], { announce: silent });
       setProfile({
         name: data.customer?.name || "",
         email: data.customer?.email || "",
@@ -320,11 +374,11 @@ export default function CustomerAccount({ section = null }) {
       });
       storeCustomer(data.customer);
     } catch (error) {
-      setNotice(error.message || "Could not load bookings");
+      if (!silent) setNotice(error.message || "Could not load bookings");
     } finally {
-      setLoadingBooks(false);
+      if (!silent) setLoadingBooks(false);
     }
-  }, []);
+  }, [applyBookingItems]);
 
   const loadServices = useCallback(async () => {
     setLoadingServices(true);
@@ -435,8 +489,7 @@ export default function CustomerAccount({ section = null }) {
           storeCustomer(null);
         } else if (booksPack.ok) {
           const items = Array.isArray(booksPack.data.items) ? booksPack.data.items : [];
-          setBookings(items);
-          storeBookingsCache(items);
+          applyBookingItems(items, { announce: false });
           if (booksPack.data.customer?.phone) {
             setCustomer(booksPack.data.customer);
             setProfile({
@@ -473,7 +526,15 @@ export default function CustomerAccount({ section = null }) {
     return () => {
       alive = false;
     };
-  }, [section, activePage, loadBookings, loadServices]);
+  }, [section, activePage, loadBookings, loadServices, applyBookingItems]);
+
+  useEffect(() => {
+    if (!customer?.phone) return undefined;
+    const timer = setInterval(() => {
+      loadBookings({ silent: true });
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [customer?.phone, loadBookings]);
 
   useEffect(() => {
     if (!(signup.cooldown > 0 || forgot.cooldown > 0)) return undefined;
@@ -521,12 +582,17 @@ export default function CustomerAccount({ section = null }) {
   }, [customer?.phone, mode, signupStep]);
 
   const openCount = useMemo(
-    () => bookings.filter((item) => String(item.status || "NEW").toUpperCase() === "NEW").length,
+    () =>
+      bookings.filter((item) => ["NEW", "ASSIGNED"].includes(String(item.status || "NEW").toUpperCase()))
+        .length,
     [bookings]
   );
 
   const pastCount = useMemo(
-    () => bookings.filter((item) => String(item.status || "NEW").toUpperCase() !== "NEW").length,
+    () =>
+      bookings.filter(
+        (item) => !["NEW", "ASSIGNED"].includes(String(item.status || "NEW").toUpperCase())
+      ).length,
     [bookings]
   );
 
@@ -579,10 +645,14 @@ export default function CustomerAccount({ section = null }) {
 
   const filteredBookings = useMemo(() => {
     if (bookingFilter === "open") {
-      return bookings.filter((item) => String(item.status || "NEW").toUpperCase() === "NEW");
+      return bookings.filter((item) =>
+        ["NEW", "ASSIGNED"].includes(String(item.status || "NEW").toUpperCase())
+      );
     }
     if (bookingFilter === "past") {
-      return bookings.filter((item) => String(item.status || "NEW").toUpperCase() !== "NEW");
+      return bookings.filter(
+        (item) => !["NEW", "ASSIGNED"].includes(String(item.status || "NEW").toUpperCase())
+      );
     }
     return bookings;
   }, [bookings, bookingFilter]);
@@ -847,6 +917,49 @@ export default function CustomerAccount({ section = null }) {
       router.push(nextPath || "/account/orders");
     } catch (error) {
       setForgot((prev) => ({ ...prev, busy: false, error: error.message || "Reset failed." }));
+    }
+  }
+
+  async function submitReview(event) {
+    event.preventDefault();
+    if (!reviewFor?.id) return;
+    const comment = String(reviewForm.comment || "").trim();
+    if (comment.length < 3) {
+      setReviewForm((prev) => ({ ...prev, error: "Write a short review (min 3 characters)" }));
+      return;
+    }
+    setReviewForm((prev) => ({ ...prev, busy: true, error: "" }));
+    try {
+      const response = await fetch("/api/customer/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          bookingId: reviewFor.id,
+          rating: Number(reviewForm.rating) || 5,
+          comment,
+          about: reviewFor.service || ""
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok && response.status !== 409) {
+        throw new Error(data.error || "Could not save review");
+      }
+      const nextIds = Array.from(new Set([...(reviewedIds || []), reviewFor.id]));
+      setReviewedIds(nextIds);
+      try {
+        localStorage.setItem("skypc-reviewed-bookings", JSON.stringify(nextIds));
+      } catch {
+        /* ignore */
+      }
+      setReviewFor(null);
+      setReviewForm({ rating: 5, comment: "", busy: false, error: "" });
+      setNotice("Thanks — your review was submitted");
+    } catch (error) {
+      setReviewForm((prev) => ({
+        ...prev,
+        busy: false,
+        error: error.message || "Could not save review"
+      }));
     }
   }
 
@@ -1590,7 +1703,10 @@ export default function CustomerAccount({ section = null }) {
             <ul className="account-order-list">
               {filteredBookings.map((item) => {
                 const timeline = orderTimeline(item.status);
-                const isOpen = String(item.status || "NEW").toUpperCase() === "NEW";
+                const statusKey = String(item.status || "NEW").toUpperCase();
+                const isOpen = statusKey === "NEW" || statusKey === "ASSIGNED";
+                const isDone = statusKey === "DONE";
+                const alreadyReviewed = reviewedIds.includes(item.id);
                 return (
                   <li key={item.id} className={`account-order${isOpen ? " is-open" : ""}`}>
                     <div className="account-order-top">
@@ -1676,7 +1792,22 @@ export default function CustomerAccount({ section = null }) {
                         </>
                       ) : (
                         <>
-                          <Link className="account-order-btn is-primary" href={rebookHref(item)}>
+                          {isDone && !alreadyReviewed ? (
+                            <button
+                              type="button"
+                              className="account-order-btn is-primary"
+                              onClick={() => {
+                                setReviewFor(item);
+                                setReviewForm({ rating: 5, comment: "", busy: false, error: "" });
+                              }}
+                            >
+                              Write a review
+                            </button>
+                          ) : null}
+                          <Link
+                            className={`account-order-btn${isDone && !alreadyReviewed ? "" : " is-primary"}`}
+                            href={rebookHref(item)}
+                          >
                             Book again
                           </Link>
                           <a
@@ -1897,6 +2028,64 @@ export default function CustomerAccount({ section = null }) {
           </section>
         ) : null}
       </div>
+
+      {statusToast ? (
+        <div className={`account-status-toast is-${String(statusToast.title || "").toLowerCase().includes("cancel") ? "cancel" : String(statusToast.title || "").toLowerCase().includes("done") ? "done" : "assigned"}`} role="status">
+          <strong>{statusToast.title}</strong>
+          <span>{statusToast.detail}</span>
+        </div>
+      ) : null}
+
+      {reviewFor ? (
+        <div className="account-review-backdrop" role="dialog" aria-modal="true" aria-label="Write a review">
+          <form className="account-review-card" onSubmit={submitReview}>
+            <div className="account-review-head">
+              <div>
+                <strong>Rate your visit</strong>
+                <p>{reviewFor.service || "Service"} · #{shortOrderId(reviewFor.id)}</p>
+              </div>
+              <button
+                type="button"
+                className="account-ghost"
+                onClick={() => {
+                  setReviewFor(null);
+                  setReviewForm({ rating: 5, comment: "", busy: false, error: "" });
+                }}
+              >
+                Close
+              </button>
+            </div>
+            <label className="account-field">
+              Rating
+              <select
+                value={reviewForm.rating}
+                disabled={reviewForm.busy}
+                onChange={(e) => setReviewForm((prev) => ({ ...prev, rating: Number(e.target.value) || 5 }))}
+              >
+                <option value={5}>5 — Excellent</option>
+                <option value={4}>4 — Good</option>
+                <option value={3}>3 — Okay</option>
+                <option value={2}>2 — Poor</option>
+                <option value={1}>1 — Bad</option>
+              </select>
+            </label>
+            <label className="account-field">
+              Your review
+              <textarea
+                rows={4}
+                value={reviewForm.comment}
+                disabled={reviewForm.busy}
+                onChange={(e) => setReviewForm((prev) => ({ ...prev, comment: e.target.value }))}
+                placeholder="How was the technician visit?"
+              />
+            </label>
+            {reviewForm.error ? <p className="account-error">{reviewForm.error}</p> : null}
+            <button type="submit" className="account-primary" disabled={reviewForm.busy}>
+              {reviewForm.busy ? "Sending…" : "Submit review"}
+            </button>
+          </form>
+        </div>
+      ) : null}
 
       {locationMap}
     </main>

@@ -68,7 +68,7 @@ function formatDate(value) {
 
 function countBodyMedia(body) {
   const text = String(body || "");
-  const photos = (text.match(/^!\[[^\]]*\]\([^)\s]+\)\s*$/gm) || []).length;
+  const photos = (text.match(/^!\[[^\]]*\]\([^)\s]+(?:\s+=\d+x\d+)?\)\s*$/gm) || []).length;
   const videos = (text.match(/^!video\[[^\]]*\]\([^)\s]+\)\s*$/gim) || []).length;
   return { photos, videos };
 }
@@ -94,6 +94,10 @@ export default function BlogManager({ initialItems = [] }) {
   const [videoOpen, setVideoOpen] = useState(false);
   const [videoUrl, setVideoUrl] = useState("");
   const [videoCaption, setVideoCaption] = useState("");
+  const [imageSizeOpen, setImageSizeOpen] = useState(false);
+  const [pendingImage, setPendingImage] = useState({ url: "", alt: "" });
+  const [imageWidth, setImageWidth] = useState("");
+  const [imageHeight, setImageHeight] = useState("");
 
   useEffect(() => {
     setItems(initialItems);
@@ -252,9 +256,27 @@ export default function BlogManager({ initialItems = [] }) {
       setMessage("Video inserted into body");
       return;
     }
-    insertAtCursor(`![${caption}](${url})`);
+    setPendingImage({ url, alt: caption });
+    setImageWidth("");
+    setImageHeight("");
+    setImageSizeOpen(true);
     setBodyPickerOpen(false);
-    setMessage("Photo inserted into body");
+  }
+
+  function confirmImageInsert({ width, height } = {}) {
+    const url = pendingImage.url;
+    if (!url) return;
+    const caption = String(pendingImage.alt || "Blog image").trim();
+    const w = Number(width !== undefined ? width : imageWidth);
+    const h = Number(height !== undefined ? height : imageHeight);
+    const size =
+      Number.isFinite(w) && w > 0 && Number.isFinite(h) && h > 0 ? ` =${Math.round(w)}x${Math.round(h)}` : "";
+    insertAtCursor(`![${caption}](${url}${size})`);
+    setImageSizeOpen(false);
+    setPendingImage({ url: "", alt: "" });
+    setImageWidth("");
+    setImageHeight("");
+    setMessage(size ? `Photo inserted (${Math.round(w)}×${Math.round(h)})` : "Photo inserted into body");
   }
 
   async function uploadBodyFile(event, kind = "image") {
@@ -506,6 +528,81 @@ export default function BlogManager({ initialItems = [] }) {
         onClose={() => setBodyPickerOpen(false)}
         onSelect={insertBodyMedia}
       />
+
+      {imageSizeOpen ? (
+        <div className="cms-modal-backdrop" role="dialog" aria-modal="true" aria-label="Image size">
+          <div className="cms-modal cms-modal-sm">
+            <div className="cms-modal-head">
+              <div>
+                <h2 style={{ margin: 0 }}>Set image size</h2>
+                <p className="cms-muted" style={{ margin: "6px 0 0" }}>
+                  Optional width × height (px). Leave blank for full article width.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="cms-btn cms-btn-ghost"
+                onClick={() => {
+                  setImageSizeOpen(false);
+                  setPendingImage({ url: "", alt: "" });
+                }}
+              >
+                Close
+              </button>
+            </div>
+            {pendingImage.url ? (
+              <div className="cms-blog-size-preview">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={pendingImage.url} alt={pendingImage.alt || "Preview"} />
+              </div>
+            ) : null}
+            <div className="cms-form-grid">
+              <label className="cms-field">
+                Width (px)
+                <input
+                  type="number"
+                  min="40"
+                  max="1600"
+                  value={imageWidth}
+                  onChange={(e) => setImageWidth(e.target.value)}
+                  placeholder="e.g. 640"
+                />
+              </label>
+              <label className="cms-field">
+                Height (px)
+                <input
+                  type="number"
+                  min="40"
+                  max="1200"
+                  value={imageHeight}
+                  onChange={(e) => setImageHeight(e.target.value)}
+                  placeholder="e.g. 360"
+                />
+              </label>
+              <label className="cms-field cms-span-2">
+                Caption
+                <input
+                  value={pendingImage.alt}
+                  onChange={(e) => setPendingImage((prev) => ({ ...prev, alt: e.target.value }))}
+                  placeholder="Alt text / caption"
+                />
+              </label>
+            </div>
+            <div className="cms-actions" style={{ marginTop: 16, justifyContent: "flex-end" }}>
+              <button
+                type="button"
+                className="cms-btn cms-btn-ghost"
+                onClick={() => confirmImageInsert({ width: "", height: "" })}
+              >
+                Full width
+              </button>
+              <button type="button" className="cms-btn cms-btn-primary" onClick={() => confirmImageInsert()}>
+                Insert photo
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {videoOpen ? (
         <div className="cms-modal-backdrop" role="dialog" aria-modal="true" aria-label="Insert video">

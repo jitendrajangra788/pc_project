@@ -250,7 +250,7 @@ export default async function AdminDashboardPage() {
                       {String(row.id).slice(-8).toUpperCase()}
                     </span>
                   </span>
-                  <span className={`cms-pill ${row.status === "NEW" ? "warn" : row.status === "CANCELLED" ? "danger" : "ok"}`}>
+                  <span className={`cms-pill ${row.status === "NEW" ? "warn" : row.status === "ASSIGNED" ? "info" : row.status === "CANCELLED" ? "danger" : "ok"}`}>
                     {row.status}
                   </span>
                 </li>

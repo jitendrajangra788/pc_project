@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
+import { notifyLabelForStatus, playNotifySound } from "@/lib/notify-sound";
 import "../css/cms-admin.css";
+
+const NOTIFY_SEEN_KEY = "skypc-cms-booking-seen";
 
 function Icon({ name }) {
   const common = {
@@ -280,6 +283,12 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
   const pathname = usePathname();
   const { data: session } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [bellOpen, setBellOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [toast, setToast] = useState(null);
+  const seenRef = useRef({});
+  const primedRef = useRef(false);
   const userName = session?.user?.name || "Admin";
   const userEmail = session?.user?.email || "";
   const bookingAlerts = Number(alerts?.bookings || 0);
@@ -310,6 +319,74 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
     document.body.classList.toggle("cms-nav-lock", menuOpen);
     return () => document.body.classList.remove("cms-nav-lock");
   }, [menuOpen]);
+
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(NOTIFY_SEEN_KEY);
+      if (raw) seenRef.current = JSON.parse(raw) || {};
+    } catch {
+      seenRef.current = {};
+    }
+
+    let alive = true;
+    async function poll() {
+      try {
+        const response = await fetch("/api/cms/bookings", { headers: { Accept: "application/json" } });
+        if (!response.ok) return;
+        const data = await response.json();
+        const items = Array.isArray(data.items) ? data.items.slice(0, 12) : [];
+        if (!alive) return;
+
+        const nextSeen = { ...seenRef.current };
+        const fresh = [];
+        for (const item of items) {
+          const key = String(item.id);
+          const status = String(item.status || "NEW").toUpperCase();
+          const stamp = `${status}|${item.updatedAt || item.createdAt || ""}`;
+          if (!primedRef.current) {
+            nextSeen[key] = stamp;
+            continue;
+          }
+          if (nextSeen[key] !== stamp) {
+            nextSeen[key] = stamp;
+            const label = notifyLabelForStatus(status);
+            fresh.push({
+              id: `${key}-${stamp}`,
+              bookingId: key,
+              title: label.title,
+              detail: `${item.name || "Customer"} · ${item.service || "Service"}`,
+              status,
+              at: item.updatedAt || item.createdAt || new Date().toISOString()
+            });
+            playNotifySound(label.kind);
+          }
+        }
+        seenRef.current = nextSeen;
+        try {
+          sessionStorage.setItem(NOTIFY_SEEN_KEY, JSON.stringify(nextSeen));
+        } catch {
+          /* ignore */
+        }
+        primedRef.current = true;
+
+        if (fresh.length) {
+          setNotifications((prev) => [...fresh, ...prev].slice(0, 20));
+          setUnreadCount((n) => n + fresh.length);
+          setToast(fresh[0]);
+          window.setTimeout(() => setToast((cur) => (cur?.id === fresh[0].id ? null : cur)), 4500);
+        }
+      } catch {
+        /* ignore poll errors */
+      }
+    }
+
+    poll();
+    const timer = window.setInterval(poll, 15000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, []);
 
   function toggleSection(id) {
     setOpenSections((prev) => {
@@ -440,14 +517,56 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
               <Icon name="site" />
               Preview
             </a>
-            <span className="cms-bar-bell" title="Notifications">
-              <Icon name="bell" />
-            </span>
+            <div className="cms-bell-wrap">
+              <button
+                type="button"
+                className="cms-bar-bell"
+                title="Notifications"
+                aria-label="Notifications"
+                aria-expanded={bellOpen}
+                onClick={() => {
+                  setBellOpen((open) => !open);
+                  setUnreadCount(0);
+                }}
+              >
+                <Icon name="bell" />
+                {unreadCount > 0 ? <span className="cms-bell-dot">{Math.min(9, unreadCount)}</span> : null}
+              </button>
+              {bellOpen ? (
+                <div className="cms-bell-panel" role="dialog" aria-label="Notifications">
+                  <div className="cms-bell-head">
+                    <strong>Notifications</strong>
+                    <Link href="/admin/bookings" onClick={() => setBellOpen(false)}>
+                      Bookings
+                    </Link>
+                  </div>
+                  {notifications.length ? (
+                    <ul className="cms-bell-list">
+                      {notifications.map((item) => (
+                        <li key={item.id}>
+                          <strong>{item.title}</strong>
+                          <span>{item.detail}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="cms-bell-empty">No new alerts yet. Assign / Done / Cancel will show here.</p>
+                  )}
+                </div>
+              ) : null}
+            </div>
             <span className="cms-avatar cms-avatar-sm" aria-hidden="true" suppressHydrationWarning>
               {initials(userName, userEmail)}
             </span>
           </div>
         </header>
+
+        {toast ? (
+          <div className={`cms-toast is-${String(toast.status || "").toLowerCase()}`} role="status">
+            <strong>{toast.title}</strong>
+            <span>{toast.detail}</span>
+          </div>
+        ) : null}
 
         <main className="cms-main">
           {(lead || actions) && (
