@@ -4732,6 +4732,12 @@ async function submitFlowCheckoutBooking() {
   try {
     const result = await saveBooking(entry);
     saved = result?.item || null;
+    import("./notify-sound.js")
+      .then((mod) => {
+        mod.unlockNotifySound?.();
+        mod.playNotifySound?.(saved ? "book" : "info");
+      })
+      .catch(() => {});
   } catch (error) {
     saveError = error?.message || "Could not save to admin inbox";
   }
@@ -5386,6 +5392,13 @@ export function bootSite() {
   if (typeof document === "undefined") return function () {};
   if (siteBootedOnce) return softRefreshSite();
   siteBootedOnce = true;
+  const unlockAudio = () => {
+    import("./notify-sound.js")
+      .then((mod) => mod.unlockNotifySound?.())
+      .catch(() => {});
+  };
+  document.addEventListener("pointerdown", unlockAudio, { once: true, passive: true });
+  document.addEventListener("keydown", unlockAudio, { once: true });
   hydrateCmsServices();
   hydrateCmsCategories();
   if (!loadCmsBrandsFromDom()) fetchCmsBrands();
@@ -5690,6 +5703,12 @@ bookForm.addEventListener("submit", (event) => {
       });
       setBookFlowStep(3);
       trackClick("book");
+      import("./notify-sound.js")
+        .then((mod) => {
+          mod.unlockNotifySound?.();
+          mod.playNotifySound?.("book");
+        })
+        .catch(() => {});
     })
     .catch((error) => {
       renderBookSuccess(entry, {

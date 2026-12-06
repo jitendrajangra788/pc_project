@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
-import { notifyLabelForStatus, playNotifySound } from "@/lib/notify-sound";
+import { notifyLabelForStatus, playNotifySound, unlockNotifySound } from "@/lib/notify-sound";
 import "../css/cms-admin.css";
 
 const NOTIFY_SEEN_KEY = "skypc-cms-booking-seen";
@@ -321,6 +321,12 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
   }, [menuOpen]);
 
   useEffect(() => {
+    const unlock = () => {
+      unlockNotifySound();
+    };
+    document.addEventListener("pointerdown", unlock, { once: true, passive: true });
+    document.addEventListener("keydown", unlock, { once: true });
+
     try {
       const raw = sessionStorage.getItem(NOTIFY_SEEN_KEY);
       if (raw) seenRef.current = JSON.parse(raw) || {};
@@ -356,9 +362,9 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
               title: label.title,
               detail: `${item.name || "Customer"} · ${item.service || "Service"}`,
               status,
-              at: item.updatedAt || item.createdAt || new Date().toISOString()
+              at: item.updatedAt || item.createdAt || new Date().toISOString(),
+              kind: label.kind
             });
-            playNotifySound(label.kind);
           }
         }
         seenRef.current = nextSeen;
@@ -370,6 +376,7 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
         primedRef.current = true;
 
         if (fresh.length) {
+          playNotifySound(fresh[0].kind || "book");
           setNotifications((prev) => [...fresh, ...prev].slice(0, 20));
           setUnreadCount((n) => n + fresh.length);
           setToast(fresh[0]);
@@ -381,10 +388,12 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
     }
 
     poll();
-    const timer = window.setInterval(poll, 15000);
+    const timer = window.setInterval(poll, 12000);
     return () => {
       alive = false;
       window.clearInterval(timer);
+      document.removeEventListener("pointerdown", unlock);
+      document.removeEventListener("keydown", unlock);
     };
   }, []);
 

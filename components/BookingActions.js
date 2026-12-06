@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { notifyLabelForStatus, playNotifySound, unlockNotifySound } from "@/lib/notify-sound";
 
 function Icon({ name }) {
   const common = {
@@ -58,6 +59,7 @@ export default function BookingActions({ id, status, compact = false }) {
 
   async function update(next) {
     setBusy(true);
+    await unlockNotifySound();
     const response = await fetch("/api/cms/bookings", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -65,6 +67,7 @@ export default function BookingActions({ id, status, compact = false }) {
     });
     setBusy(false);
     if (!response.ok) return;
+    playNotifySound(notifyLabelForStatus(next).kind);
     router.refresh();
   }
 

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import AccountLoading from "@/components/AccountLoading";
 import { formatFullAddress } from "@/lib/geo-format";
-import { notifyLabelForStatus, playNotifySound } from "@/lib/notify-sound";
+import { notifyLabelForStatus, playNotifySound, unlockNotifySound } from "@/lib/notify-sound";
 
 const LocationMapPicker = dynamic(() => import("@/components/LocationMapPicker"), {
   ssr: false,
@@ -530,10 +530,17 @@ export default function CustomerAccount({ section = null }) {
 
   useEffect(() => {
     if (!customer?.phone) return undefined;
+    const unlock = () => {
+      unlockNotifySound();
+    };
+    document.addEventListener("pointerdown", unlock, { once: true, passive: true });
     const timer = setInterval(() => {
       loadBookings({ silent: true });
-    }, 15000);
-    return () => clearInterval(timer);
+    }, 12000);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("pointerdown", unlock);
+    };
   }, [customer?.phone, loadBookings]);
 
   useEffect(() => {
