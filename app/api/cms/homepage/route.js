@@ -132,6 +132,17 @@ export async function PUT(request) {
     });
 
     const fresh = await ensureHomepage();
+    if (shouldPublish) {
+      try {
+        const { syncHomeBannersFromHeroSlides } = await import("@/lib/commerce");
+        const { parseJson } = await import("@/lib/cms");
+        const hero = (fresh.sections || []).find((row) => row.type === "hero");
+        const content = parseJson(hero?.contentJson, {});
+        await syncHomeBannersFromHeroSlides(content?.slides || []);
+      } catch (syncError) {
+        console.error("homepage banner sync failed", syncError);
+      }
+    }
     await writeAudit({
       userId: session.user.id,
       action: shouldPublish ? "homepage.publish" : "homepage.save",

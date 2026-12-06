@@ -21,10 +21,10 @@ export default async function AdminBannersPage() {
   return (
     <CmsShell
       title="Banners"
-      lead="Published home banners replace the homepage hero slider. Keep status Published."
+      lead="Home hero slides are edited in Homepage Builder. Publishing homepage syncs them here. Use Banners for services/blog placements, or as fallback when homepage hero has no slides."
       actions={
         <Link className="cms-btn cms-btn-primary" href="/admin/homepage">
-          Homepage
+          Edit homepage slides
         </Link>
       }
     >

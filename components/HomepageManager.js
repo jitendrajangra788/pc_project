@@ -218,7 +218,7 @@ export default function HomepageManager({ initialPage }) {
     setPage(data.page);
     const still = data.page.sections.find((row) => row.id === selectedId) || data.page.sections[0];
     setSelectedId(still?.id || "");
-    setMessage("Published to live site.");
+    setMessage("Published — new slides are live on the public homepage.");
     router.refresh();
   }
 
@@ -583,6 +583,9 @@ export default function HomepageManager({ initialPage }) {
                       Add slide
                     </button>
                   </div>
+                  <p className="cms-muted" style={{ margin: "0 0 10px", fontSize: 12 }}>
+                    After editing, click <strong>Publish</strong> so the new slide appears on the public homepage.
+                  </p>
                   <SortableList
                     items={selected.content?.slides || []}
                     getId={(_, index) => `${selected.id}-slide-${index}`}

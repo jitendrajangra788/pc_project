@@ -3,6 +3,7 @@ import JsonLd from "../components/JsonLd";
 import { safeReadLegacy } from "../lib/legacy";
 import {
   applyHomepageToHtml,
+  homepageHasHeroSlides,
   normalizeHomeSeoDescription,
   normalizeHomeSeoTitle
 } from "../lib/homepage";
@@ -61,7 +62,9 @@ export default async function HomePage() {
       getCachedPublishedBrands()
     ]);
     let html = home ? applyHomepageToHtml(legacy.html, home) : legacy.html;
-    if (banners.length) {
+    // Homepage Builder hero slides win when published. Banners only fill the
+    // gap when the homepage has no hero slides (or is still draft).
+    if (banners.length && !homepageHasHeroSlides(home)) {
       html = applyHomeBannersToHtml(html, banners);
     }
     if (services.length) {
