@@ -5,7 +5,8 @@ import { pageMetadata } from "../../../lib/seo";
 import {
   buildBlogPostHtml,
   getPublishedBlogPostBySlug,
-  listPublishedBlogPosts
+  listPublishedBlogPosts,
+  listRelatedBlogPosts
 } from "../../../lib/blog";
 
 export const revalidate = 300;
@@ -39,6 +40,7 @@ export async function generateMetadata({ params }) {
       description: cms.seoDescription || cms.excerpt || cms.title,
       path: "/blog/" + slug,
       image: cms.coverImageUrl || BLOG_IMAGES[slug] || "/images/laptop-repair.jpg?v=4",
+      imageAlt: cms.coverAlt || cms.title,
       type: "article",
       noIndex: Boolean(cms.noIndex),
       canonicalUrl: cms.canonicalUrl || "",
@@ -60,8 +62,7 @@ export default async function BlogPostPage({ params }) {
   const { slug } = await params;
   const cms = await getPublishedBlogPostBySlug(slug);
   if (cms) {
-    const all = await listPublishedBlogPosts();
-    const related = all.filter((post) => post.slug !== slug).slice(0, 3);
+    const related = await listRelatedBlogPosts(cms, 3);
     const built = buildBlogPostHtml(cms, related);
     if (!built?.html) notFound();
     return <SiteFrame html={built.html} kind="site" />;

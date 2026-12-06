@@ -9,6 +9,7 @@
     "db:seed": "tsx prisma/seed.js",
     "db:setup": "prisma db push && tsx prisma/seed.js",
     "db:setup:local": "prisma generate && prisma db push && tsx prisma/seed.js",
+    "cron:publish-blogs": "node -e \"fetch('http://127.0.0.1:3000/api/cron/publish-blogs').then(r=>r.json()).then(console.log).catch(e=>{console.error(e);process.exit(1)})\"",
     "postinstall": "prisma generate"
   },
   "prisma": {

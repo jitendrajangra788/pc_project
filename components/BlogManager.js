@@ -10,8 +10,18 @@ import MediaPicker from "@/components/MediaPicker";
 import { ACCEPT_IMAGES, ACCEPT_VIDEOS, isVideoFile, uploadMediaFile } from "@/lib/media-client";
 import { bodyToHtml } from "@/lib/blog-body";
 
-function todayInputValue() {
-  return new Date().toISOString().slice(0, 10);
+function slugifyClient(input) {
+  return String(input || "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
+function nowDateTimeLocal() {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
 }
 
 function blankPost() {
@@ -35,9 +45,10 @@ function blankPost() {
     canonicalUrl: "",
     noIndex: false,
     schemaJson: "",
-    publishedAt: todayInputValue(),
+    publishedAt: nowDateTimeLocal(),
     sortOrder: 0,
-    status: "PUBLISHED"
+    status: "DRAFT",
+    slugLocked: false
   };
 }
 
@@ -45,10 +56,13 @@ function tagsToInput(tags) {
   return Array.isArray(tags) ? tags.join(", ") : String(tags || "");
 }
 
-function toDateInput(value) {
+function toDateTimeLocal(value) {
   if (!value) return "";
   try {
-    return new Date(value).toISOString().slice(0, 10);
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return "";
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 16);
   } catch {
     return "";
   }
@@ -57,14 +71,24 @@ function toDateInput(value) {
 function formatDate(value) {
   if (!value) return "—";
   try {
-    return new Date(value).toLocaleDateString("en-GB", {
+    return new Date(value).toLocaleString("en-GB", {
       day: "numeric",
       month: "short",
-      year: "numeric"
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
     });
   } catch {
     return "—";
   }
+}
+
+function statusPillClass(status) {
+  const key = String(status || "").toUpperCase();
+  if (key === "PUBLISHED") return "ok";
+  if (key === "SCHEDULED") return "info";
+  if (key === "ARCHIVED") return "muted";
+  return "warn";
 }
 
 function countBodyMedia(body) {
@@ -99,6 +123,8 @@ export default function BlogManager({ initialItems = [] }) {
   const [pendingImage, setPendingImage] = useState({ url: "", alt: "" });
   const [imageWidth, setImageWidth] = useState("");
   const [imageHeight, setImageHeight] = useState("");
+  const [linkSuggestions, setLinkSuggestions] = useState([]);
+  const [linksBusy, setLinksBusy] = useState(false);
 
   useEffect(() => {
     setItems(initialItems);
@@ -114,6 +140,7 @@ export default function BlogManager({ initialItems = [] }) {
       all: items.length,
       published: items.filter((item) => item.status === "PUBLISHED").length,
       draft: items.filter((item) => item.status === "DRAFT").length,
+      scheduled: items.filter((item) => item.status === "SCHEDULED").length,
       archived: items.filter((item) => item.status === "ARCHIVED").length
     }),
     [items]
@@ -157,6 +184,7 @@ export default function BlogManager({ initialItems = [] }) {
       sortOrder: (items[items.length - 1]?.sortOrder || 0) + 1
     });
     setBodyTab("write");
+    setLinkSuggestions([]);
     setMessage("");
     setError("");
   }
@@ -167,11 +195,24 @@ export default function BlogManager({ initialItems = [] }) {
       ...item,
       tags: Array.isArray(item.tags) ? item.tags : [],
       keywords: item.keywords || "",
-      publishedAt: toDateInput(item.publishedAt) || todayInputValue()
+      publishedAt: toDateTimeLocal(item.publishedAt) || nowDateTimeLocal(),
+      slugLocked: Boolean(item.slug)
     });
     setBodyTab("write");
+    setLinkSuggestions([]);
     setMessage("");
     setError("");
+  }
+
+  function onTitleChange(title) {
+    setEditing((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, title };
+      if (!prev.slugLocked) next.slug = slugifyClient(title);
+      if (!prev.seoTitle) next.seoTitle = title;
+      if (!prev.coverAlt && prev.coverImageUrl) next.coverAlt = title;
+      return next;
+    });
   }
 
   function insertAtCursor(snippet, { wrap = true } = {}) {
@@ -325,29 +366,36 @@ export default function BlogManager({ initialItems = [] }) {
     setMessage("Video inserted into body");
   }
 
-  async function save() {
+  async function save(override = {}) {
     if (!editing?.title?.trim()) {
       setError("Title is required");
-      return;
+      return null;
     }
     if (!editing?.body?.trim()) {
       setError("Body content is required");
-      return;
+      return null;
     }
     setBusy(true);
     setError("");
     setMessage("");
     const isNew = !editing.id;
+    const payload = {
+      ...editing,
+      ...override,
+      slug: editing.slug || slugifyClient(editing.title),
+      coverAlt: editing.coverAlt || editing.title,
+      publishedAt: (override.publishedAt ?? editing.publishedAt) || null
+    };
     const response = await fetch("/api/cms/blog", {
       method: isNew ? "POST" : "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...editing, publishedAt: editing.publishedAt || null })
+      body: JSON.stringify(payload)
     });
     const data = await response.json();
     setBusy(false);
     if (!response.ok) {
       setError(data.error || "Save failed");
-      return;
+      return null;
     }
     setItems((prev) => {
       if (isNew) return [data.item, ...prev];
@@ -357,10 +405,101 @@ export default function BlogManager({ initialItems = [] }) {
       ...blankPost(),
       ...data.item,
       tags: Array.isArray(data.item.tags) ? data.item.tags : [],
-      publishedAt: toDateInput(data.item.publishedAt) || todayInputValue()
+      publishedAt: toDateTimeLocal(data.item.publishedAt) || nowDateTimeLocal(),
+      slugLocked: true
     });
-    setMessage(isNew ? "Post saved" : "Post updated");
+    const label =
+      data.item.status === "PUBLISHED"
+        ? "Published live on /blog"
+        : data.item.status === "SCHEDULED"
+          ? "Scheduled — will auto-publish at set time"
+          : data.item.status === "ARCHIVED"
+            ? "Unpublished (archived)"
+            : "Draft saved";
+    setMessage(label);
     router.refresh();
+    return data.item;
+  }
+
+  async function setStatusQuick(item, status) {
+    setBusy(true);
+    setError("");
+    const response = await fetch("/api/cms/blog", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...item,
+        status,
+        publishedAt:
+          status === "PUBLISHED"
+            ? item.publishedAt || new Date().toISOString()
+            : status === "SCHEDULED"
+              ? item.publishedAt || new Date(Date.now() + 3600000).toISOString()
+              : item.publishedAt
+      })
+    });
+    const data = await response.json();
+    setBusy(false);
+    if (!response.ok) {
+      setError(data.error || "Status update failed");
+      return;
+    }
+    setItems((prev) => prev.map((row) => (row.id === data.item.id ? data.item : row)));
+    if (editing?.id === data.item.id) {
+      setEditing({
+        ...blankPost(),
+        ...data.item,
+        tags: Array.isArray(data.item.tags) ? data.item.tags : [],
+        publishedAt: toDateTimeLocal(data.item.publishedAt) || nowDateTimeLocal(),
+        slugLocked: true
+      });
+    }
+    setMessage(`Status → ${data.item.status}`);
+    router.refresh();
+  }
+
+  async function openPreview(item = editing) {
+    if (!item?.slug && !item?.id) {
+      setError("Save the post once before preview");
+      return;
+    }
+    const saved = item.id ? item : await save({ status: item.status || "DRAFT" });
+    if (!saved?.slug) return;
+    const response = await fetch("/api/cms/blog/preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug: saved.slug, id: saved.id })
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      setError(data.error || "Preview failed");
+      return;
+    }
+    window.open(data.previewUrl, "_blank", "noopener,noreferrer");
+  }
+
+  async function loadLinkSuggestions() {
+    if (!editing) return;
+    setLinksBusy(true);
+    try {
+      const response = await fetch("/api/cms/blog/link-suggestions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: editing.title,
+          body: editing.body,
+          tags: editing.tags,
+          category: editing.category,
+          excludeSlug: editing.slug
+        })
+      });
+      const data = await response.json();
+      setLinkSuggestions(Array.isArray(data.items) ? data.items : []);
+    } catch {
+      setLinkSuggestions([]);
+    } finally {
+      setLinksBusy(false);
+    }
   }
 
   async function remove(id) {
@@ -397,6 +536,10 @@ export default function BlogManager({ initialItems = [] }) {
           <strong>{counts.draft}</strong>
         </article>
         <article className="cms-mini-stat">
+          <span>Scheduled</span>
+          <strong>{counts.scheduled}</strong>
+        </article>
+        <article className="cms-mini-stat">
           <span>Archived</span>
           <strong>{counts.archived}</strong>
         </article>
@@ -409,6 +552,7 @@ export default function BlogManager({ initialItems = [] }) {
               ["ALL", `All (${counts.all})`],
               ["PUBLISHED", `Published (${counts.published})`],
               ["DRAFT", `Draft (${counts.draft})`],
+              ["SCHEDULED", `Scheduled (${counts.scheduled})`],
               ["ARCHIVED", `Archived (${counts.archived})`]
             ].map(([value, label]) => (
               <button
@@ -479,23 +623,39 @@ export default function BlogManager({ initialItems = [] }) {
                     <td>{item.category || "—"}</td>
                     <td>{formatDate(item.publishedAt)}</td>
                     <td>
-                      <span className={`cms-pill ${item.status === "PUBLISHED" ? "ok" : item.status === "ARCHIVED" ? "muted" : "warn"}`}>
-                        {item.status}
-                      </span>
+                      <span className={`cms-pill ${statusPillClass(item.status)}`}>{item.status}</span>
                     </td>
                     <td>
                       <div className="cms-table-actions">
-                        {item.status === "PUBLISHED" ? (
-                          <a
+                        <button
+                          type="button"
+                          className="cms-btn cms-btn-ghost"
+                          style={{ minHeight: 34, padding: "0 10px" }}
+                          onClick={() => openPreview(item)}
+                        >
+                          Preview
+                        </button>
+                        {item.status !== "PUBLISHED" ? (
+                          <button
+                            type="button"
+                            className="cms-btn cms-btn-primary"
+                            style={{ minHeight: 34, padding: "0 10px" }}
+                            disabled={busy}
+                            onClick={() => setStatusQuick(item, "PUBLISHED")}
+                          >
+                            Publish
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
                             className="cms-btn cms-btn-ghost"
                             style={{ minHeight: 34, padding: "0 10px" }}
-                            href={`/blog/${item.slug}`}
-                            target="_blank"
-                            rel="noreferrer"
+                            disabled={busy}
+                            onClick={() => setStatusQuick(item, "DRAFT")}
                           >
-                            View
-                          </a>
-                        ) : null}
+                            Unpublish
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="cms-btn cms-btn-ghost"
@@ -682,7 +842,7 @@ export default function BlogManager({ initialItems = [] }) {
                     Title
                     <input
                       value={editing.title}
-                      onChange={(event) => setEditing((prev) => ({ ...prev, title: event.target.value }))}
+                      onChange={(event) => onTitleChange(event.target.value)}
                       placeholder="Doorstep laptop repair in Durgapura, Jaipur"
                     />
                   </label>
@@ -863,12 +1023,21 @@ export default function BlogManager({ initialItems = [] }) {
                       value={editing.coverImageUrl}
                       hideUrl
                       hideEmpty={!editing.coverImageUrl}
-                      onChange={(url) => setEditing((prev) => ({ ...prev, coverImageUrl: url }))}
+                      onChange={(url) =>
+                        setEditing((prev) => ({
+                          ...prev,
+                          coverImageUrl: url,
+                          coverAlt: prev.coverAlt || prev.title || ""
+                        }))
+                      }
                       showAlt
                       altValue={editing.coverAlt || ""}
                       onAltChange={(alt) => setEditing((prev) => ({ ...prev, coverAlt: alt }))}
                       pickerTitle="Choose blog cover"
                     />
+                    <p className="cms-form-hint" style={{ marginTop: 8 }}>
+                      Featured image alt text is required for SEO. Uploads are optimized on the server when using FormData media upload.
+                    </p>
                   </div>
                   <label className="cms-field">
                     Category
@@ -879,9 +1048,9 @@ export default function BlogManager({ initialItems = [] }) {
                     />
                   </label>
                   <label className="cms-field">
-                    Publish date
+                    Publish at
                     <input
-                      type="date"
+                      type="datetime-local"
                       value={editing.publishedAt || ""}
                       onChange={(event) => setEditing((prev) => ({ ...prev, publishedAt: event.target.value }))}
                     />
@@ -890,16 +1059,25 @@ export default function BlogManager({ initialItems = [] }) {
                     <CmsStatusRow
                       status={editing.status || "DRAFT"}
                       onStatusChange={(status) => setEditing((prev) => ({ ...prev, status }))}
+                      options={[
+                        { value: "DRAFT", label: "DRAFT" },
+                        { value: "PUBLISHED", label: "PUBLISHED" },
+                        { value: "SCHEDULED", label: "SCHEDULED" },
+                        { value: "ARCHIVED", label: "ARCHIVED" }
+                      ]}
                       flags={[
                         {
-                          key: "active",
-                          label: "Active",
+                          key: "live",
+                          label: "Live",
                           checked: String(editing.status || "").toUpperCase() === "PUBLISHED",
                           onChange: (on) =>
                             setEditing((prev) => ({ ...prev, status: on ? "PUBLISHED" : "DRAFT" }))
                         }
                       ]}
                     />
+                    <p className="cms-form-hint" style={{ marginTop: 8 }}>
+                      SCHEDULED uses “Publish at”. Cron publishes due posts every 5 minutes.
+                    </p>
                   </div>
                   <label className="cms-field">
                     Author
@@ -945,6 +1123,40 @@ export default function BlogManager({ initialItems = [] }) {
                 </div>
               </div>
 
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Internal link suggestions</p>
+                <p className="cms-form-hint">Insert related blog/service links into the article body.</p>
+                <div className="cms-actions" style={{ marginTop: 8, justifyContent: "flex-start" }}>
+                  <button type="button" className="cms-btn cms-btn-ghost" disabled={linksBusy} onClick={loadLinkSuggestions}>
+                    {linksBusy ? "Finding…" : "Suggest links"}
+                  </button>
+                </div>
+                {linkSuggestions.length ? (
+                  <ul className="cms-bell-list" style={{ marginTop: 10 }}>
+                    {linkSuggestions.map((item) => (
+                      <li key={`${item.type}-${item.href}`}>
+                        <strong>
+                          {item.meta}: {item.title}
+                        </strong>
+                        <span>{item.href}</span>
+                        <button
+                          type="button"
+                          className="cms-btn cms-btn-ghost"
+                          style={{ minHeight: 30, marginTop: 6, padding: "0 10px" }}
+                          onClick={() => {
+                            setBodyTab("write");
+                            insertAtCursor(item.markdown);
+                            setMessage(`Inserted link: ${item.title}`);
+                          }}
+                        >
+                          Insert into body
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+
               <div className="cms-span-2">
                 <CmsSeoFields
                   slugPrefix="skypc.in/blog/"
@@ -959,31 +1171,64 @@ export default function BlogManager({ initialItems = [] }) {
                     noIndex: editing.noIndex,
                     schemaJson: editing.schemaJson
                   }}
-                  onChange={(next) => setEditing((prev) => ({ ...prev, ...next }))}
+                  onChange={(next) =>
+                    setEditing((prev) => ({
+                      ...prev,
+                      ...next,
+                      slugLocked: next.slug !== undefined ? true : prev.slugLocked
+                    }))
+                  }
                 />
               </div>
             </div>
             <div className="cms-drawer-foot">
-              <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={save}>
-                {busy ? "Saving…" : editing.id ? "Update post" : "Publish post"}
+              <button
+                type="button"
+                className="cms-btn cms-btn-primary"
+                disabled={busy}
+                onClick={() => save({ status: "PUBLISHED", publishedAt: editing.publishedAt || nowDateTimeLocal() })}
+              >
+                {busy ? "Saving…" : "Publish"}
+              </button>
+              <button
+                type="button"
+                className="cms-btn cms-btn-ghost"
+                disabled={busy}
+                onClick={() => save({ status: "SCHEDULED" })}
+              >
+                Schedule
+              </button>
+              <button
+                type="button"
+                className="cms-btn cms-btn-ghost"
+                disabled={busy}
+                onClick={() => save({ status: "DRAFT" })}
+              >
+                Save draft
+              </button>
+              <button type="button" className="cms-btn cms-btn-ghost" disabled={busy} onClick={() => openPreview()}>
+                Preview
+              </button>
+              <button
+                type="button"
+                className="cms-btn cms-btn-ghost"
+                disabled={busy}
+                onClick={() => save({ status: "ARCHIVED" })}
+              >
+                Unpublish
               </button>
               <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setEditing(null)}>
                 Cancel
               </button>
               {editing.id ? (
-                <>
-                  <a className="cms-btn cms-btn-ghost" href={`/blog/${editing.slug}`} target="_blank" rel="noreferrer">
-                    Preview
-                  </a>
-                  <button
-                    type="button"
-                    className="cms-btn cms-btn-danger"
-                    disabled={busy}
-                    onClick={() => remove(editing.id)}
-                  >
-                    Delete
-                  </button>
-                </>
+                <button
+                  type="button"
+                  className="cms-btn cms-btn-danger"
+                  disabled={busy}
+                  onClick={() => remove(editing.id)}
+                >
+                  Delete
+                </button>
               ) : null}
             </div>
           </aside>

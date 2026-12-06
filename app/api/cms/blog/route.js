@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { jsonError, requireAdmin, slugify, writeAudit } from "@/lib/cms";
 import { revalidateCmsBlog } from "@/lib/cms-revalidate";
 import { serializeBlogPost } from "@/lib/blog";
+import { SITE_URL } from "@/lib/seo";
 
 const blogSchema = z.object({
   id: z.string().optional(),
@@ -26,17 +27,8 @@ const blogSchema = z.object({
   schemaJson: z.string().optional().nullable(),
   publishedAt: z.string().optional().nullable(),
   sortOrder: z.number().int().optional(),
-  status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).optional()
+  status: z.enum(["DRAFT", "PUBLISHED", "SCHEDULED", "ARCHIVED"]).optional()
 });
-
-function parsePublishedAt(value, status) {
-  if (value) {
-    const date = new Date(value);
-    if (!Number.isNaN(date.getTime())) return date;
-  }
-  if (status === "PUBLISHED") return new Date();
-  return null;
-}
 
 function normalizeTags(value) {
   const list = Array.isArray(value)
@@ -47,11 +39,71 @@ function normalizeTags(value) {
   return [...new Set(list.map((tag) => String(tag || "").trim()).filter(Boolean))];
 }
 
-function toData(body, { forCreate = false } = {}) {
-  const status = body.status || "PUBLISHED";
-  return {
+function parsePublishedAt(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function resolveStatusAndDate(body) {
+  let status = body.status || "DRAFT";
+  let publishedAt = parsePublishedAt(body.publishedAt);
+  const now = Date.now();
+
+  if (status === "SCHEDULED") {
+    if (!publishedAt) {
+      const err = new Error("Scheduled posts need a publish date/time");
+      err.status = 400;
+      throw err;
+    }
+    if (publishedAt.getTime() <= now) status = "PUBLISHED";
+  } else if (status === "PUBLISHED") {
+    if (publishedAt && publishedAt.getTime() > now) status = "SCHEDULED";
+    if (!publishedAt) publishedAt = new Date();
+  } else if (status === "DRAFT" || status === "ARCHIVED") {
+    // keep provided date for history, but do not force one
+  }
+
+  return { status, publishedAt };
+}
+
+async function uniqueSlug(base, excludeId = "") {
+  const root = slugify(base) || "post";
+  let n = 0;
+  while (n < 50) {
+    const candidate = n === 0 ? root : `${root}-${n + 1}`;
+    const found = await prisma.blogPost.findFirst({
+      where: {
+        slug: candidate,
+        ...(excludeId ? { NOT: { id: excludeId } } : {})
+      },
+      select: { id: true }
+    });
+    if (!found) return candidate;
+    n += 1;
+  }
+  return `${root}-${Date.now().toString(36)}`;
+}
+
+function defaultSeo(data) {
+  const title = data.title;
+  const excerpt = data.excerpt || "";
+  const seoTitle = data.seoTitle || title;
+  const seoDescription =
+    data.seoDescription ||
+    excerpt ||
+    `Read ${title} — doorstep tech help tips from SKYPC Jaipur.`;
+  const canonicalUrl = data.canonicalUrl || `${SITE_URL}/blog/${data.slug}`;
+  const coverAlt = data.coverAlt || (data.coverImageUrl ? title : null);
+  return { ...data, seoTitle, seoDescription, canonicalUrl, coverAlt };
+}
+
+async function toData(body, { excludeId = "" } = {}) {
+  const { status, publishedAt } = resolveStatusAndDate(body);
+  const slug = await uniqueSlug(body.slug || body.title, excludeId);
+  return defaultSeo({
     title: body.title.trim(),
-    slug: slugify(body.slug || body.title),
+    slug,
     excerpt: body.excerpt?.trim() || "",
     body: body.body || "",
     coverImageUrl: body.coverImageUrl?.trim() || null,
@@ -68,10 +120,10 @@ function toData(body, { forCreate = false } = {}) {
     canonicalUrl: body.canonicalUrl?.trim() || null,
     noIndex: Boolean(body.noIndex),
     schemaJson: body.schemaJson?.trim() || null,
-    publishedAt: parsePublishedAt(body.publishedAt, status),
+    publishedAt,
     sortOrder: body.sortOrder ?? 0,
     status
-  };
+  });
 }
 
 export async function GET(request) {
@@ -108,15 +160,14 @@ export async function POST(request) {
   try {
     const session = await requireAdmin();
     const body = blogSchema.parse(await request.json());
-    const data = toData(body, { forCreate: true });
-    const existing = await prisma.blogPost.findUnique({ where: { slug: data.slug } });
-    if (existing) return jsonError("A post with this slug already exists", 400);
+    const data = await toData(body);
     const created = await prisma.blogPost.create({ data });
     await writeAudit({
       userId: session.user.id,
       action: "blog.create",
       entity: "BlogPost",
-      entityId: created.id
+      entityId: created.id,
+      meta: { status: created.status, slug: created.slug }
     });
     revalidateCmsBlog(created.slug);
     return Response.json({ item: serializeBlogPost(created) }, { status: 201 });
@@ -133,11 +184,7 @@ export async function PUT(request) {
   try {
     const session = await requireAdmin();
     const body = blogSchema.extend({ id: z.string().min(1) }).parse(await request.json());
-    const data = toData(body);
-    const clash = await prisma.blogPost.findFirst({
-      where: { slug: data.slug, NOT: { id: body.id } }
-    });
-    if (clash) return jsonError("A post with this slug already exists", 400);
+    const data = await toData(body, { excludeId: body.id });
     const updated = await prisma.blogPost.update({
       where: { id: body.id },
       data
@@ -146,7 +193,8 @@ export async function PUT(request) {
       userId: session.user.id,
       action: "blog.update",
       entity: "BlogPost",
-      entityId: updated.id
+      entityId: updated.id,
+      meta: { status: updated.status, slug: updated.slug }
     });
     revalidateCmsBlog(updated.slug);
     return Response.json({ item: serializeBlogPost(updated) });
@@ -168,7 +216,8 @@ export async function DELETE(request) {
       userId: session.user.id,
       action: "blog.delete",
       entity: "BlogPost",
-      entityId: id
+      entityId: id,
+      meta: { slug: existing.slug }
     });
     revalidateCmsBlog(existing.slug);
     return Response.json({ ok: true });
