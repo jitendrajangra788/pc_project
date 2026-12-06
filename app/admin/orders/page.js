@@ -29,8 +29,8 @@ export default async function AdminOrdersPage({ searchParams }) {
           <Link className="cms-btn cms-btn-ghost" href="/admin/bookings">
             Service Enquiries
           </Link>
-          <Link className="cms-btn cms-btn-primary" href="/admin/products">
-            Products
+          <Link className="cms-btn cms-btn-primary" href="/admin/sub-services">
+            Sub Categories
           </Link>
         </>
       }

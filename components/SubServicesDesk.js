@@ -97,7 +97,7 @@ export default function SubServicesDesk({
 
   async function save() {
     if (!editing?.name?.trim()) {
-      setError("Sub service name is required");
+      setError("Sub category name is required");
       return;
     }
     if (!editing.serviceId) {
@@ -134,12 +134,12 @@ export default function SubServicesDesk({
     setEditing({ ...blankSubService(), ...data.item });
     setFeaturesText((data.item.features || []).join("\n"));
     setGalleryUrls(data.item.gallery || []);
-    setMessage(isNew ? "Sub service created" : "Sub service updated");
+    setMessage(isNew ? "Sub category created" : "Sub category updated");
     router.refresh();
   }
 
   async function remove(id) {
-    if (!window.confirm("Delete this sub service?")) return;
+    if (!window.confirm("Delete this Sub category?")) return;
     setBusy(true);
     setError("");
     const response = await fetch(`/api/cms/sub-services?id=${encodeURIComponent(id)}`, { method: "DELETE" });
@@ -151,7 +151,7 @@ export default function SubServicesDesk({
     }
     setItems((prev) => prev.filter((row) => row.id !== id));
     if (editing?.id === id) closeEditor();
-    setMessage("Sub service deleted");
+    setMessage("Sub category deleted");
     router.refresh();
   }
 
@@ -160,12 +160,12 @@ export default function SubServicesDesk({
       <article className="cms-card cms-card-flush">
         <div className="cms-table-toolbar">
           <p className="cms-muted" style={{ margin: 0, fontWeight: 700 }}>
-            {filtered.length} sub service{filtered.length === 1 ? "" : "s"}
+            {filtered.length} sub categor{filtered.length === 1 ? "y" : "ies"}
           </p>
           <div className="cms-table-toolbar-right">
-            <input type="search" placeholder="Search sub services…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input type="search" placeholder="Search sub categories…" value={q} onChange={(e) => setQ(e.target.value)} />
             <button type="button" className="cms-btn cms-btn-primary" onClick={startCreate}>
-              + Add Sub Service
+              + Add Sub Category
             </button>
           </div>
         </div>
@@ -177,7 +177,7 @@ export default function SubServicesDesk({
             <thead>
               <tr>
                 <th>Image</th>
-                <th>Sub service</th>
+                <th>Sub category</th>
                 <th>Parent</th>
                 <th>Price</th>
                 <th>Status</th>
@@ -189,9 +189,9 @@ export default function SubServicesDesk({
                 <tr>
                   <td colSpan={6}>
                     <div className="cms-empty">
-                      <p style={{ margin: "0 0 12px" }}>No sub services yet. Add the first option under a parent service.</p>
+                      <p style={{ margin: "0 0 12px" }}>No sub categories yet. Add the first option under a parent service.</p>
                       <button type="button" className="cms-btn cms-btn-primary" onClick={startCreate}>
-                        + Add Sub Service
+                        + Add Sub Category
                       </button>
                     </div>
                   </td>
@@ -240,11 +240,11 @@ export default function SubServicesDesk({
       {editing ? (
         <>
           <button type="button" className="cms-drawer-scrim" aria-label="Close editor" onClick={closeEditor} />
-          <aside className="cms-drawer" aria-label="Sub service editor">
+          <aside className="cms-drawer" aria-label="Sub category editor">
             <div className="cms-drawer-head">
               <div>
                 <p className="cms-kicker">{editing.id ? "Update" : "New"}</p>
-                <h2>{editing.id ? "Edit sub service" : "Add sub service"}</h2>
+                <h2>{editing.id ? "Edit sub category" : "Add sub category"}</h2>
               </div>
               <button type="button" className="cms-icon-btn" onClick={closeEditor} aria-label="Close">
                 ×
@@ -287,7 +287,7 @@ export default function SubServicesDesk({
                   hideUrl
                   hideEmpty={!editing.imageUrl}
                   onChange={(url) => setEditing((p) => ({ ...p, imageUrl: url }))}
-                  pickerTitle="Choose sub service image"
+                  pickerTitle="Choose Sub category image"
                 />
                 <CmsImageField
                   label="Add to gallery"

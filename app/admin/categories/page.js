@@ -23,8 +23,8 @@ export default async function AdminCategoriesPage() {
 
   return (
     <CmsShell
-      title="Service Categories"
-      lead="Blog-style desk · upload category photos, publish, and link services from All Services."
+      title="Categories"
+      lead="Top-level categories for the live site. Add photos, publish, then attach services under each category."
       actions={
         <>
           <Link className="cms-btn cms-btn-ghost" href="/admin/services">

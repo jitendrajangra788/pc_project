@@ -186,22 +186,9 @@ const navSections = [
     children: [
       { href: "/admin/services", label: "All Services", exact: true },
       { href: "/admin/services?create=1", label: "Add Service" },
-      { href: "/admin/categories", label: "Service Categories" },
-      { href: "/admin/sub-services", label: "Sub Services" },
+      { href: "/admin/categories", label: "Categories" },
+      { href: "/admin/sub-services", label: "Sub Categories" },
       { href: "/admin/bookings", label: "Service Enquiries" }
-    ]
-  },
-  {
-    id: "products",
-    label: "Products",
-    icon: "products",
-    children: [
-      { href: "/admin/products", label: "All Products", exact: true },
-      { href: "/admin/products?create=1", label: "Add Product" },
-      { href: "/admin/product-categories", label: "Product Categories" },
-      { href: "/admin/brands", label: "Brands" },
-      { href: "/admin/attributes", label: "Attributes" },
-      { href: "/admin/inventory", label: "Inventory" }
     ]
   },
   {

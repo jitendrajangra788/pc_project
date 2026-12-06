@@ -7,7 +7,7 @@ import SubServicesDesk from "@/components/SubServicesDesk";
 import { ensureSubServicesFromServices, serializeSubService } from "@/lib/sub-services";
 
 export const metadata = {
-  title: "Sub Services | SKYPC CMS",
+  title: "Sub Categories | SKYPC CMS",
   robots: { index: false, follow: false }
 };
 
@@ -29,12 +29,12 @@ export default async function AdminSubServicesPage({ searchParams }) {
 
   return (
     <CmsShell
-      title="Sub Services"
-      lead="Live service options load here. Edit price, image and status — or add a new sub service."
+      title="Sub Categories"
+      lead="These are your sellable options under each service — price, gallery, features and status. No separate Products catalogue."
       actions={
         <>
-          <Link className="cms-btn cms-btn-ghost" href="/admin/services">
-            All Services
+          <Link className="cms-btn cms-btn-ghost" href="/admin/categories">
+            Categories
           </Link>
           <Link className="cms-btn cms-btn-primary" href="/admin/sub-services?create=1">
             + Add

@@ -200,7 +200,11 @@ export default async function AdminDashboardPage() {
             </Link>
             <Link className="cms-quick-link" href="/admin/categories">
               <strong>Categories</strong>
-              <span>Catalogue groups</span>
+              <span>Groups + sub categories</span>
+            </Link>
+            <Link className="cms-quick-link" href="/admin/sub-services">
+              <strong>Sub Categories</strong>
+              <span>Priced options</span>
             </Link>
             <Link className="cms-quick-link" href="/admin/blog">
               <strong>Blog posts</strong>
