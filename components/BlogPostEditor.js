@@ -720,14 +720,20 @@ export default function BlogPostEditor({
           </section>
 
           <section className="bpe-card">
-            <h3 className="bpe-card-title">
-              Blog Content <span className="bpe-req">*</span>
-            </h3>
+            <div className="bpe-card-head">
+              <h3 className="bpe-card-title" style={{ margin: 0 }}>
+                Blog Content <span className="bpe-req">*</span>
+              </h3>
+              <p className="bpe-card-hint">
+                Article body — photos/videos yahan insert hote hain. Publish ke baad public /blog pe dikhega.
+              </p>
+            </div>
             <TipTapBlogEditor
               value={form.body}
               onChange={(html) => patch({ body: html })}
               onWordCount={setWordCount}
               disabled={busy}
+              placeholder="Start with an intro paragraph. Then add Heading 2, bullet points, and insert a Photo from the Media toolbar."
             />
           </section>
 

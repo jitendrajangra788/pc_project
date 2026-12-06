@@ -4725,6 +4725,19 @@ button.cms-btn-dark:hover {
 .bpe-checklist li.is-ok { color: #166534; }
 .bpe-checklist li.is-miss { color: #6b7280; }
 
+.bpe-card-head {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.bpe-card-hint {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #64748b;
+  line-height: 1.45;
+}
+
 /* TipTap editor */
 .bpe-editor {
   border: 1px solid #dbe2ea;
@@ -4752,29 +4765,80 @@ button.cms-btn-dark:hover {
   font-weight: 650;
   background: #fff;
 }
+.bpe-editor-help {
+  margin: 0;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e8eef5;
+  background: #f0f7ff;
+  color: #1e3a5f;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.bpe-editor-help strong {
+  font-weight: 800;
+}
 .bpe-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: flex-end;
+  padding: 10px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f8fafc;
+}
+.bpe-tb-group {
+  display: grid;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+}
+.bpe-tb-group-name {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  padding-left: 2px;
+}
+.bpe-tb-group-btns {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   align-items: center;
-  padding: 8px;
-  border-bottom: 1px solid #e5e7eb;
-  background: #f8fafc;
 }
 .bpe-tb-btn {
-  width: 32px;
+  min-width: 32px;
   height: 32px;
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
   cursor: pointer;
   color: #334155;
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+}
+.bpe-tb-btn.is-labeled {
+  min-width: auto;
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+.bpe-tb-label {
+  font-size: 11.5px;
+  font-weight: 750;
+  line-height: 1;
 }
 .bpe-tb-btn:hover {
-  background: #fff;
-  border-color: #e2e8f0;
+  background: #f1f5f9;
+  border-color: #cbd5e1;
 }
 .bpe-tb-btn.is-active {
   background: #111;
@@ -4784,12 +4848,6 @@ button.cms-btn-dark:hover {
 .bpe-tb-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-}
-.bpe-tb-div {
-  width: 1px;
-  height: 22px;
-  background: #e2e8f0;
-  margin: 0 4px;
 }
 .bpe-tb-select {
   min-height: 32px;
