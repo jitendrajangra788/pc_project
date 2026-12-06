@@ -188,6 +188,7 @@ const navSections = [
       { href: "/admin/services?create=1", label: "Add Service" },
       { href: "/admin/categories", label: "Categories" },
       { href: "/admin/sub-services", label: "Sub Categories" },
+      { href: "/admin/brands", label: "Brands" },
       { href: "/admin/bookings", label: "Service Enquiries" }
     ]
   },
