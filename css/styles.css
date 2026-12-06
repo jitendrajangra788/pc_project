@@ -12080,6 +12080,123 @@ body.has-flow-page .wa-float {
   transform: scale(1.045);
 }
 
+.product-list {
+  padding-top: 12px;
+}
+
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+
+.product-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(11, 33, 68, 0.05);
+}
+
+.product-card-media {
+  display: block;
+  aspect-ratio: 4 / 3;
+  background: #eef3f9;
+  overflow: hidden;
+}
+
+.product-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.product-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 16px;
+  flex: 1;
+}
+
+.product-card-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.product-card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.product-card-body > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+  flex: 1;
+}
+
+.product-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.product-card-price {
+  font-size: 1rem;
+  color: var(--navy);
+}
+
+.product-card-cta {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.product-empty {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding: 28px 22px;
+  border-radius: 18px;
+  border: 1px dashed #c9d7ea;
+  background: #f7faff;
+}
+
+.product-empty p {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 650;
+}
+
+@media (max-width: 900px) {
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .product-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .blog-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

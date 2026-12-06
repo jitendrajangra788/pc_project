@@ -30,7 +30,7 @@ export default async function AdminProductsPage({ searchParams }) {
   return (
     <CmsShell
       title="All Products"
-      lead="Parts and accessories linked to SKYPC services — screens, batteries, RAM, printer supplies."
+      lead="Published products appear on the live /products page. Keep status Published to show them."
       actions={
         <>
           <Link className="cms-btn cms-btn-ghost" href="/admin/inventory">

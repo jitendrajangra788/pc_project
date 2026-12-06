@@ -2,6 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { jsonError, requireAdmin, slugify, writeAudit } from "@/lib/cms";
 import { serializeProduct } from "@/lib/catalog";
+import { revalidateCmsProducts } from "@/lib/cms-revalidate";
 
 const schema = z.object({
   id: z.string().optional(),
@@ -50,13 +51,14 @@ export async function POST(request) {
         price: body.price || null,
         stock: body.stock ?? 0,
         sortOrder: body.sortOrder ?? 0,
-        status: body.status || "DRAFT",
+        status: body.status || "PUBLISHED",
         categoryId: body.categoryId || null,
         brandId: body.brandId || null
       },
       include
     });
     await writeAudit({ userId: session.user.id, action: "product.create", entity: "Product", entityId: created.id });
+    revalidateCmsProducts();
     return Response.json({ item: serializeProduct(created) }, { status: 201 });
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Invalid product payload", 400);
@@ -81,13 +83,14 @@ export async function PUT(request) {
         price: body.price === undefined ? undefined : body.price || null,
         stock: body.stock ?? 0,
         sortOrder: body.sortOrder ?? 0,
-        status: body.status || "DRAFT",
+        status: body.status || "PUBLISHED",
         categoryId: body.categoryId === undefined ? undefined : body.categoryId || null,
         brandId: body.brandId === undefined ? undefined : body.brandId || null
       },
       include
     });
     await writeAudit({ userId: session.user.id, action: "product.update", entity: "Product", entityId: updated.id });
+    revalidateCmsProducts();
     return Response.json({ item: serializeProduct(updated) });
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Invalid product payload", 400);
@@ -103,6 +106,7 @@ export async function DELETE(request) {
     if (!id) return jsonError("Product id is required", 400);
     await prisma.product.delete({ where: { id } });
     await writeAudit({ userId: session.user.id, action: "product.delete", entity: "Product", entityId: id });
+    revalidateCmsProducts();
     return Response.json({ ok: true });
   } catch (error) {
     return jsonError(error.message || "Failed to delete product", error.status || 500);

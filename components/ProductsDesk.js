@@ -23,7 +23,7 @@ function blankProduct() {
     price: "",
     stock: 0,
     sortOrder: 0,
-    status: "DRAFT",
+    status: "PUBLISHED",
     categoryId: "",
     brandId: "",
     slugLocked: false
