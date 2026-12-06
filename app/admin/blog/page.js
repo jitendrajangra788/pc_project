@@ -20,16 +20,19 @@ export default async function AdminBlogPage() {
 
   return (
     <CmsShell
-      title="Blog"
-      lead="Posts list · live public guides. Edit in the side panel — published items update /blog instantly."
+      title="Blog Management"
+      lead="Posts list · TipTap editor · publish updates /blog, RSS, and sitemap automatically."
       actions={
         <>
           <Link className="cms-btn cms-btn-ghost" href="/admin">
             Dashboard
           </Link>
-          <a className="cms-btn cms-btn-primary" href="/blog" target="_blank" rel="noreferrer">
+          <a className="cms-btn cms-btn-ghost" href="/blog" target="_blank" rel="noreferrer">
             Open public blog
           </a>
+          <Link className="cms-btn cms-btn-primary" href="/admin/blog/new">
+            + Add Blog Post
+          </Link>
         </>
       }
     >

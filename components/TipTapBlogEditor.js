@@ -1,0 +1,541 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { EditorContent, useEditor } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import Underline from "@tiptap/extension-underline";
+import Link from "@tiptap/extension-link";
+import Image from "@tiptap/extension-image";
+import TextAlign from "@tiptap/extension-text-align";
+import Placeholder from "@tiptap/extension-placeholder";
+import Youtube from "@tiptap/extension-youtube";
+import { TableKit } from "@tiptap/extension-table";
+import CharacterCount from "@tiptap/extension-character-count";
+import { Node, mergeAttributes } from "@tiptap/core";
+import MediaPicker from "@/components/MediaPicker";
+import { ACCEPT_IMAGES, ACCEPT_VIDEOS, isVideoFile, uploadMediaFile } from "@/lib/media-client";
+
+const BlogVideo = Node.create({
+  name: "blogVideo",
+  group: "block",
+  atom: true,
+  draggable: true,
+  addAttributes() {
+    return {
+      src: { default: null },
+      caption: { default: "" }
+    };
+  },
+  parseHTML() {
+    return [
+      {
+        tag: "figure.post-inline-video",
+        getAttrs: (el) => {
+          const video = el.querySelector("video");
+          const iframe = el.querySelector("iframe");
+          const caption = el.querySelector("figcaption")?.textContent || "";
+          const src = video?.getAttribute("src") || iframe?.getAttribute("src") || "";
+          return src ? { src, caption } : false;
+        }
+      },
+      {
+        tag: "video[src]",
+        getAttrs: (el) => ({ src: el.getAttribute("src"), caption: "" })
+      }
+    ];
+  },
+  renderHTML({ HTMLAttributes }) {
+    const src = HTMLAttributes.src || "";
+    const caption = HTMLAttributes.caption || "";
+    const kids = [["video", { controls: "true", playsinline: "true", preload: "metadata", src }]];
+    if (caption) kids.push(["figcaption", {}, caption]);
+    return ["figure", mergeAttributes({ class: "post-inline-media post-inline-video" }), ...kids];
+  },
+  addCommands() {
+    return {
+      setBlogVideo:
+        (attrs) =>
+        ({ commands }) =>
+          commands.insertContent({ type: this.name, attrs })
+    };
+  }
+});
+
+function ToolbarButton({ active, disabled, onClick, title, children }) {
+  return (
+    <button
+      type="button"
+      className={`bpe-tb-btn${active ? " is-active" : ""}`}
+      title={title}
+      aria-label={title}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+function ToolbarDivider() {
+  return <span className="bpe-tb-div" aria-hidden="true" />;
+}
+
+export default function TipTapBlogEditor({
+  value = "",
+  onChange,
+  placeholder = "Start writing your article…",
+  disabled = false,
+  onWordCount
+}) {
+  const photoRef = useRef(null);
+  const videoRef = useRef(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [videoOpen, setVideoOpen] = useState(false);
+  const [videoUrl, setVideoUrl] = useState("");
+  const [videoCaption, setVideoCaption] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState("");
+  const skipEmit = useRef(false);
+
+  const editor = useEditor({
+    immediatelyRender: false,
+    extensions: [
+      StarterKit.configure({
+        heading: { levels: [1, 2, 3] }
+      }),
+      Underline,
+      Link.configure({
+        openOnClick: false,
+        HTMLAttributes: { rel: "noopener noreferrer", target: "_blank" }
+      }),
+      Image.configure({
+        allowBase64: false,
+        HTMLAttributes: { class: "bpe-inline-img" }
+      }),
+      TextAlign.configure({ types: ["heading", "paragraph"] }),
+      Placeholder.configure({ placeholder }),
+      Youtube.configure({
+        width: 640,
+        height: 360,
+        HTMLAttributes: { class: "bpe-youtube" }
+      }),
+      TableKit.configure({
+        table: { resizable: true }
+      }),
+      CharacterCount,
+      BlogVideo
+    ],
+    content: value || "",
+    editable: !disabled,
+    onUpdate: ({ editor: ed }) => {
+      if (skipEmit.current) return;
+      const html = ed.getHTML();
+      onChange?.(html === "<p></p>" ? "" : html);
+      onWordCount?.(ed.storage.characterCount?.words?.() ?? 0);
+    }
+  });
+
+  useEffect(() => {
+    if (!editor) return;
+    const current = editor.getHTML();
+    const next = value || "";
+    const normalizedCurrent = current === "<p></p>" ? "" : current;
+    if (normalizedCurrent === next) return;
+    skipEmit.current = true;
+    editor.commands.setContent(next || "", { emitUpdate: false });
+    skipEmit.current = false;
+    onWordCount?.(editor.storage.characterCount?.words?.() ?? 0);
+  }, [value, editor, onWordCount]);
+
+  useEffect(() => {
+    if (!editor) return;
+    editor.setEditable(!disabled && !uploading);
+  }, [editor, disabled, uploading]);
+
+  useEffect(() => {
+    document.body.classList.toggle("bpe-fullscreen-lock", fullscreen);
+    return () => document.body.classList.remove("bpe-fullscreen-lock");
+  }, [fullscreen]);
+
+  const insertImage = useCallback(
+    (url, alt = "") => {
+      if (!editor || !url) return;
+      editor
+        .chain()
+        .focus()
+        .setImage({ src: url, alt: alt || "Blog image" })
+        .run();
+    },
+    [editor]
+  );
+
+  const insertVideoAsset = useCallback(
+    (url, caption = "") => {
+      if (!editor || !url) return;
+      const yt =
+        /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i.exec(url);
+      if (yt) {
+        editor.chain().focus().setYoutubeVideo({ src: url }).run();
+        return;
+      }
+      editor.chain().focus().setBlogVideo({ src: url, caption }).run();
+    },
+    [editor]
+  );
+
+  async function uploadFile(file, kind) {
+    if (!file || !editor) return;
+    setUploading(true);
+    try {
+      const asset = await uploadMediaFile(file, { alt: "" });
+      if (kind === "video" || asset.isVideo || isVideoFile(file)) {
+        insertVideoAsset(asset.url, asset.alt || "");
+      } else {
+        insertImage(asset.url, asset.alt || "");
+      }
+    } catch (err) {
+      window.alert(err?.message || "Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function confirmLink() {
+    if (!editor) return;
+    const href = linkUrl.trim();
+    if (!href) {
+      editor.chain().focus().unsetLink().run();
+    } else {
+      const url = /^https?:\/\//i.test(href) ? href : `https://${href}`;
+      editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
+    }
+    setLinkOpen(false);
+    setLinkUrl("");
+  }
+
+  function confirmVideoUrl() {
+    const url = videoUrl.trim();
+    if (!url) return;
+    insertVideoAsset(url, videoCaption.trim());
+    setVideoOpen(false);
+    setVideoUrl("");
+    setVideoCaption("");
+  }
+
+  if (!editor) {
+    return <div className="bpe-editor-skeleton">Loading editor…</div>;
+  }
+
+  const words = editor.storage.characterCount?.words?.() ?? 0;
+
+  return (
+    <div className={`bpe-editor${fullscreen ? " is-fullscreen" : ""}`}>
+      <div className="bpe-toolbar" role="toolbar" aria-label="Formatting">
+        <select
+          className="bpe-tb-select"
+          value={
+            editor.isActive("heading", { level: 1 })
+              ? "h1"
+              : editor.isActive("heading", { level: 2 })
+                ? "h2"
+                : editor.isActive("heading", { level: 3 })
+                  ? "h3"
+                  : "p"
+          }
+          disabled={uploading}
+          onChange={(e) => {
+            const v = e.target.value;
+            const chain = editor.chain().focus();
+            if (v === "p") chain.setParagraph().run();
+            else chain.toggleHeading({ level: Number(v.slice(1)) }).run();
+          }}
+          aria-label="Paragraph style"
+        >
+          <option value="p">Paragraph</option>
+          <option value="h1">Heading 1</option>
+          <option value="h2">Heading 2</option>
+          <option value="h3">Heading 3</option>
+        </select>
+
+        <ToolbarDivider />
+
+        <ToolbarButton
+          title="Bold"
+          active={editor.isActive("bold")}
+          disabled={uploading}
+          onClick={() => editor.chain().focus().toggleBold().run()}
+        >
+          <strong>B</strong>
+        </ToolbarButton>
+        <ToolbarButton
+          title="Italic"
+          active={editor.isActive("italic")}
+          disabled={uploading}
+          onClick={() => editor.chain().focus().toggleItalic().run()}
+        >
+          <em>I</em>
+        </ToolbarButton>
+        <ToolbarButton
+          title="Underline"
+          active={editor.isActive("underline")}
+          disabled={uploading}
+          onClick={() => editor.chain().focus().toggleUnderline().run()}
+        >
+          <span style={{ textDecoration: "underline" }}>U</span>
+        </ToolbarButton>
+        <ToolbarButton
+          title="Strikethrough"
+          active={editor.isActive("strike")}
+          disabled={uploading}
+          onClick={() => editor.chain().focus().toggleStrike().run()}
+        >
+          <span style={{ textDecoration: "line-through" }}>S</span>
+        </ToolbarButton>
+
+        <ToolbarDivider />
+
+        <ToolbarButton
+          title="Link"
+          active={editor.isActive("link")}
+          disabled={uploading}
+          onClick={() => {
+            setLinkUrl(editor.getAttributes("link").href || "");
+            setLinkOpen(true);
+          }}
+        >
+          🔗
+        </ToolbarButton>
+        <ToolbarButton
+          title="Insert image"
+          disabled={uploading}
+          onClick={() => photoRef.current?.click()}
+        >
+          🖼
+        </ToolbarButton>
+        <ToolbarButton title="Media library" disabled={uploading} onClick={() => setPickerOpen(true)}>
+          📂
+        </ToolbarButton>
+        <ToolbarButton
+          title="Insert video"
+          disabled={uploading}
+          onClick={() => {
+            setVideoUrl("");
+            setVideoCaption("");
+            setVideoOpen(true);
+          }}
+        >
+          ▶
+        </ToolbarButton>
+        <ToolbarButton title="Upload video" disabled={uploading} onClick={() => videoRef.current?.click()}>
+          🎥
+        </ToolbarButton>
+
+        <ToolbarDivider />
+
+        <ToolbarButton
+          title="Bullet list"
+          active={editor.isActive("bulletList")}
+          disabled={uploading}
+          onClick={() => editor.chain().focus().toggleBulletList().run()}
+        >
+          •≡
+        </ToolbarButton>
+        <ToolbarButton
+          title="Numbered list"
+          active={editor.isActive("orderedList")}
+          disabled={uploading}
+          onClick={() => editor.chain().focus().toggleOrderedList().run()}
+        >
+          1.
+        </ToolbarButton>
+        <ToolbarButton
+          title="Align left"
+          active={editor.isActive({ textAlign: "left" })}
+          disabled={uploading}
+          onClick={() => editor.chain().focus().setTextAlign("left").run()}
+        >
+          ⫷
+        </ToolbarButton>
+        <ToolbarButton
+          title="Align center"
+          active={editor.isActive({ textAlign: "center" })}
+          disabled={uploading}
+          onClick={() => editor.chain().focus().setTextAlign("center").run()}
+        >
+          ☰
+        </ToolbarButton>
+        <ToolbarButton
+          title="Align right"
+          active={editor.isActive({ textAlign: "right" })}
+          disabled={uploading}
+          onClick={() => editor.chain().focus().setTextAlign("right").run()}
+        >
+          ⫸
+        </ToolbarButton>
+        <ToolbarButton
+          title="Blockquote"
+          active={editor.isActive("blockquote")}
+          disabled={uploading}
+          onClick={() => editor.chain().focus().toggleBlockquote().run()}
+        >
+          ”
+        </ToolbarButton>
+        <ToolbarButton
+          title="Insert table"
+          disabled={uploading}
+          onClick={() =>
+            editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+          }
+        >
+          ▦
+        </ToolbarButton>
+
+        <ToolbarDivider />
+
+        <ToolbarButton title="Undo" disabled={uploading} onClick={() => editor.chain().focus().undo().run()}>
+          ↶
+        </ToolbarButton>
+        <ToolbarButton title="Redo" disabled={uploading} onClick={() => editor.chain().focus().redo().run()}>
+          ↷
+        </ToolbarButton>
+        <ToolbarButton title={fullscreen ? "Exit fullscreen" : "Fullscreen"} onClick={() => setFullscreen((v) => !v)}>
+          {fullscreen ? "⛶" : "⛶"}
+        </ToolbarButton>
+      </div>
+
+      <input
+        ref={photoRef}
+        type="file"
+        accept={ACCEPT_IMAGES}
+        hidden
+        disabled={uploading}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) uploadFile(file, "image");
+        }}
+      />
+      <input
+        ref={videoRef}
+        type="file"
+        accept={ACCEPT_VIDEOS}
+        hidden
+        disabled={uploading}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) uploadFile(file, "video");
+        }}
+      />
+
+      {uploading ? <p className="bpe-upload-note">Uploading media…</p> : null}
+
+      <EditorContent editor={editor} className="bpe-content" />
+
+      <div className="bpe-editor-foot">
+        <span>Words: {words}</span>
+      </div>
+
+      <MediaPicker
+        open={pickerOpen}
+        title="Insert media into article"
+        onClose={() => setPickerOpen(false)}
+        onSelect={(asset) => {
+          if (!asset?.url) return;
+          if (asset.isVideo || isVideoFile(asset.mimeType || asset.url)) {
+            insertVideoAsset(asset.url, asset.alt || "");
+          } else {
+            insertImage(asset.url, asset.alt || "");
+          }
+          setPickerOpen(false);
+        }}
+      />
+
+      {linkOpen ? (
+        <div className="cms-modal-backdrop" role="dialog" aria-modal="true" aria-label="Insert link">
+          <div className="cms-modal cms-modal-sm">
+            <div className="cms-modal-head">
+              <h2 style={{ margin: 0 }}>Insert link</h2>
+              <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setLinkOpen(false)}>
+                Close
+              </button>
+            </div>
+            <label className="cms-field">
+              URL
+              <input
+                autoFocus
+                value={linkUrl}
+                onChange={(e) => setLinkUrl(e.target.value)}
+                placeholder="https://skypc.in/blog/…"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    confirmLink();
+                  }
+                }}
+              />
+            </label>
+            <div className="cms-actions" style={{ marginTop: 16, justifyContent: "flex-end" }}>
+              <button
+                type="button"
+                className="cms-btn cms-btn-ghost"
+                onClick={() => {
+                  editor.chain().focus().unsetLink().run();
+                  setLinkOpen(false);
+                }}
+              >
+                Remove link
+              </button>
+              <button type="button" className="cms-btn cms-btn-primary" onClick={confirmLink}>
+                Apply
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {videoOpen ? (
+        <div className="cms-modal-backdrop" role="dialog" aria-modal="true" aria-label="Insert video">
+          <div className="cms-modal cms-modal-sm">
+            <div className="cms-modal-head">
+              <div>
+                <h2 style={{ margin: 0 }}>Insert video</h2>
+                <p className="cms-muted" style={{ margin: "6px 0 0" }}>
+                  YouTube URL or direct .mp4 link. Use the camera button to upload a file.
+                </p>
+              </div>
+              <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setVideoOpen(false)}>
+                Close
+              </button>
+            </div>
+            <div className="cms-form-grid">
+              <label className="cms-field cms-span-2">
+                Video URL
+                <input
+                  autoFocus
+                  value={videoUrl}
+                  onChange={(e) => setVideoUrl(e.target.value)}
+                  placeholder="https://www.youtube.com/watch?v=… or https://….mp4"
+                />
+              </label>
+              <label className="cms-field cms-span-2">
+                Caption (optional)
+                <input value={videoCaption} onChange={(e) => setVideoCaption(e.target.value)} />
+              </label>
+            </div>
+            <div className="cms-actions" style={{ marginTop: 16, justifyContent: "flex-end" }}>
+              <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setVideoOpen(false)}>
+                Cancel
+              </button>
+              <button type="button" className="cms-btn cms-btn-primary" onClick={confirmVideoUrl}>
+                Insert video
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

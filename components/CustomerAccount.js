@@ -705,7 +705,7 @@ export default function CustomerAccount({ section = null }) {
       storeCustomer(data.customer);
       setNotice(data.message || "Logged in");
       setLogin(emptyLogin);
-      router.push(nextPath || "/account/orders");
+      router.push(nextPath || "/");
       await Promise.all([loadBookings(), loadServices()]);
     } catch (error) {
       setLogin((prev) => ({ ...prev, busy: false, error: error.message || "Login failed." }));
