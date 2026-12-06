@@ -549,6 +549,39 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
                       Bookings
                     </Link>
                   </div>
+                  <div className="cms-sound-tests" aria-label="Test notification sounds">
+                    {[
+                      { kind: "book", status: "NEW", title: "New booking", detail: "Test ring — booking alert" },
+                      { kind: "assigned", status: "ASSIGNED", title: "Technician assigned", detail: "Test ring — assigned" },
+                      { kind: "done", status: "DONE", title: "Work done", detail: "Test ring — completed" },
+                      { kind: "cancel", status: "CANCELLED", title: "Order cancelled", detail: "Test ring — cancelled" }
+                    ].map((sample) => (
+                      <button
+                        key={sample.kind}
+                        type="button"
+                        className="cms-sound-test-btn"
+                        onClick={async () => {
+                          await unlockNotifySound();
+                          playNotifySound(sample.kind);
+                          const flash = {
+                            id: `test-${sample.kind}-${Date.now()}`,
+                            title: sample.title,
+                            detail: sample.detail,
+                            status: sample.status,
+                            kind: sample.kind
+                          };
+                          setToast(flash);
+                          setNotifications((prev) => [flash, ...prev].slice(0, 20));
+                          window.setTimeout(
+                            () => setToast((cur) => (cur?.id === flash.id ? null : cur)),
+                            4500
+                          );
+                        }}
+                      >
+                        ▶ {sample.title}
+                      </button>
+                    ))}
+                  </div>
                   {notifications.length ? (
                     <ul className="cms-bell-list">
                       {notifications.map((item) => (
@@ -559,7 +592,7 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
                       ))}
                     </ul>
                   ) : (
-                    <p className="cms-bell-empty">No new alerts yet. Assign / Done / Cancel will show here.</p>
+                    <p className="cms-bell-empty">No live alerts yet — use Test buttons above to hear sound.</p>
                   )}
                 </div>
               ) : null}
@@ -571,9 +604,14 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
         </header>
 
         {toast ? (
-          <div className={`cms-toast is-${String(toast.status || "").toLowerCase()}`} role="status">
-            <strong>{toast.title}</strong>
-            <span>{toast.detail}</span>
+          <div className={`cms-toast is-ringing is-${String(toast.status || "").toLowerCase()}`} role="status">
+            <span className="cms-toast-ico" aria-hidden="true">
+              🔔
+            </span>
+            <div>
+              <strong>{toast.title}</strong>
+              <span>{toast.detail}</span>
+            </div>
           </div>
         ) : null}
 
