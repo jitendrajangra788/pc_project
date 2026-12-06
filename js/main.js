@@ -3111,7 +3111,7 @@ function syncHeaderAccount() {
     wrap.classList.toggle("is-logged-in", loggedIn);
     btn.classList.toggle("is-logged-in", loggedIn);
     btn.classList.toggle("is-chip", loggedIn);
-    btn.setAttribute("href", loggedIn ? "/account/orders" : "/account");
+    btn.setAttribute("href", loggedIn ? "/" : "/account");
     btn.setAttribute("aria-haspopup", loggedIn ? "menu" : "false");
     btn.setAttribute("aria-expanded", loggedIn && wasOpen ? "true" : "false");
     if (loggedIn) {

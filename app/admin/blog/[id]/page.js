@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import CmsShell from "@/components/CmsShell";
@@ -26,19 +25,13 @@ export default async function AdminEditBlogPostPage({ params }) {
 
   const rows = await ensureLegacyBlogPostsInDb();
   const items = rows.map(serializeBlogPost);
-  const categoryOptions = [...new Set(items.map((p) => p.category).filter(Boolean))];
+  const categoryOptions = [
+    ...new Set(items.map((p) => String(p.category || "").trim()).filter((c) => c.length > 1))
+  ];
   const authorOptions = [...new Set(items.map((p) => p.author).filter(Boolean))];
 
   return (
-    <CmsShell
-      title="Edit Blog Post"
-      lead="Update content, SEO, schedule, and publishing options."
-      actions={
-        <Link className="cms-btn cms-btn-ghost" href="/admin/blog">
-          Back to Blogs
-        </Link>
-      }
-    >
+    <CmsShell title="Blog" lead="">
       <BlogPostEditor
         mode="edit"
         initialPost={serializeBlogPost(row)}

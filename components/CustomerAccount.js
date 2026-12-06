@@ -644,9 +644,12 @@ export default function CustomerAccount({ section = null }) {
         router.replace("/account/orders");
         return;
       }
-      if (!searchParams.get("mode")) {
-        router.replace(nextPath || "/account/orders");
+      // After login (or visiting /account while signed in), open home — not orders/tracking.
+      if (nextPath) {
+        router.replace(nextPath);
+        return;
       }
+      router.replace("/");
     }
   }, [boot, customer?.phone, section, pathname, router, searchParams, nextPath]);
 
@@ -932,7 +935,7 @@ export default function CustomerAccount({ section = null }) {
       setNotice(data.message || "Password updated");
       setForgot(emptyForgot);
       await Promise.all([loadBookings(), loadServices()]);
-      router.push(nextPath || "/account/orders");
+      router.push(nextPath || "/");
     } catch (error) {
       setForgot((prev) => ({ ...prev, busy: false, error: error.message || "Reset failed." }));
     }

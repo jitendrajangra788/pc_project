@@ -61,6 +61,14 @@ const BlogVideo = Node.create({
   }
 });
 
+function Icon({ d, children }) {
+  return (
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      {children || (d ? <path d={d} /> : null)}
+    </svg>
+  );
+}
+
 function ToolbarButton({ active, disabled, onClick, title, children }) {
   return (
     <button
@@ -305,17 +313,23 @@ export default function TipTapBlogEditor({
             setLinkOpen(true);
           }}
         >
-          🔗
+          <Icon>
+            <path d="M10 13a5 5 0 0 0 7.07 0l1.41-1.41a5 5 0 0 0-7.07-7.07L10 5" />
+            <path d="M14 11a5 5 0 0 0-7.07 0L5.5 12.43a5 5 0 0 0 7.07 7.07L14 19" />
+          </Icon>
         </ToolbarButton>
-        <ToolbarButton
-          title="Insert image"
-          disabled={uploading}
-          onClick={() => photoRef.current?.click()}
-        >
-          🖼
+        <ToolbarButton title="Insert image" disabled={uploading} onClick={() => photoRef.current?.click()}>
+          <Icon>
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <circle cx="9" cy="10" r="1.5" />
+            <path d="m21 15-4.5-4.5L8 19" />
+          </Icon>
         </ToolbarButton>
         <ToolbarButton title="Media library" disabled={uploading} onClick={() => setPickerOpen(true)}>
-          📂
+          <Icon>
+            <path d="M3 7.5 12 3l9 4.5-9 4.5L3 7.5Z" />
+            <path d="M3 7.5V16.5L12 21l9-4.5V7.5" />
+          </Icon>
         </ToolbarButton>
         <ToolbarButton
           title="Insert video"
@@ -326,10 +340,17 @@ export default function TipTapBlogEditor({
             setVideoOpen(true);
           }}
         >
-          ▶
+          <Icon>
+            <rect x="3" y="6" width="14" height="12" rx="2" />
+            <path d="m17 10 4-2v8l-4-2z" />
+          </Icon>
         </ToolbarButton>
         <ToolbarButton title="Upload video" disabled={uploading} onClick={() => videoRef.current?.click()}>
-          🎥
+          <Icon>
+            <path d="M12 16V7" />
+            <path d="M8.5 10.5 12 7l3.5 3.5" />
+            <path d="M4 18h16" />
+          </Icon>
         </ToolbarButton>
 
         <ToolbarDivider />
@@ -340,7 +361,12 @@ export default function TipTapBlogEditor({
           disabled={uploading}
           onClick={() => editor.chain().focus().toggleBulletList().run()}
         >
-          •≡
+          <Icon>
+            <path d="M9 6h12M9 12h12M9 18h12" />
+            <circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none" />
+            <circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none" />
+            <circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none" />
+          </Icon>
         </ToolbarButton>
         <ToolbarButton
           title="Numbered list"
@@ -348,7 +374,9 @@ export default function TipTapBlogEditor({
           disabled={uploading}
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
         >
-          1.
+          <Icon>
+            <path d="M10 6h11M10 12h11M10 18h11M4 5v3h2M4 12h2v3H4M4 16h2" />
+          </Icon>
         </ToolbarButton>
         <ToolbarButton
           title="Align left"
@@ -356,7 +384,9 @@ export default function TipTapBlogEditor({
           disabled={uploading}
           onClick={() => editor.chain().focus().setTextAlign("left").run()}
         >
-          ⫷
+          <Icon>
+            <path d="M4 6h16M4 12h10M4 18h14" />
+          </Icon>
         </ToolbarButton>
         <ToolbarButton
           title="Align center"
@@ -364,7 +394,9 @@ export default function TipTapBlogEditor({
           disabled={uploading}
           onClick={() => editor.chain().focus().setTextAlign("center").run()}
         >
-          ☰
+          <Icon>
+            <path d="M4 6h16M7 12h10M5 18h14" />
+          </Icon>
         </ToolbarButton>
         <ToolbarButton
           title="Align right"
@@ -372,7 +404,9 @@ export default function TipTapBlogEditor({
           disabled={uploading}
           onClick={() => editor.chain().focus().setTextAlign("right").run()}
         >
-          ⫸
+          <Icon>
+            <path d="M4 6h16M10 12h10M6 18h14" />
+          </Icon>
         </ToolbarButton>
         <ToolbarButton
           title="Blockquote"
@@ -380,7 +414,10 @@ export default function TipTapBlogEditor({
           disabled={uploading}
           onClick={() => editor.chain().focus().toggleBlockquote().run()}
         >
-          ”
+          <Icon>
+            <path d="M7 10h3v7H5v-5a4 4 0 0 1 4-4" />
+            <path d="M17 10h3v7h-5v-5a4 4 0 0 1 4-4" />
+          </Icon>
         </ToolbarButton>
         <ToolbarButton
           title="Insert table"
@@ -389,19 +426,30 @@ export default function TipTapBlogEditor({
             editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
           }
         >
-          ▦
+          <Icon>
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <path d="M3 10h18M3 15h18M9 4v16M15 4v16" />
+          </Icon>
         </ToolbarButton>
 
         <ToolbarDivider />
 
         <ToolbarButton title="Undo" disabled={uploading} onClick={() => editor.chain().focus().undo().run()}>
-          ↶
+          <Icon>
+            <path d="M9 14 4 9l5-5" />
+            <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+          </Icon>
         </ToolbarButton>
         <ToolbarButton title="Redo" disabled={uploading} onClick={() => editor.chain().focus().redo().run()}>
-          ↷
+          <Icon>
+            <path d="m15 14 5-5-5-5" />
+            <path d="M20 9H10a6 6 0 0 0 0 12h3" />
+          </Icon>
         </ToolbarButton>
         <ToolbarButton title={fullscreen ? "Exit fullscreen" : "Fullscreen"} onClick={() => setFullscreen((v) => !v)}>
-          {fullscreen ? "⛶" : "⛶"}
+          <Icon>
+            <path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" />
+          </Icon>
         </ToolbarButton>
       </div>
 

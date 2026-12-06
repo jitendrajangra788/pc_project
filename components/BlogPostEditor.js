@@ -221,7 +221,11 @@ export default function BlogPostEditor({
   }, [initialPost?.id]);
 
   const categories = useMemo(() => {
-    const set = new Set([...DEFAULT_CATEGORIES, ...categoryOptions, form.category].filter(Boolean));
+    const set = new Set(
+      [...DEFAULT_CATEGORIES, ...categoryOptions, form.category]
+        .map((c) => String(c || "").trim())
+        .filter((c) => c.length > 1)
+    );
     return [...set];
   }, [categoryOptions, form.category]);
 
@@ -507,13 +511,24 @@ export default function BlogPostEditor({
         </div>
         <div className="bpe-top-row">
           <div>
-            <h2 className="bpe-title">{isEdit ? "Edit Blog Post" : "Add Blog Post"}</h2>
+            <h2 className="bpe-title">
+              <span className="bpe-title-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+              </span>
+              {isEdit ? "Edit Blog Post" : "Add Blog Post"}
+            </h2>
             <p className="bpe-sub">
               {isEdit ? "Update this post for your website." : "Create a new blog post for your website."}
             </p>
           </div>
           <Link className="cms-btn cms-btn-dark bpe-back" href="/admin/blog">
-            ← Back to Blogs
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+            Back to Blogs
           </Link>
         </div>
         {(message || error || lastSavedAt) && (
@@ -522,7 +537,12 @@ export default function BlogPostEditor({
             {message && !error ? <p className="cms-success">{message}</p> : null}
             {lastSavedAt && !error ? (
               <p className="cms-muted bpe-saved-at">
-                Last saved {lastSavedAt.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                Last saved{" "}
+                {lastSavedAt.toLocaleTimeString("en-GB", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  second: "2-digit"
+                })}
                 {dirty ? " · unsaved changes" : ""}
               </p>
             ) : null}
@@ -605,6 +625,15 @@ export default function BlogPostEditor({
             <div className="bpe-cover-grid">
               <div
                 className={`bpe-dropzone${coverUploading ? " is-busy" : ""}`}
+                role="button"
+                tabIndex={0}
+                onClick={() => !coverUploading && coverInputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    coverInputRef.current?.click();
+                  }
+                }}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
                   e.preventDefault();
@@ -613,18 +642,25 @@ export default function BlogPostEditor({
                 }}
               >
                 <div className="bpe-drop-ico" aria-hidden="true">
-                  ☁
+                  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8">
+                    <path d="M12 16V7" />
+                    <path d="M8.5 10.5 12 7l3.5 3.5" />
+                    <path d="M20 16.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1.5" />
+                  </svg>
                 </div>
                 <p>
                   <strong>Drag & drop</strong> your image here
                 </p>
-                <p className="cms-muted">or click to browse files</p>
+                <p className="cms-muted">PNG, JPG, WEBP · or browse files</p>
                 <div className="bpe-drop-actions">
                   <button
                     type="button"
                     className="cms-btn cms-btn-ghost"
                     disabled={coverUploading}
-                    onClick={() => coverInputRef.current?.click()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      coverInputRef.current?.click();
+                    }}
                   >
                     {coverUploading ? "Uploading…" : "Upload"}
                   </button>
@@ -632,7 +668,10 @@ export default function BlogPostEditor({
                     type="button"
                     className="cms-btn cms-btn-ghost"
                     disabled={coverUploading}
-                    onClick={() => setCoverPickerOpen(true)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setCoverPickerOpen(true);
+                    }}
                   >
                     Library
                   </button>
@@ -751,25 +790,24 @@ export default function BlogPostEditor({
             <h3 className="bpe-card-title">Blog Categories & Tags</h3>
             <label className="cms-field">
               Category <span className="bpe-req">*</span>
-              <select
-                value={form.category || ""}
-                onChange={(e) => patch({ category: e.target.value })}
-              >
-                <option value="">Select a category</option>
-                {categories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="cms-field">
-              Or type a new category
-              <input
-                value={categories.includes(form.category) ? "" : form.category}
-                onChange={(e) => patch({ category: e.target.value })}
-                placeholder="Custom category"
-              />
+              <div className="bpe-cat-row">
+                <select
+                  value={categories.includes(form.category) ? form.category : ""}
+                  onChange={(e) => patch({ category: e.target.value })}
+                >
+                  <option value="">Select a category</option>
+                  {categories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  value={categories.includes(form.category) ? "" : form.category}
+                  onChange={(e) => patch({ category: e.target.value })}
+                  placeholder="Or type a new category"
+                />
+              </div>
             </label>
             <label className="cms-field">
               Tags
@@ -889,24 +927,14 @@ export default function BlogPostEditor({
             <button type="button" className="cms-btn cms-btn-ghost" disabled={busy} onClick={openPreview}>
               Preview
             </button>
-            {form.status === "PUBLISHED" || form.id ? (
+            {form.id ? (
               <button
                 type="button"
                 className="cms-btn cms-btn-ghost"
-                disabled={busy}
+                disabled={busy || form.status === "ARCHIVED"}
                 onClick={() => save({ status: "ARCHIVED" })}
               >
                 Unpublish
-              </button>
-            ) : null}
-            {form.status === "SCHEDULED" ? (
-              <button
-                type="button"
-                className="cms-btn cms-btn-ghost"
-                disabled={busy}
-                onClick={() => save({ status: "SCHEDULED" })}
-              >
-                {busy ? "Saving…" : "Save Schedule"}
               </button>
             ) : null}
             <button
@@ -923,7 +951,11 @@ export default function BlogPostEditor({
                 })
               }
             >
-              {busy ? "Saving…" : form.status === "SCHEDULED" ? "🚀 Schedule Post" : "🚀 Publish Post"}
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m13 6 6 6-6 6" />
+              </svg>
+              {busy ? "Saving…" : form.status === "SCHEDULED" ? "Schedule Post" : "Publish Post"}
             </button>
           </div>
         </div>
@@ -957,7 +989,13 @@ export default function BlogPostEditor({
               <div className="bpe-device-chrome">
                 <span className="bpe-logo">SKYPC</span>
                 <span className="bpe-chrome-icons" aria-hidden="true">
-                  ⌕ ☰
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-3-3" />
+                  </svg>
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M4 7h16M4 12h16M4 17h16" />
+                  </svg>
                 </span>
               </div>
               <div className="bpe-device-body">
@@ -967,14 +1005,16 @@ export default function BlogPostEditor({
                 ) : (
                   <div className="bpe-preview-cover is-empty" />
                 )}
+                {form.category ? <p className="bpe-preview-cat">{form.category}</p> : null}
                 <h4>{form.title || "Your blog title"}</h4>
                 <p className="bpe-preview-meta">
-                  {previewDate} · {form.author || "SKYPC"} · {wordCount || 0} words
+                  {previewDate} · {form.author || "SKYPC"}
+                  {wordCount ? ` · ${wordCount} words` : ""}
                 </p>
                 <p className="bpe-preview-excerpt">
                   {form.excerpt || "Short description will appear here…"}
                 </p>
-                <span className="bpe-readmore">Read More</span>
+                <span className="bpe-readmore">Read More →</span>
               </div>
             </div>
           </section>
