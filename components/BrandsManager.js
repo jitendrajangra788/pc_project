@@ -12,7 +12,7 @@ function blankBrand() {
     logoUrl: "",
     group: "general",
     sortOrder: 0,
-    status: "DRAFT"
+    status: "PUBLISHED"
   };
 }
 

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import CmsImageField from "@/components/CmsImageField";
 
 function blank() {
-  return { id: "", name: "", slug: "", imageUrl: "", sortOrder: 0, status: "DRAFT" };
+  return { id: "", name: "", slug: "", imageUrl: "", sortOrder: 0, status: "PUBLISHED" };
 }
 
 export default function ProductCategoriesManager({ initialItems = [] }) {

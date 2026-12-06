@@ -10,7 +10,7 @@ function blankFaq() {
     answer: "",
     category: "general",
     sortOrder: 0,
-    status: "DRAFT"
+    status: "PUBLISHED"
   };
 }
 

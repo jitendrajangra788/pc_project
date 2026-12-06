@@ -2,6 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { jsonError, requireAdmin, writeAudit } from "@/lib/cms";
 import { serializeBanner } from "@/lib/commerce";
+import { revalidateCmsBanners } from "@/lib/cms-revalidate";
 
 const schema = z.object({
   id: z.string().optional(),
@@ -36,10 +37,11 @@ export async function POST(request) {
         href: body.href || null,
         placement: body.placement || "home",
         sortOrder: body.sortOrder ?? 0,
-        status: body.status || "DRAFT"
+        status: body.status || "PUBLISHED"
       }
     });
     await writeAudit({ userId: session.user.id, action: "banner.create", entity: "Banner", entityId: created.id });
+    revalidateCmsBanners();
     return Response.json({ item: serializeBanner(created) }, { status: 201 });
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Invalid banner payload", 400);
@@ -61,10 +63,11 @@ export async function PUT(request) {
         href: body.href === undefined ? undefined : body.href || null,
         placement: body.placement || "home",
         sortOrder: body.sortOrder ?? 0,
-        status: body.status || "DRAFT"
+        status: body.status || "PUBLISHED"
       }
     });
     await writeAudit({ userId: session.user.id, action: "banner.update", entity: "Banner", entityId: updated.id });
+    revalidateCmsBanners();
     return Response.json({ item: serializeBanner(updated) });
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Invalid banner payload", 400);
@@ -79,6 +82,7 @@ export async function DELETE(request) {
     if (!id) return jsonError("Banner id is required", 400);
     await prisma.banner.delete({ where: { id } });
     await writeAudit({ userId: session.user.id, action: "banner.delete", entity: "Banner", entityId: id });
+    revalidateCmsBanners();
     return Response.json({ ok: true });
   } catch (error) {
     return jsonError(error.message || "Failed to delete banner", error.status || 500);

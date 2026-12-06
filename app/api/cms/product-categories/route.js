@@ -2,6 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { jsonError, requireAdmin, slugify, writeAudit } from "@/lib/cms";
 import { serializeProductCategory } from "@/lib/catalog";
+import { revalidateCmsProducts } from "@/lib/cms-revalidate";
 
 const schema = z.object({
   id: z.string().optional(),
@@ -35,11 +36,12 @@ export async function POST(request) {
         slug: slugify(body.slug || body.name),
         imageUrl: body.imageUrl || null,
         sortOrder: body.sortOrder ?? 0,
-        status: body.status || "DRAFT"
+        status: body.status || "PUBLISHED"
       },
       include: { _count: { select: { products: true } } }
     });
     await writeAudit({ userId: session.user.id, action: "productCategory.create", entity: "ProductCategory", entityId: created.id });
+    revalidateCmsProducts();
     return Response.json({ item: serializeProductCategory(created) }, { status: 201 });
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Invalid category payload", 400);
@@ -60,11 +62,12 @@ export async function PUT(request) {
         slug: slugify(body.slug || body.name),
         imageUrl: body.imageUrl === undefined ? undefined : body.imageUrl || null,
         sortOrder: body.sortOrder ?? 0,
-        status: body.status || "DRAFT"
+        status: body.status || "PUBLISHED"
       },
       include: { _count: { select: { products: true } } }
     });
     await writeAudit({ userId: session.user.id, action: "productCategory.update", entity: "ProductCategory", entityId: updated.id });
+    revalidateCmsProducts();
     return Response.json({ item: serializeProductCategory(updated) });
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Invalid category payload", 400);
@@ -82,6 +85,7 @@ export async function DELETE(request) {
     if (linked > 0) return jsonError("Move or delete products in this category first", 409);
     await prisma.productCategory.delete({ where: { id } });
     await writeAudit({ userId: session.user.id, action: "productCategory.delete", entity: "ProductCategory", entityId: id });
+    revalidateCmsProducts();
     return Response.json({ ok: true });
   } catch (error) {
     return jsonError(error.message || "Failed to delete category", error.status || 500);

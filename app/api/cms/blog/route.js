@@ -48,7 +48,7 @@ function normalizeTags(value) {
 }
 
 function toData(body, { forCreate = false } = {}) {
-  const status = body.status || (forCreate ? "DRAFT" : "DRAFT");
+  const status = body.status || "PUBLISHED";
   return {
     title: body.title.trim(),
     slug: slugify(body.slug || body.title),
@@ -118,7 +118,7 @@ export async function POST(request) {
       entity: "BlogPost",
       entityId: created.id
     });
-    revalidateCmsBlog();
+    revalidateCmsBlog(created.slug);
     return Response.json({ item: serializeBlogPost(created) }, { status: 201 });
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Invalid blog payload", 400);
@@ -148,7 +148,7 @@ export async function PUT(request) {
       entity: "BlogPost",
       entityId: updated.id
     });
-    revalidateCmsBlog();
+    revalidateCmsBlog(updated.slug);
     return Response.json({ item: serializeBlogPost(updated) });
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Invalid blog payload", 400);
@@ -170,7 +170,7 @@ export async function DELETE(request) {
       entity: "BlogPost",
       entityId: id
     });
-    revalidateCmsBlog();
+    revalidateCmsBlog(existing.slug);
     return Response.json({ ok: true });
   } catch (error) {
     return jsonError(error.message || "Failed to delete blog post", error.status || 500);

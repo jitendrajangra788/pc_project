@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 function blank() {
-  return { id: "", customerName: "", rating: 5, comment: "", about: "", status: "DRAFT" };
+  return { id: "", customerName: "", rating: 5, comment: "", about: "", status: "PUBLISHED" };
 }
 
 export default function ReviewsManager({ initialItems = [] }) {

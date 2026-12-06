@@ -21,7 +21,7 @@ export default async function AdminBannersPage() {
   return (
     <CmsShell
       title="Banners"
-      lead="Promo slides for home and services placements."
+      lead="Published home banners replace the homepage hero slider. Keep status Published."
       actions={
         <Link className="cms-btn cms-btn-primary" href="/admin/homepage">
           Homepage

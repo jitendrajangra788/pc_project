@@ -2,6 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { jsonError, requireAdmin, writeAudit } from "@/lib/cms";
 import { normalizeRedirectPath, serializeRedirect } from "@/lib/seo-automation";
+import { revalidateCmsRedirects } from "@/lib/cms-revalidate";
 
 const schema = z.object({
   id: z.string().optional(),
@@ -41,6 +42,7 @@ export async function POST(request) {
       }
     });
     await writeAudit({ userId: session.user.id, action: "redirect.create", entity: "Redirect", entityId: created.id });
+    revalidateCmsRedirects();
     return Response.json({ item: serializeRedirect(created) }, { status: 201 });
   } catch (error) {
     if (error?.code === "P2002") return jsonError("That Old URL already has a redirect", 400);
@@ -69,6 +71,7 @@ export async function PUT(request) {
       }
     });
     await writeAudit({ userId: session.user.id, action: "redirect.update", entity: "Redirect", entityId: updated.id });
+    revalidateCmsRedirects();
     return Response.json({ item: serializeRedirect(updated) });
   } catch (error) {
     if (error?.code === "P2002") return jsonError("That Old URL already has a redirect", 400);
@@ -84,6 +87,7 @@ export async function DELETE(request) {
     if (!id) return jsonError("Redirect id is required", 400);
     await prisma.redirect.delete({ where: { id } });
     await writeAudit({ userId: session.user.id, action: "redirect.delete", entity: "Redirect", entityId: id });
+    revalidateCmsRedirects();
     return Response.json({ ok: true });
   } catch (error) {
     return jsonError(error.message || "Failed to delete redirect", error.status || 500);

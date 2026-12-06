@@ -20,7 +20,7 @@ function blankService() {
     features: [],
     available: true,
     showOnHomepage: true,
-    status: "DRAFT",
+    status: "PUBLISHED",
     sortOrder: 0,
     categoryId: "",
     seoTitle: "",

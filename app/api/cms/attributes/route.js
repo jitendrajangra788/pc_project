@@ -32,7 +32,7 @@ export async function POST(request) {
         slug: slugify(body.slug || body.name),
         valuesJson: JSON.stringify((body.values || []).map((v) => String(v).trim()).filter(Boolean)),
         sortOrder: body.sortOrder ?? 0,
-        status: body.status || "DRAFT"
+        status: body.status || "PUBLISHED"
       }
     });
     await writeAudit({ userId: session.user.id, action: "attribute.create", entity: "Attribute", entityId: created.id });
@@ -56,7 +56,7 @@ export async function PUT(request) {
         slug: slugify(body.slug || body.name),
         valuesJson: JSON.stringify((body.values || []).map((v) => String(v).trim()).filter(Boolean)),
         sortOrder: body.sortOrder ?? 0,
-        status: body.status || "DRAFT"
+        status: body.status || "PUBLISHED"
       }
     });
     await writeAudit({ userId: session.user.id, action: "attribute.update", entity: "Attribute", entityId: updated.id });

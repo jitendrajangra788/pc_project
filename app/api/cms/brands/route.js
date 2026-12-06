@@ -2,6 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { jsonError, requireAdmin, slugify, writeAudit } from "@/lib/cms";
 import { serializeBrand } from "@/lib/brands";
+import { revalidateCmsProducts } from "@/lib/cms-revalidate";
 
 const brandSchema = z.object({
   id: z.string().optional(),
@@ -37,7 +38,7 @@ export async function POST(request) {
         logoUrl: body.logoUrl || null,
         group: body.group || "general",
         sortOrder: body.sortOrder ?? 0,
-        status: body.status || "DRAFT"
+        status: body.status || "PUBLISHED"
       }
     });
     await writeAudit({
@@ -46,6 +47,7 @@ export async function POST(request) {
       entity: "Brand",
       entityId: created.id
     });
+    revalidateCmsProducts();
     return Response.json({ item: serializeBrand(created) }, { status: 201 });
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Invalid brand payload", 400);
@@ -67,7 +69,7 @@ export async function PUT(request) {
         logoUrl: body.logoUrl === undefined ? undefined : body.logoUrl || null,
         group: body.group || "general",
         sortOrder: body.sortOrder ?? 0,
-        status: body.status || "DRAFT"
+        status: body.status || "PUBLISHED"
       }
     });
     await writeAudit({
@@ -76,6 +78,7 @@ export async function PUT(request) {
       entity: "Brand",
       entityId: updated.id
     });
+    revalidateCmsProducts();
     return Response.json({ item: serializeBrand(updated) });
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Invalid brand payload", 400);
@@ -97,6 +100,7 @@ export async function DELETE(request) {
       entity: "Brand",
       entityId: id
     });
+    revalidateCmsProducts();
     return Response.json({ ok: true });
   } catch (error) {
     return jsonError(error.message || "Failed to delete brand", error.status || 500);

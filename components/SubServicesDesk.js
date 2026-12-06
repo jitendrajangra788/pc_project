@@ -17,7 +17,7 @@ function blankSubService(serviceId = "") {
     duration: "",
     features: [],
     sortOrder: 0,
-    status: "DRAFT",
+    status: "PUBLISHED",
     seoTitle: "",
     seoDescription: ""
   };

@@ -55,7 +55,7 @@ export async function POST(request) {
         pickerLabel: body.pickerLabel || null,
         showInAll: body.showInAll !== false,
         sortOrder: body.sortOrder ?? 0,
-        status: body.status || "DRAFT"
+        status: body.status || "PUBLISHED"
       },
       include: { _count: { select: { services: true } } }
     });
@@ -86,7 +86,7 @@ export async function PUT(request) {
         pickerLabel: body.pickerLabel || null,
         showInAll: body.showInAll !== false,
         sortOrder: body.sortOrder ?? 0,
-        status: body.status || "DRAFT"
+        status: body.status || "PUBLISHED"
       },
       include: { _count: { select: { services: true } } }
     });

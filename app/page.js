@@ -11,10 +11,13 @@ import {
   getCachedPublishedCategories,
   getCachedPublishedHome,
   getCachedHomepageServices,
-  getCachedPublicBlogCards
+  getCachedPublicBlogCards,
+  getCachedPublishedBanners,
+  getCachedPublishedReviews
 } from "../lib/cms-cache";
 import { applyServicesToHtml, injectCategoriesData } from "../lib/services";
 import { applyBlogListToHtml, ensureLegacyBlogPostsImported } from "../lib/blog";
+import { applyHomeBannersToHtml, applyHomeReviewsToHtml } from "../lib/commerce";
 
 // Cache the public homepage HTML shell for faster Vercel TTFB.
 export const revalidate = 300;
@@ -46,18 +49,26 @@ export default async function HomePage() {
   const legacy = safeReadLegacy("index.html");
   try {
     await ensureLegacyBlogPostsImported();
-    const [home, services, categories, blogCards] = await Promise.all([
+    const [home, services, categories, blogCards, banners, reviews] = await Promise.all([
       getCachedPublishedHome(),
       getCachedHomepageServices(),
       getCachedPublishedCategories(),
-      getCachedPublicBlogCards()
+      getCachedPublicBlogCards(),
+      getCachedPublishedBanners(),
+      getCachedPublishedReviews()
     ]);
     let html = home ? applyHomepageToHtml(legacy.html, home) : legacy.html;
+    if (banners.length) {
+      html = applyHomeBannersToHtml(html, banners);
+    }
     if (services.length) {
       html = applyServicesToHtml(html, services, { withImage: true });
     }
     if (categories.length) {
       html = injectCategoriesData(html, categories);
+    }
+    if (reviews.length) {
+      html = applyHomeReviewsToHtml(html, reviews);
     }
     // Newest published first — same 4-card homepage strip as before.
     const homeBlogs = (blogCards || []).slice(0, 4);

@@ -36,7 +36,7 @@ function blankPost() {
     schemaJson: "",
     publishedAt: todayInputValue(),
     sortOrder: 0,
-    status: "DRAFT"
+    status: "PUBLISHED"
   };
 }
 

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { jsonError, requireAdmin, writeAudit } from "@/lib/cms";
 import { serializeReview } from "@/lib/commerce";
+import { revalidateCmsReviews } from "@/lib/cms-revalidate";
 
 const schema = z.object({
   id: z.string().optional(),
@@ -32,10 +33,11 @@ export async function POST(request) {
         rating: body.rating ?? 5,
         comment: body.comment.trim(),
         about: body.about || null,
-        status: body.status || "DRAFT"
+        status: body.status || "PUBLISHED"
       }
     });
     await writeAudit({ userId: session.user.id, action: "review.create", entity: "Review", entityId: created.id });
+    revalidateCmsReviews();
     return Response.json({ item: serializeReview(created) }, { status: 201 });
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Invalid review payload", 400);
@@ -55,10 +57,11 @@ export async function PUT(request) {
         rating: body.rating ?? 5,
         comment: body.comment.trim(),
         about: body.about === undefined ? undefined : body.about || null,
-        status: body.status || "DRAFT"
+        status: body.status || "PUBLISHED"
       }
     });
     await writeAudit({ userId: session.user.id, action: "review.update", entity: "Review", entityId: updated.id });
+    revalidateCmsReviews();
     return Response.json({ item: serializeReview(updated) });
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Invalid review payload", 400);
@@ -73,6 +76,7 @@ export async function DELETE(request) {
     if (!id) return jsonError("Review id is required", 400);
     await prisma.review.delete({ where: { id } });
     await writeAudit({ userId: session.user.id, action: "review.delete", entity: "Review", entityId: id });
+    revalidateCmsReviews();
     return Response.json({ ok: true });
   } catch (error) {
     return jsonError(error.message || "Failed to delete review", error.status || 500);

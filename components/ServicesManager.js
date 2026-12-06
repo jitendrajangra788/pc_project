@@ -47,7 +47,7 @@ function blankService() {
     brandsText: "",
     flowItems: [],
     available: true,
-    status: "DRAFT",
+    status: "PUBLISHED",
     sortOrder: 0,
     categoryId: ""
   };

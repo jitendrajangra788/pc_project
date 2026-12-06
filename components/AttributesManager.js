@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 function blank() {
-  return { id: "", name: "", slug: "", values: [], sortOrder: 0, status: "DRAFT" };
+  return { id: "", name: "", slug: "", values: [], sortOrder: 0, status: "PUBLISHED" };
 }
 
 export default function AttributesManager({ initialItems = [] }) {

@@ -13,7 +13,7 @@ function blank() {
     href: "/book",
     placement: "home",
     sortOrder: 0,
-    status: "DRAFT"
+    status: "PUBLISHED"
   };
 }
 

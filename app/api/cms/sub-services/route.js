@@ -33,7 +33,7 @@ function toData(body, { forCreate = false } = {}) {
     duration: body.duration?.trim() || null,
     featuresJson: JSON.stringify(body.features || []),
     sortOrder: body.sortOrder ?? 0,
-    status: body.status || (forCreate ? "DRAFT" : "DRAFT"),
+    status: body.status || "PUBLISHED",
     seoTitle: body.seoTitle?.trim() || null,
     seoDescription: body.seoDescription?.trim() || null
   };

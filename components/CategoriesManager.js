@@ -13,7 +13,7 @@ function blankCategory() {
     pickerLabel: "",
     showInAll: true,
     sortOrder: 0,
-    status: "DRAFT"
+    status: "PUBLISHED"
   };
 }
 

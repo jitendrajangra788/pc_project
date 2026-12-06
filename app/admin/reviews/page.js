@@ -21,7 +21,7 @@ export default async function AdminReviewsPage() {
   return (
     <CmsShell
       title="Reviews"
-      lead="Customer feedback for services and products. Publish to use on the site later."
+      lead="Published reviews appear on the homepage. Keep status Published to show them live."
       actions={
         <Link className="cms-btn cms-btn-primary" href="/admin/customers">
           Customers

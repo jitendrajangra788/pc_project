@@ -80,7 +80,7 @@ function toData(body, { forCreate = false } = {}) {
     featuresJson: JSON.stringify(body.features || []),
     available: body.available ?? true,
     showOnHomepage: body.showOnHomepage ?? true,
-    status: body.status || (forCreate ? "DRAFT" : undefined),
+    status: body.status || (forCreate ? "PUBLISHED" : undefined),
     categoryId: body.categoryId || null,
     sortOrder: body.sortOrder ?? 0,
     seoTitle: body.seoTitle || null,
