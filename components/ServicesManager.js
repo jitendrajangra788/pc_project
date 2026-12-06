@@ -406,6 +406,8 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
               <CmsImageField
                 label="Service image"
                 value={editing.imageUrl}
+                hideUrl
+                hideEmpty={!editing.imageUrl}
                 onChange={(url) => setEditing((prev) => ({ ...prev, imageUrl: url }))}
                 pickerTitle="Choose service image"
               />

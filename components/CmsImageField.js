@@ -49,23 +49,53 @@ export default function CmsImageField({
     }
   }
 
+  const actions = (
+    <div className="cms-actions">
+      <label className="cms-btn cms-btn-primary" style={{ cursor: uploading ? "wait" : "pointer" }}>
+        {uploading ? "Uploading…" : "Upload image"}
+        <input type="file" accept={ACCEPT_IMAGES} hidden disabled={uploading} onChange={uploadFile} />
+      </label>
+      <button type="button" className="cms-btn cms-btn-ghost" disabled={uploading} onClick={() => setPickerOpen(true)}>
+        Choose from library
+      </button>
+      {value && !hideUrl ? (
+        <button type="button" className="cms-btn cms-btn-ghost" disabled={uploading} onClick={() => onChange?.("")}>
+          Clear
+        </button>
+      ) : null}
+    </div>
+  );
+
+  const picker = (
+    <MediaPicker
+      open={pickerOpen}
+      title={pickerTitle}
+      accept={ACCEPT_IMAGES}
+      imagesOnly
+      onClose={() => setPickerOpen(false)}
+      onSelect={(asset) => {
+        onChange?.(asset.url);
+        if (onAltChange && !altValue) onAltChange(asset.alt || "");
+        setPickerOpen(false);
+      }}
+    />
+  );
+
   if (compact) {
     return (
       <div className="cms-image-field is-compact">
-        <div className="cms-image-preview-box">
-          {value ? <img src={value} alt="" /> : <span>No image</span>}
-        </div>
+        <div className="cms-image-preview-box">{value ? <img src={value} alt="" /> : <span>No image</span>}</div>
         <div>
           <p className="cms-form-section-title" style={{ marginBottom: 8 }}>
             {label}
           </p>
           <div className="cms-actions">
             <label className="cms-btn cms-btn-primary" style={{ cursor: uploading ? "wait" : "pointer", minHeight: 38 }}>
-              {uploading ? "Uploading…" : "Upload"}
+              {uploading ? "Uploading…" : "Upload image"}
               <input type="file" accept={ACCEPT_IMAGES} hidden disabled={uploading} onChange={uploadFile} />
             </label>
             <button type="button" className="cms-btn cms-btn-ghost" style={{ minHeight: 38 }} disabled={uploading} onClick={() => setPickerOpen(true)}>
-              Library
+              Choose from library
             </button>
             {value ? (
               <button type="button" className="cms-btn cms-btn-ghost" style={{ minHeight: 38 }} disabled={uploading} onClick={() => onChange?.("")}>
@@ -76,54 +106,48 @@ export default function CmsImageField({
           <CmsUploadStatus status={uploadStatus} fileName={uploadName} message={uploadMessage} previewUrl={value} />
           {error && uploadStatus !== "error" ? <p className="cms-error" style={{ marginTop: 8 }}>{error}</p> : null}
         </div>
-        <MediaPicker
-          open={pickerOpen}
-          title={pickerTitle}
-          accept={ACCEPT_IMAGES}
-          imagesOnly
-          onClose={() => setPickerOpen(false)}
-          onSelect={(asset) => {
-            onChange?.(asset.url);
-            if (onAltChange && !altValue) onAltChange(asset.alt || "");
-            setPickerOpen(false);
-          }}
-        />
+        {picker}
+      </div>
+    );
+  }
+
+  if (hideUrl) {
+    return (
+      <div className="cms-image-field is-toolbar">
+        <div className="cms-image-toolbar">
+          <p className="cms-image-toolbar-label">{label}</p>
+          {actions}
+        </div>
+        <CmsUploadStatus status={uploadStatus} fileName={uploadName} message={uploadMessage} previewUrl={value} />
+        {error && uploadStatus !== "error" ? <p className="cms-error">{error}</p> : null}
+        {value ? <img className="cms-cover-preview" src={value} alt="" /> : hideEmpty ? null : null}
+        {showAlt ? (
+          <label className="cms-field">
+            Alt text
+            <input value={altValue || ""} onChange={(event) => onAltChange?.(event.target.value)} />
+          </label>
+        ) : null}
+        {picker}
       </div>
     );
   }
 
   return (
     <div className="cms-image-field">
-      {hideUrl ? (
-        <p className="cms-field" style={{ marginBottom: 8 }}>
-          {label}
-        </p>
-      ) : (
-        <label className="cms-field">
-          {label}
-          <input value={value || ""} onChange={(event) => onChange?.(event.target.value)} placeholder={placeholder} />
-        </label>
-      )}
-      <div className="cms-actions" style={{ marginTop: 4 }}>
-        <label className="cms-btn cms-btn-primary" style={{ cursor: uploading ? "wait" : "pointer" }}>
-          {uploading ? "Uploading…" : "Upload image"}
-          <input type="file" accept={ACCEPT_IMAGES} hidden disabled={uploading} onChange={uploadFile} />
-        </label>
-        <button type="button" className="cms-btn cms-btn-ghost" disabled={uploading} onClick={() => setPickerOpen(true)}>
-          Choose from library
-        </button>
-        {value && !hideUrl ? (
-          <button type="button" className="cms-btn cms-btn-ghost" disabled={uploading} onClick={() => onChange?.("")}>
-            Clear
-          </button>
-        ) : null}
+      <div className="cms-image-toolbar">
+        <p className="cms-image-toolbar-label">{label}</p>
+        {actions}
       </div>
+      <label className="cms-field" style={{ margin: 0 }}>
+        Image URL
+        <input value={value || ""} onChange={(event) => onChange?.(event.target.value)} placeholder={placeholder} />
+      </label>
       <CmsUploadStatus status={uploadStatus} fileName={uploadName} message={uploadMessage} previewUrl={value} />
       {error && uploadStatus !== "error" ? <p className="cms-error">{error}</p> : null}
       {value ? (
         <img className="cms-cover-preview" src={value} alt="" />
       ) : hideEmpty ? null : (
-        <div className="cms-empty" style={{ margin: "8px 0 0" }}>
+        <div className="cms-empty" style={{ margin: "0" }}>
           Upload JPG, PNG, WebP, GIF, AVIF… or pick from Media.
         </div>
       )}
@@ -133,18 +157,7 @@ export default function CmsImageField({
           <input value={altValue || ""} onChange={(event) => onAltChange?.(event.target.value)} />
         </label>
       ) : null}
-      <MediaPicker
-        open={pickerOpen}
-        title={pickerTitle}
-        accept={ACCEPT_IMAGES}
-        imagesOnly
-        onClose={() => setPickerOpen(false)}
-        onSelect={(asset) => {
-          onChange?.(asset.url);
-          if (onAltChange && !altValue) onAltChange(asset.alt || "");
-          setPickerOpen(false);
-        }}
-      />
+      {picker}
     </div>
   );
 }

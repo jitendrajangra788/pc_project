@@ -148,6 +148,8 @@ export default function ServiceForm({ initialItem = null, categories = [] }) {
         <CmsImageField
           label="Service image"
           value={editing.imageUrl}
+          hideUrl
+          hideEmpty={!editing.imageUrl}
           onChange={(url) => setEditing((prev) => ({ ...prev, imageUrl: url }))}
           showAlt
           altValue={editing.imageAlt || ""}
@@ -157,6 +159,8 @@ export default function ServiceForm({ initialItem = null, categories = [] }) {
         <CmsImageField
           label="Icon image"
           value={editing.iconUrl}
+          hideUrl
+          hideEmpty={!editing.iconUrl}
           onChange={(url) => setEditing((prev) => ({ ...prev, iconUrl: url }))}
           pickerTitle="Choose service icon"
         />

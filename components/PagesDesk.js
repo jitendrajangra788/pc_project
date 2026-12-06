@@ -171,18 +171,21 @@ export default function PagesDesk({ initialItems = [] }) {
             <div className="cms-drawer-body cms-form-grid">
               {error ? <p className="cms-error cms-span-2">{error}</p> : null}
               {message ? <p className="cms-success cms-span-2">{message}</p> : null}
-              <label className="cms-field cms-span-2">
-                Page title
-                <input value={editing.title || ""} onChange={(e) => setEditing((p) => ({ ...p, title: e.target.value }))} />
-              </label>
-              <label className="cms-field">
-                Status
-                <select value={editing.status || "DRAFT"} onChange={(e) => setEditing((p) => ({ ...p, status: e.target.value }))}>
-                  <option value="PUBLISHED">PUBLISHED</option>
-                  <option value="DRAFT">DRAFT</option>
-                  <option value="ARCHIVED">ARCHIVED</option>
-                </select>
-              </label>
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Page</p>
+                <label className="cms-field">
+                  Page title
+                  <input value={editing.title || ""} onChange={(e) => setEditing((p) => ({ ...p, title: e.target.value }))} />
+                </label>
+                <label className="cms-field">
+                  Status
+                  <select value={editing.status || "DRAFT"} onChange={(e) => setEditing((p) => ({ ...p, status: e.target.value }))}>
+                    <option value="PUBLISHED">PUBLISHED</option>
+                    <option value="DRAFT">DRAFT</option>
+                    <option value="ARCHIVED">ARCHIVED</option>
+                  </select>
+                </label>
+              </div>
               <div className="cms-span-2">
                 <CmsSeoFields
                   slugLocked={editing.slug === "home"}

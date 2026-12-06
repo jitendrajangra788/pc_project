@@ -160,25 +160,38 @@ export default function ProductCategoriesManager({ initialItems = [] }) {
               </button>
             </div>
             <div className="cms-drawer-body cms-form-grid">
-              <label className="cms-span-2">
-                <span>Name</span>
-                <input value={editing.name} onChange={(e) => setEditing((prev) => ({ ...prev, name: e.target.value }))} />
-              </label>
-              <label>
-                <span>Slug</span>
-                <input value={editing.slug} onChange={(e) => setEditing((prev) => ({ ...prev, slug: e.target.value }))} />
-              </label>
-              <label>
-                <span>Status</span>
-                <select value={editing.status} onChange={(e) => setEditing((prev) => ({ ...prev, status: e.target.value }))}>
-                  <option value="PUBLISHED">Published</option>
-                  <option value="DRAFT">Draft</option>
-                </select>
-              </label>
-              <div className="cms-span-2">
-                <CmsImageField label="Image" value={editing.imageUrl || ""} onChange={(url) => setEditing((prev) => ({ ...prev, imageUrl: url }))} />
-              </div>
               {error ? <p className="cms-error cms-span-2">{error}</p> : null}
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Basics</p>
+                <label className="cms-field">
+                  Name
+                  <input value={editing.name} onChange={(e) => setEditing((prev) => ({ ...prev, name: e.target.value }))} />
+                </label>
+                <div className="cms-split-3">
+                  <label className="cms-field">
+                    Slug
+                    <input value={editing.slug} onChange={(e) => setEditing((prev) => ({ ...prev, slug: e.target.value }))} />
+                  </label>
+                  <label className="cms-field">
+                    Status
+                    <select value={editing.status} onChange={(e) => setEditing((prev) => ({ ...prev, status: e.target.value }))}>
+                      <option value="PUBLISHED">Published</option>
+                      <option value="DRAFT">Draft</option>
+                    </select>
+                  </label>
+                  <span />
+                </div>
+              </div>
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Media</p>
+                <CmsImageField
+                  label="Category image"
+                  value={editing.imageUrl || ""}
+                  hideUrl
+                  hideEmpty={!editing.imageUrl}
+                  onChange={(url) => setEditing((prev) => ({ ...prev, imageUrl: url }))}
+                />
+              </div>
             </div>
             <div className="cms-drawer-foot">
               <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setEditing(null)}>

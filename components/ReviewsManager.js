@@ -149,36 +149,41 @@ export default function ReviewsManager({ initialItems = [] }) {
               </button>
             </div>
             <div className="cms-drawer-body cms-form-grid">
-              <label>
-                <span>Customer</span>
-                <input value={editing.customerName} onChange={(e) => setEditing((prev) => ({ ...prev, customerName: e.target.value }))} />
-              </label>
-              <label>
-                <span>Rating</span>
-                <select value={editing.rating} onChange={(e) => setEditing((prev) => ({ ...prev, rating: Number(e.target.value) }))}>
-                  {[5, 4, 3, 2, 1].map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>About</span>
-                <input value={editing.about || ""} onChange={(e) => setEditing((prev) => ({ ...prev, about: e.target.value }))} />
-              </label>
-              <label>
-                <span>Status</span>
-                <select value={editing.status} onChange={(e) => setEditing((prev) => ({ ...prev, status: e.target.value }))}>
-                  <option value="PUBLISHED">Published</option>
-                  <option value="DRAFT">Draft</option>
-                </select>
-              </label>
-              <label className="cms-span-2">
-                <span>Comment</span>
-                <textarea rows={4} value={editing.comment} onChange={(e) => setEditing((prev) => ({ ...prev, comment: e.target.value }))} />
-              </label>
               {error ? <p className="cms-error cms-span-2">{error}</p> : null}
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Review</p>
+                <label className="cms-field">
+                  Customer
+                  <input value={editing.customerName} onChange={(e) => setEditing((prev) => ({ ...prev, customerName: e.target.value }))} />
+                </label>
+                <label className="cms-field">
+                  Comment
+                  <textarea rows={4} value={editing.comment} onChange={(e) => setEditing((prev) => ({ ...prev, comment: e.target.value }))} />
+                </label>
+                <div className="cms-split-3">
+                  <label className="cms-field">
+                    Rating
+                    <select value={editing.rating} onChange={(e) => setEditing((prev) => ({ ...prev, rating: Number(e.target.value) }))}>
+                      {[5, 4, 3, 2, 1].map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="cms-field">
+                    About
+                    <input value={editing.about || ""} onChange={(e) => setEditing((prev) => ({ ...prev, about: e.target.value }))} />
+                  </label>
+                  <label className="cms-field">
+                    Status
+                    <select value={editing.status} onChange={(e) => setEditing((prev) => ({ ...prev, status: e.target.value }))}>
+                      <option value="PUBLISHED">Published</option>
+                      <option value="DRAFT">Draft</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
             </div>
             <div className="cms-drawer-foot">
               <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setEditing(null)}>

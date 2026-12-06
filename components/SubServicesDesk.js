@@ -251,92 +251,106 @@ export default function SubServicesDesk({
               </button>
             </div>
             <div className="cms-drawer-body cms-form-grid">
-              {error ? <p className="cms-error">{error}</p> : null}
-              {message ? <p className="cms-success">{message}</p> : null}
-              <label className="cms-field">
-                Parent service
-                <select value={editing.serviceId || ""} onChange={(e) => setEditing((p) => ({ ...p, serviceId: e.target.value }))}>
-                  <option value="">Select service</option>
-                  {services.map((service) => (
-                    <option key={service.id} value={service.id}>
-                      {service.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="cms-field">
-                Name
-                <input value={editing.name} onChange={(e) => setEditing((p) => ({ ...p, name: e.target.value }))} />
-              </label>
-              <label className="cms-field">
-                Slug
-                <input value={editing.slug || ""} onChange={(e) => setEditing((p) => ({ ...p, slug: e.target.value }))} />
-              </label>
-              <label className="cms-field">
-                Description
-                <textarea rows={4} value={editing.description || ""} onChange={(e) => setEditing((p) => ({ ...p, description: e.target.value }))} />
-              </label>
-              <CmsImageField
-                label="Main image"
-                value={editing.imageUrl}
-                onChange={(url) => setEditing((p) => ({ ...p, imageUrl: url }))}
-                pickerTitle="Choose sub service image"
-              />
-              <CmsImageField
-                label="Add to gallery"
-                value=""
-                hideUrl
-                hideEmpty
-                onChange={(url) => {
-                  if (url) setGalleryUrls((prev) => [...prev, url]);
-                }}
-                pickerTitle="Add gallery image"
-              />
-              {galleryUrls.length ? (
-                <div className="cms-gallery-row">
-                  {galleryUrls.map((url, index) => (
-                    <button
-                      key={`${url}-${index}`}
-                      type="button"
-                      className="cms-gallery-thumb"
-                      title="Remove"
-                      onClick={() => setGalleryUrls((prev) => prev.filter((_, i) => i !== index))}
-                    >
-                      <img src={url} alt="" />
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-              <div className="cms-split-3">
+              {error ? <p className="cms-error cms-span-2">{error}</p> : null}
+              {message ? <p className="cms-success cms-span-2">{message}</p> : null}
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Basics</p>
                 <label className="cms-field">
-                  Price
-                  <input value={editing.price || ""} onChange={(e) => setEditing((p) => ({ ...p, price: e.target.value }))} />
-                </label>
-                <label className="cms-field">
-                  Duration
-                  <input value={editing.duration || ""} onChange={(e) => setEditing((p) => ({ ...p, duration: e.target.value }))} />
-                </label>
-                <label className="cms-field">
-                  Status
-                  <select value={editing.status || "DRAFT"} onChange={(e) => setEditing((p) => ({ ...p, status: e.target.value }))}>
-                    <option value="DRAFT">DRAFT</option>
-                    <option value="PUBLISHED">PUBLISHED</option>
-                    <option value="ARCHIVED">ARCHIVED</option>
+                  Parent service
+                  <select value={editing.serviceId || ""} onChange={(e) => setEditing((p) => ({ ...p, serviceId: e.target.value }))}>
+                    <option value="">Select service</option>
+                    {services.map((service) => (
+                      <option key={service.id} value={service.id}>
+                        {service.name}
+                      </option>
+                    ))}
                   </select>
                 </label>
+                <label className="cms-field">
+                  Name
+                  <input value={editing.name} onChange={(e) => setEditing((p) => ({ ...p, name: e.target.value }))} />
+                </label>
+                <label className="cms-field">
+                  Slug
+                  <input value={editing.slug || ""} onChange={(e) => setEditing((p) => ({ ...p, slug: e.target.value }))} />
+                </label>
+                <label className="cms-field">
+                  Description
+                  <textarea rows={4} value={editing.description || ""} onChange={(e) => setEditing((p) => ({ ...p, description: e.target.value }))} />
+                </label>
               </div>
-              <label className="cms-field">
-                Features (one per line)
-                <textarea rows={3} value={featuresText} onChange={(e) => setFeaturesText(e.target.value)} />
-              </label>
-              <label className="cms-field">
-                SEO title
-                <input value={editing.seoTitle || ""} onChange={(e) => setEditing((p) => ({ ...p, seoTitle: e.target.value }))} />
-              </label>
-              <label className="cms-field">
-                SEO description
-                <textarea rows={2} value={editing.seoDescription || ""} onChange={(e) => setEditing((p) => ({ ...p, seoDescription: e.target.value }))} />
-              </label>
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Media</p>
+                <CmsImageField
+                  label="Main image"
+                  value={editing.imageUrl}
+                  hideUrl
+                  hideEmpty={!editing.imageUrl}
+                  onChange={(url) => setEditing((p) => ({ ...p, imageUrl: url }))}
+                  pickerTitle="Choose sub service image"
+                />
+                <CmsImageField
+                  label="Add to gallery"
+                  value=""
+                  hideUrl
+                  hideEmpty
+                  onChange={(url) => {
+                    if (url) setGalleryUrls((prev) => [...prev, url]);
+                  }}
+                  pickerTitle="Add gallery image"
+                />
+                {galleryUrls.length ? (
+                  <div className="cms-gallery-row">
+                    {galleryUrls.map((url, index) => (
+                      <button
+                        key={`${url}-${index}`}
+                        type="button"
+                        className="cms-gallery-thumb"
+                        title="Remove"
+                        onClick={() => setGalleryUrls((prev) => prev.filter((_, i) => i !== index))}
+                      >
+                        <img src={url} alt="" />
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Pricing & status</p>
+                <div className="cms-split-3">
+                  <label className="cms-field">
+                    Price
+                    <input value={editing.price || ""} onChange={(e) => setEditing((p) => ({ ...p, price: e.target.value }))} />
+                  </label>
+                  <label className="cms-field">
+                    Duration
+                    <input value={editing.duration || ""} onChange={(e) => setEditing((p) => ({ ...p, duration: e.target.value }))} />
+                  </label>
+                  <label className="cms-field">
+                    Status
+                    <select value={editing.status || "DRAFT"} onChange={(e) => setEditing((p) => ({ ...p, status: e.target.value }))}>
+                      <option value="DRAFT">DRAFT</option>
+                      <option value="PUBLISHED">PUBLISHED</option>
+                      <option value="ARCHIVED">ARCHIVED</option>
+                    </select>
+                  </label>
+                </div>
+                <label className="cms-field">
+                  Features (one per line)
+                  <textarea rows={3} value={featuresText} onChange={(e) => setFeaturesText(e.target.value)} />
+                </label>
+              </div>
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">SEO</p>
+                <label className="cms-field">
+                  SEO title
+                  <input value={editing.seoTitle || ""} onChange={(e) => setEditing((p) => ({ ...p, seoTitle: e.target.value }))} />
+                </label>
+                <label className="cms-field">
+                  SEO description
+                  <textarea rows={2} value={editing.seoDescription || ""} onChange={(e) => setEditing((p) => ({ ...p, seoDescription: e.target.value }))} />
+                </label>
+              </div>
             </div>
             <div className="cms-drawer-foot">
               <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={save}>

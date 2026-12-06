@@ -199,49 +199,60 @@ export default function CategoriesManager({ initialItems = [] }) {
               </button>
             </div>
             <div className="cms-drawer-body cms-form-grid">
-              {error ? <p className="cms-error">{error}</p> : null}
-              {message ? <p className="cms-success">{message}</p> : null}
-              <label className="cms-field">
-                Name
-                <input value={editing.name} onChange={(e) => setEditing((p) => ({ ...p, name: e.target.value }))} />
-              </label>
-              <label className="cms-field">
-                Slug
-                <input value={editing.slug || ""} onChange={(e) => setEditing((p) => ({ ...p, slug: e.target.value }))} />
-              </label>
-              <label className="cms-field">
-                Picker label
-                <input value={editing.pickerLabel || ""} onChange={(e) => setEditing((p) => ({ ...p, pickerLabel: e.target.value }))} />
-              </label>
-              <CmsImageField
-                label="Category image"
-                value={editing.imageUrl}
-                onChange={(url) => setEditing((p) => ({ ...p, imageUrl: url }))}
-                pickerTitle="Choose category image"
-              />
-              <div className="cms-split-3">
+              {error ? <p className="cms-error cms-span-2">{error}</p> : null}
+              {message ? <p className="cms-success cms-span-2">{message}</p> : null}
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Basics</p>
                 <label className="cms-field">
-                  Sort
-                  <input type="number" value={editing.sortOrder ?? 0} onChange={(e) => setEditing((p) => ({ ...p, sortOrder: Number(e.target.value) || 0 }))} />
+                  Name
+                  <input value={editing.name} onChange={(e) => setEditing((p) => ({ ...p, name: e.target.value }))} />
                 </label>
                 <label className="cms-field">
-                  Status
-                  <select value={editing.status || "DRAFT"} onChange={(e) => setEditing((p) => ({ ...p, status: e.target.value }))}>
-                    <option value="DRAFT">DRAFT</option>
-                    <option value="PUBLISHED">PUBLISHED</option>
-                    <option value="ARCHIVED">ARCHIVED</option>
-                  </select>
+                  Slug
+                  <input value={editing.slug || ""} onChange={(e) => setEditing((p) => ({ ...p, slug: e.target.value }))} />
                 </label>
                 <label className="cms-field">
-                  Show in All
-                  <select
-                    value={editing.showInAll === false ? "no" : "yes"}
-                    onChange={(e) => setEditing((p) => ({ ...p, showInAll: e.target.value === "yes" }))}
-                  >
-                    <option value="yes">Yes</option>
-                    <option value="no">No</option>
-                  </select>
+                  Picker label
+                  <input value={editing.pickerLabel || ""} onChange={(e) => setEditing((p) => ({ ...p, pickerLabel: e.target.value }))} />
                 </label>
+              </div>
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Media</p>
+                <CmsImageField
+                  label="Category image"
+                  value={editing.imageUrl}
+                  hideUrl
+                  hideEmpty={!editing.imageUrl}
+                  onChange={(url) => setEditing((p) => ({ ...p, imageUrl: url }))}
+                  pickerTitle="Choose category image"
+                />
+              </div>
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Status</p>
+                <div className="cms-split-3">
+                  <label className="cms-field">
+                    Sort
+                    <input type="number" value={editing.sortOrder ?? 0} onChange={(e) => setEditing((p) => ({ ...p, sortOrder: Number(e.target.value) || 0 }))} />
+                  </label>
+                  <label className="cms-field">
+                    Status
+                    <select value={editing.status || "DRAFT"} onChange={(e) => setEditing((p) => ({ ...p, status: e.target.value }))}>
+                      <option value="DRAFT">DRAFT</option>
+                      <option value="PUBLISHED">PUBLISHED</option>
+                      <option value="ARCHIVED">ARCHIVED</option>
+                    </select>
+                  </label>
+                  <label className="cms-field">
+                    Show in All
+                    <select
+                      value={editing.showInAll === false ? "no" : "yes"}
+                      onChange={(e) => setEditing((p) => ({ ...p, showInAll: e.target.value === "yes" }))}
+                    >
+                      <option value="yes">Yes</option>
+                      <option value="no">No</option>
+                    </select>
+                  </label>
+                </div>
               </div>
             </div>
             <div className="cms-drawer-foot">

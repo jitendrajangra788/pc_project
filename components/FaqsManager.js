@@ -222,33 +222,39 @@ export default function FaqsManager({ initialItems = [] }) {
               </button>
             </div>
             <div className="cms-drawer-body cms-form-grid">
-              {error ? <p className="cms-error">{error}</p> : null}
-              {message ? <p className="cms-success">{message}</p> : null}
-              <label className="cms-field">
-                Question
-                <input value={editing.question} onChange={(e) => setEditing((p) => ({ ...p, question: e.target.value }))} />
-              </label>
-              <label className="cms-field">
-                Answer
-                <textarea rows={6} value={editing.answer} onChange={(e) => setEditing((p) => ({ ...p, answer: e.target.value }))} />
-              </label>
-              <div className="cms-split-3">
+              {error ? <p className="cms-error cms-span-2">{error}</p> : null}
+              {message ? <p className="cms-success cms-span-2">{message}</p> : null}
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Content</p>
                 <label className="cms-field">
-                  Category
-                  <input value={editing.category || ""} onChange={(e) => setEditing((p) => ({ ...p, category: e.target.value }))} />
+                  Question
+                  <input value={editing.question} onChange={(e) => setEditing((p) => ({ ...p, question: e.target.value }))} />
                 </label>
                 <label className="cms-field">
-                  Sort
-                  <input type="number" value={editing.sortOrder ?? 0} onChange={(e) => setEditing((p) => ({ ...p, sortOrder: Number(e.target.value) || 0 }))} />
+                  Answer
+                  <textarea rows={6} value={editing.answer} onChange={(e) => setEditing((p) => ({ ...p, answer: e.target.value }))} />
                 </label>
-                <label className="cms-field">
-                  Status
-                  <select value={editing.status || "DRAFT"} onChange={(e) => setEditing((p) => ({ ...p, status: e.target.value }))}>
-                    <option value="DRAFT">DRAFT</option>
-                    <option value="PUBLISHED">PUBLISHED</option>
-                    <option value="ARCHIVED">ARCHIVED</option>
-                  </select>
-                </label>
+              </div>
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Status</p>
+                <div className="cms-split-3">
+                  <label className="cms-field">
+                    Category
+                    <input value={editing.category || ""} onChange={(e) => setEditing((p) => ({ ...p, category: e.target.value }))} />
+                  </label>
+                  <label className="cms-field">
+                    Sort
+                    <input type="number" value={editing.sortOrder ?? 0} onChange={(e) => setEditing((p) => ({ ...p, sortOrder: Number(e.target.value) || 0 }))} />
+                  </label>
+                  <label className="cms-field">
+                    Status
+                    <select value={editing.status || "DRAFT"} onChange={(e) => setEditing((p) => ({ ...p, status: e.target.value }))}>
+                      <option value="DRAFT">DRAFT</option>
+                      <option value="PUBLISHED">PUBLISHED</option>
+                      <option value="ARCHIVED">ARCHIVED</option>
+                    </select>
+                  </label>
+                </div>
               </div>
             </div>
             <div className="cms-drawer-foot">

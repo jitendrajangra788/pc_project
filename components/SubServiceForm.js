@@ -155,11 +155,13 @@ export default function SubServiceForm({ initialItem = null, services = [], defa
         <CmsImageField
           label="Main image"
           value={editing.imageUrl}
+          hideUrl
+          hideEmpty={!editing.imageUrl}
           onChange={(url) => setEditing((prev) => ({ ...prev, imageUrl: url }))}
           pickerTitle="Choose sub service image"
         />
         <CmsImageField
-          label="Add gallery image"
+          label="Add to gallery"
           value=""
           hideUrl
           hideEmpty

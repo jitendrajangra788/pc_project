@@ -300,81 +300,94 @@ export default function ServicesDesk({ initialItems = [], categories = [], openC
               </button>
             </div>
             <div className="cms-drawer-body cms-form-grid">
-              {error ? <p className="cms-error">{error}</p> : null}
-              {message ? <p className="cms-success">{message}</p> : null}
-              <label className="cms-field">
-                Service name
-                <input value={editing.name} onChange={(e) => setEditing((p) => ({ ...p, name: e.target.value }))} />
-              </label>
-              <label className="cms-field">
-                Short description
-                <textarea rows={2} value={editing.shortDescription || ""} onChange={(e) => setEditing((p) => ({ ...p, shortDescription: e.target.value }))} />
-              </label>
-              <label className="cms-field">
-                Full description
-                <textarea rows={4} value={editing.fullDescription || ""} onChange={(e) => setEditing((p) => ({ ...p, fullDescription: e.target.value }))} />
-              </label>
-              <CmsImageField
-                label="Service image"
-                value={editing.imageUrl}
-                onChange={(url) => setEditing((p) => ({ ...p, imageUrl: url }))}
-                showAlt
-                altValue={editing.imageAlt || ""}
-                onAltChange={(alt) => setEditing((p) => ({ ...p, imageAlt: alt }))}
-                pickerTitle="Choose service image"
-              />
-              <CmsImageField
-                label="Icon image"
-                value={editing.iconUrl}
-                onChange={(url) => setEditing((p) => ({ ...p, iconUrl: url }))}
-                pickerTitle="Choose service icon"
-              />
-              <label className="cms-field">
-                Category
-                <select value={editing.categoryId || ""} onChange={(e) => setEditing((p) => ({ ...p, categoryId: e.target.value }))}>
-                  <option value="">No category</option>
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="cms-split-3">
+              {error ? <p className="cms-error cms-span-2">{error}</p> : null}
+              {message ? <p className="cms-success cms-span-2">{message}</p> : null}
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Basics</p>
                 <label className="cms-field">
-                  Starting price
-                  <input value={editing.startingPrice || ""} onChange={(e) => setEditing((p) => ({ ...p, startingPrice: e.target.value }))} />
+                  Service name
+                  <input value={editing.name} onChange={(e) => setEditing((p) => ({ ...p, name: e.target.value }))} />
                 </label>
                 <label className="cms-field">
-                  Duration
-                  <input value={editing.duration || ""} onChange={(e) => setEditing((p) => ({ ...p, duration: e.target.value }))} />
+                  Short description
+                  <textarea rows={2} value={editing.shortDescription || ""} onChange={(e) => setEditing((p) => ({ ...p, shortDescription: e.target.value }))} />
                 </label>
                 <label className="cms-field">
-                  Sort
-                  <input type="number" value={editing.sortOrder ?? 0} onChange={(e) => setEditing((p) => ({ ...p, sortOrder: Number(e.target.value) || 0 }))} />
+                  Full description
+                  <textarea rows={4} value={editing.fullDescription || ""} onChange={(e) => setEditing((p) => ({ ...p, fullDescription: e.target.value }))} />
                 </label>
-              </div>
-              <label className="cms-field">
-                Features (one per line)
-                <textarea rows={4} value={featuresText} onChange={(e) => setFeaturesText(e.target.value)} />
-              </label>
-              <div className="cms-split-3">
                 <label className="cms-field">
-                  Status
-                  <select value={editing.status || "DRAFT"} onChange={(e) => setEditing((p) => ({ ...p, status: e.target.value }))}>
-                    <option value="DRAFT">DRAFT</option>
-                    <option value="PUBLISHED">PUBLISHED</option>
-                    <option value="ARCHIVED">ARCHIVED</option>
+                  Category
+                  <select value={editing.categoryId || ""} onChange={(e) => setEditing((p) => ({ ...p, categoryId: e.target.value }))}>
+                    <option value="">No category</option>
+                    {categories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
+                      </option>
+                    ))}
                   </select>
                 </label>
-                <label className="cms-check-row">
-                  <input type="checkbox" checked={editing.available !== false} onChange={(e) => setEditing((p) => ({ ...p, available: e.target.checked }))} />
-                  Active
+              </div>
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Media</p>
+                <CmsImageField
+                  label="Service image"
+                  value={editing.imageUrl}
+                  hideUrl
+                  hideEmpty={!editing.imageUrl}
+                  onChange={(url) => setEditing((p) => ({ ...p, imageUrl: url }))}
+                  showAlt
+                  altValue={editing.imageAlt || ""}
+                  onAltChange={(alt) => setEditing((p) => ({ ...p, imageAlt: alt }))}
+                  pickerTitle="Choose service image"
+                />
+                <CmsImageField
+                  label="Icon image"
+                  value={editing.iconUrl}
+                  hideUrl
+                  hideEmpty={!editing.iconUrl}
+                  onChange={(url) => setEditing((p) => ({ ...p, iconUrl: url }))}
+                  pickerTitle="Choose service icon"
+                />
+              </div>
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Pricing & status</p>
+                <div className="cms-split-3">
+                  <label className="cms-field">
+                    Starting price
+                    <input value={editing.startingPrice || ""} onChange={(e) => setEditing((p) => ({ ...p, startingPrice: e.target.value }))} />
+                  </label>
+                  <label className="cms-field">
+                    Duration
+                    <input value={editing.duration || ""} onChange={(e) => setEditing((p) => ({ ...p, duration: e.target.value }))} />
+                  </label>
+                  <label className="cms-field">
+                    Sort
+                    <input type="number" value={editing.sortOrder ?? 0} onChange={(e) => setEditing((p) => ({ ...p, sortOrder: Number(e.target.value) || 0 }))} />
+                  </label>
+                </div>
+                <label className="cms-field">
+                  Features (one per line)
+                  <textarea rows={4} value={featuresText} onChange={(e) => setFeaturesText(e.target.value)} />
                 </label>
-                <label className="cms-check-row">
-                  <input type="checkbox" checked={editing.showOnHomepage !== false} onChange={(e) => setEditing((p) => ({ ...p, showOnHomepage: e.target.checked }))} />
-                  Homepage
-                </label>
+                <div className="cms-split-3">
+                  <label className="cms-field">
+                    Status
+                    <select value={editing.status || "DRAFT"} onChange={(e) => setEditing((p) => ({ ...p, status: e.target.value }))}>
+                      <option value="DRAFT">DRAFT</option>
+                      <option value="PUBLISHED">PUBLISHED</option>
+                      <option value="ARCHIVED">ARCHIVED</option>
+                    </select>
+                  </label>
+                  <label className="cms-check-row">
+                    <input type="checkbox" checked={editing.available !== false} onChange={(e) => setEditing((p) => ({ ...p, available: e.target.checked }))} />
+                    Active
+                  </label>
+                  <label className="cms-check-row">
+                    <input type="checkbox" checked={editing.showOnHomepage !== false} onChange={(e) => setEditing((p) => ({ ...p, showOnHomepage: e.target.checked }))} />
+                    Homepage
+                  </label>
+                </div>
               </div>
               <div className="cms-span-2">
                 <CmsSeoFields

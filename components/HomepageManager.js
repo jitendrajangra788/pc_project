@@ -641,6 +641,8 @@ export default function HomepageManager({ initialPage }) {
                         <CmsImageField
                           label="Slide image"
                           value={slide.image || ""}
+                          hideUrl
+                          hideEmpty={!slide.image}
                           onChange={(url) => updateListItem(selected.id, "slides", index, { image: url })}
                           pickerTitle="Choose slide image"
                         />
@@ -815,6 +817,8 @@ export default function HomepageManager({ initialPage }) {
                     <CmsImageField
                       label="Banner image"
                       value={selected.content?.image || ""}
+                      hideUrl
+                      hideEmpty={!selected.content?.image}
                       onChange={(url) => updateContent(selected.id, { image: url })}
                       pickerTitle="Choose banner image"
                     />

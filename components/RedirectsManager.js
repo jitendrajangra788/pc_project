@@ -149,49 +149,55 @@ export default function RedirectsManager({ initialItems = [] }) {
               </button>
             </div>
             <div className="cms-drawer-body cms-form-grid">
-              <label className="cms-span-2">
-                <span>Old URL</span>
-                <input
-                  value={editing.fromPath}
-                  onChange={(e) => setEditing((prev) => ({ ...prev, fromPath: e.target.value }))}
-                  placeholder="/old-wordpress-page or https://skypc.in/old"
-                />
-              </label>
-              <label className="cms-span-2">
-                <span>New URL</span>
-                <input
-                  value={editing.toPath}
-                  onChange={(e) => setEditing((prev) => ({ ...prev, toPath: e.target.value }))}
-                  placeholder="/services or /blog/new-slug"
-                />
-              </label>
-              <label>
-                <span>Type</span>
-                <select
-                  value={editing.statusCode}
-                  onChange={(e) => setEditing((prev) => ({ ...prev, statusCode: Number(e.target.value) || 301 }))}
-                >
-                  <option value={301}>301 Permanent</option>
-                  <option value={302}>302 Temporary</option>
-                </select>
-              </label>
-              <label className="cms-check-row">
-                <input
-                  type="checkbox"
-                  checked={editing.enabled !== false}
-                  onChange={(e) => setEditing((prev) => ({ ...prev, enabled: e.target.checked }))}
-                />
-                <span>Enabled</span>
-              </label>
-              <label className="cms-span-2">
-                <span>Note</span>
-                <input
-                  value={editing.note || ""}
-                  onChange={(e) => setEditing((prev) => ({ ...prev, note: e.target.value }))}
-                  placeholder="Optional — e.g. WP post ID 123"
-                />
-              </label>
               {error ? <p className="cms-error cms-span-2">{error}</p> : null}
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Redirect</p>
+                <label className="cms-field">
+                  Old URL
+                  <input
+                    value={editing.fromPath}
+                    onChange={(e) => setEditing((prev) => ({ ...prev, fromPath: e.target.value }))}
+                    placeholder="/old-wordpress-page or https://skypc.in/old"
+                  />
+                </label>
+                <label className="cms-field">
+                  New URL
+                  <input
+                    value={editing.toPath}
+                    onChange={(e) => setEditing((prev) => ({ ...prev, toPath: e.target.value }))}
+                    placeholder="/services or /blog/new-slug"
+                  />
+                </label>
+                <div className="cms-split-3">
+                  <label className="cms-field">
+                    Type
+                    <select
+                      value={editing.statusCode}
+                      onChange={(e) => setEditing((prev) => ({ ...prev, statusCode: Number(e.target.value) || 301 }))}
+                    >
+                      <option value={301}>301 Permanent</option>
+                      <option value={302}>302 Temporary</option>
+                    </select>
+                  </label>
+                  <label className="cms-check-row">
+                    <input
+                      type="checkbox"
+                      checked={editing.enabled !== false}
+                      onChange={(e) => setEditing((prev) => ({ ...prev, enabled: e.target.checked }))}
+                    />
+                    Enabled
+                  </label>
+                  <span />
+                </div>
+                <label className="cms-field">
+                  Note
+                  <input
+                    value={editing.note || ""}
+                    onChange={(e) => setEditing((prev) => ({ ...prev, note: e.target.value }))}
+                    placeholder="Optional — e.g. WP post ID 123"
+                  />
+                </label>
+              </div>
             </div>
             <div className="cms-drawer-foot">
               <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setEditing(null)}>

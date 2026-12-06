@@ -300,34 +300,34 @@ export default function ProductsDesk({
               <div className="cms-form-section cms-span-2">
                 <p className="cms-form-section-title">Basics</p>
                 <p className="cms-form-hint">Name, URL slug and catalogue placement.</p>
-                <div className="cms-form-grid" style={{ marginTop: 8 }}>
-                  <label className="cms-span-2">
-                    <span>Name</span>
-                    <input
-                      value={editing.name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. Laptop Battery HP 15s"
-                      autoFocus
-                    />
-                  </label>
-                  <label>
-                    <span>Slug</span>
+                <label className="cms-field">
+                  Name
+                  <input
+                    value={editing.name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Laptop Battery HP 15s"
+                    autoFocus
+                  />
+                </label>
+                <div className="cms-split-3">
+                  <label className="cms-field">
+                    Slug
                     <input
                       value={editing.slug}
                       onChange={(e) => setEditing((prev) => ({ ...prev, slug: e.target.value, slugLocked: true }))}
                       placeholder="auto-from-name"
                     />
                   </label>
-                  <label>
-                    <span>SKU</span>
+                  <label className="cms-field">
+                    SKU
                     <input
                       value={editing.sku}
                       onChange={(e) => setEditing((prev) => ({ ...prev, sku: e.target.value }))}
                       placeholder="SKU-001"
                     />
                   </label>
-                  <label>
-                    <span>Category</span>
+                  <label className="cms-field">
+                    Category
                     <select value={editing.categoryId || ""} onChange={(e) => setEditing((prev) => ({ ...prev, categoryId: e.target.value }))}>
                       <option value="">Select category</option>
                       {categories.map((row) => (
@@ -337,33 +337,33 @@ export default function ProductsDesk({
                       ))}
                     </select>
                   </label>
-                  <label>
-                    <span>Brand</span>
-                    <select value={editing.brandId || ""} onChange={(e) => setEditing((prev) => ({ ...prev, brandId: e.target.value }))}>
-                      <option value="">Select brand</option>
-                      {brands.map((row) => (
-                        <option key={row.id} value={row.id}>
-                          {row.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
                 </div>
+                <label className="cms-field">
+                  Brand
+                  <select value={editing.brandId || ""} onChange={(e) => setEditing((prev) => ({ ...prev, brandId: e.target.value }))}>
+                    <option value="">Select brand</option>
+                    {brands.map((row) => (
+                      <option key={row.id} value={row.id}>
+                        {row.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
 
               <div className="cms-form-section cms-span-2">
                 <p className="cms-form-section-title">Pricing & stock</p>
-                <div className="cms-form-grid" style={{ marginTop: 8 }}>
-                  <label>
-                    <span>Price</span>
+                <div className="cms-split-3">
+                  <label className="cms-field">
+                    Price
                     <input
                       value={editing.price}
                       onChange={(e) => setEditing((prev) => ({ ...prev, price: e.target.value }))}
                       placeholder="₹1,299"
                     />
                   </label>
-                  <label>
-                    <span>Stock</span>
+                  <label className="cms-field">
+                    Stock
                     <input
                       type="number"
                       min={0}
@@ -371,16 +371,8 @@ export default function ProductsDesk({
                       onChange={(e) => setEditing((prev) => ({ ...prev, stock: Number(e.target.value) || 0 }))}
                     />
                   </label>
-                  <label>
-                    <span>Sort</span>
-                    <input
-                      type="number"
-                      value={editing.sortOrder}
-                      onChange={(e) => setEditing((prev) => ({ ...prev, sortOrder: Number(e.target.value) || 0 }))}
-                    />
-                  </label>
-                  <label>
-                    <span>Status</span>
+                  <label className="cms-field">
+                    Status
                     <select value={editing.status} onChange={(e) => setEditing((prev) => ({ ...prev, status: e.target.value }))}>
                       <option value="PUBLISHED">Published</option>
                       <option value="DRAFT">Draft</option>
@@ -388,29 +380,34 @@ export default function ProductsDesk({
                     </select>
                   </label>
                 </div>
+                <label className="cms-field">
+                  Sort
+                  <input
+                    type="number"
+                    value={editing.sortOrder}
+                    onChange={(e) => setEditing((prev) => ({ ...prev, sortOrder: Number(e.target.value) || 0 }))}
+                  />
+                </label>
               </div>
 
               <div className="cms-form-section cms-span-2">
                 <p className="cms-form-section-title">Details</p>
-                <div className="cms-form-grid" style={{ marginTop: 8 }}>
-                  <label className="cms-span-2">
-                    <span>Short description</span>
-                    <textarea
-                      rows={3}
-                      value={editing.shortDescription}
-                      onChange={(e) => setEditing((prev) => ({ ...prev, shortDescription: e.target.value }))}
-                      placeholder="One-line summary for the product card"
-                    />
-                  </label>
-                  <div className="cms-span-2">
-                    <CmsImageField
-                      compact
-                      label="Product image"
-                      value={editing.imageUrl || ""}
-                      onChange={(url) => setEditing((prev) => ({ ...prev, imageUrl: url }))}
-                    />
-                  </div>
-                </div>
+                <label className="cms-field">
+                  Short description
+                  <textarea
+                    rows={3}
+                    value={editing.shortDescription}
+                    onChange={(e) => setEditing((prev) => ({ ...prev, shortDescription: e.target.value }))}
+                    placeholder="One-line summary for the product card"
+                  />
+                </label>
+                <CmsImageField
+                  label="Product image"
+                  value={editing.imageUrl || ""}
+                  hideUrl
+                  hideEmpty={!editing.imageUrl}
+                  onChange={(url) => setEditing((prev) => ({ ...prev, imageUrl: url }))}
+                />
               </div>
 
               {error ? <p className="cms-error cms-span-2">{error}</p> : null}

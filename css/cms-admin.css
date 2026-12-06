@@ -1476,7 +1476,55 @@ button.cms-btn.cms-btn-primary.cms-login-submit {
 .cms-split-3 {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
-  gap: 10px;
+  gap: 12px;
+  min-width: 0;
+  grid-column: 1 / -1;
+}
+
+.cms-split-3 > label,
+.cms-split-3 > .cms-field {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #31455f;
+}
+
+.cms-split-3 > label > span {
+  display: block;
+  line-height: 1.3;
+}
+
+.cms-split-3 > label > input:not([type="checkbox"]):not([type="radio"]),
+.cms-split-3 > label > textarea,
+.cms-split-3 > label > select,
+.cms-split-3 > .cms-field > input:not([type="checkbox"]):not([type="radio"]),
+.cms-split-3 > .cms-field > textarea,
+.cms-split-3 > .cms-field > select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid #d5e0ee;
+  border-radius: 12px;
+  background: #fbfcfe;
+  color: var(--cms-ink);
+  font: inherit;
+  font-weight: 600;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+
+.cms-split-3 > label > input:not([type="checkbox"]):not([type="radio"]):focus,
+.cms-split-3 > label > textarea:focus,
+.cms-split-3 > label > select:focus,
+.cms-split-3 > .cms-field > input:not([type="checkbox"]):not([type="radio"]):focus,
+.cms-split-3 > .cms-field > textarea:focus,
+.cms-split-3 > .cms-field > select:focus {
+  outline: none;
+  border-color: #7eabf3;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(15, 90, 212, 0.12);
 }
 
 .cms-catalog-btn {
@@ -2861,7 +2909,9 @@ body.hb-dragging iframe {
 .cms-form-grid > label.cms-check-row,
 .cms-form-grid > .cms-check-row,
 .cms-form-section > label.cms-check-row,
-.cms-form-section > .cms-check-row {
+.cms-form-section > .cms-check-row,
+.cms-split-3 > label.cms-check-row,
+.cms-split-3 > .cms-check-row {
   display: flex !important;
   align-items: center;
   gap: 12px;
@@ -3673,12 +3723,46 @@ body.cms-drawer-lock .cms-main {
 
 .cms-image-field {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
 }
 
 .cms-image-field .cms-actions {
+  display: flex;
   flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.cms-image-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cms-image-toolbar-label {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #31455f;
+}
+
+.cms-image-field.is-toolbar .cms-actions {
+  margin: 0;
+}
+
+.cms-image-field .cms-btn {
+  min-height: 40px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+.cms-form-section > .cms-image-field,
+.cms-form-section > .cms-split-3,
+.cms-form-section > .cms-gallery-row {
+  min-width: 0;
 }
 
 .cms-gallery-row {

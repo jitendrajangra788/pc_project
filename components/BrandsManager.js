@@ -203,56 +203,64 @@ export default function BrandsManager({ initialItems = [] }) {
               </button>
             </div>
             <div className="cms-drawer-body cms-form-grid">
-              <label className="cms-span-2">
-                <span>Name</span>
-                <input
-                  value={editing.name}
-                  onChange={(e) => setEditing((prev) => ({ ...prev, name: e.target.value }))}
-                  placeholder="HP"
-                />
-              </label>
-              <label>
-                <span>Slug</span>
-                <input
-                  value={editing.slug}
-                  onChange={(e) => setEditing((prev) => ({ ...prev, slug: e.target.value }))}
-                  placeholder="hp"
-                />
-              </label>
-              <label>
-                <span>Group</span>
-                <select value={editing.group || "general"} onChange={(e) => setEditing((prev) => ({ ...prev, group: e.target.value }))}>
-                  <option value="laptop">Laptop</option>
-                  <option value="desktop">Desktop</option>
-                  <option value="printer">Printer</option>
-                  <option value="general">General</option>
-                </select>
-              </label>
-              <label>
-                <span>Sort order</span>
-                <input
-                  type="number"
-                  value={editing.sortOrder}
-                  onChange={(e) => setEditing((prev) => ({ ...prev, sortOrder: Number(e.target.value) || 0 }))}
-                />
-              </label>
-              <label>
-                <span>Status</span>
-                <select value={editing.status} onChange={(e) => setEditing((prev) => ({ ...prev, status: e.target.value }))}>
-                  <option value="PUBLISHED">Published</option>
-                  <option value="DRAFT">Draft</option>
-                  <option value="ARCHIVED">Archived</option>
-                </select>
-              </label>
-              <div className="cms-span-2">
+              {error ? <p className="cms-error cms-span-2">{error}</p> : null}
+              {message ? <p className="cms-success cms-span-2">{message}</p> : null}
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Basics</p>
+                <label className="cms-field">
+                  Name
+                  <input
+                    value={editing.name}
+                    onChange={(e) => setEditing((prev) => ({ ...prev, name: e.target.value }))}
+                    placeholder="HP"
+                  />
+                </label>
+                <label className="cms-field">
+                  Slug
+                  <input
+                    value={editing.slug}
+                    onChange={(e) => setEditing((prev) => ({ ...prev, slug: e.target.value }))}
+                    placeholder="hp"
+                  />
+                </label>
+                <div className="cms-split-3">
+                  <label className="cms-field">
+                    Group
+                    <select value={editing.group || "general"} onChange={(e) => setEditing((prev) => ({ ...prev, group: e.target.value }))}>
+                      <option value="laptop">Laptop</option>
+                      <option value="desktop">Desktop</option>
+                      <option value="printer">Printer</option>
+                      <option value="general">General</option>
+                    </select>
+                  </label>
+                  <label className="cms-field">
+                    Sort order
+                    <input
+                      type="number"
+                      value={editing.sortOrder}
+                      onChange={(e) => setEditing((prev) => ({ ...prev, sortOrder: Number(e.target.value) || 0 }))}
+                    />
+                  </label>
+                  <label className="cms-field">
+                    Status
+                    <select value={editing.status} onChange={(e) => setEditing((prev) => ({ ...prev, status: e.target.value }))}>
+                      <option value="PUBLISHED">Published</option>
+                      <option value="DRAFT">Draft</option>
+                      <option value="ARCHIVED">Archived</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Media</p>
                 <CmsImageField
                   label="Logo"
                   value={editing.logoUrl || ""}
+                  hideUrl
+                  hideEmpty={!editing.logoUrl}
                   onChange={(url) => setEditing((prev) => ({ ...prev, logoUrl: url }))}
                 />
               </div>
-              {error ? <p className="cms-error cms-span-2">{error}</p> : null}
-              {message ? <p className="cms-success cms-span-2">{message}</p> : null}
             </div>
             <div className="cms-drawer-foot">
               <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setEditing(null)}>

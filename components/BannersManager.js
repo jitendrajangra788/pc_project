@@ -166,33 +166,43 @@ export default function BannersManager({ initialItems = [] }) {
               </button>
             </div>
             <div className="cms-drawer-body cms-form-grid">
-              <label className="cms-span-2">
-                <span>Title</span>
-                <input value={editing.title} onChange={(e) => setEditing((prev) => ({ ...prev, title: e.target.value }))} />
-              </label>
-              <label>
-                <span>Link</span>
-                <input value={editing.href || ""} onChange={(e) => setEditing((prev) => ({ ...prev, href: e.target.value }))} />
-              </label>
-              <label>
-                <span>Placement</span>
-                <select value={editing.placement} onChange={(e) => setEditing((prev) => ({ ...prev, placement: e.target.value }))}>
-                  <option value="home">Home</option>
-                  <option value="services">Services</option>
-                  <option value="blog">Blog</option>
-                </select>
-              </label>
-              <label>
-                <span>Status</span>
-                <select value={editing.status} onChange={(e) => setEditing((prev) => ({ ...prev, status: e.target.value }))}>
-                  <option value="PUBLISHED">Published</option>
-                  <option value="DRAFT">Draft</option>
-                </select>
-              </label>
-              <div className="cms-span-2">
+              {error ? <p className="cms-error cms-span-2">{error}</p> : null}
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Basics</p>
+                <label className="cms-field">
+                  Title
+                  <input value={editing.title} onChange={(e) => setEditing((prev) => ({ ...prev, title: e.target.value }))} />
+                </label>
+                <label className="cms-field">
+                  Link
+                  <input value={editing.href || ""} onChange={(e) => setEditing((prev) => ({ ...prev, href: e.target.value }))} />
+                </label>
+                <div className="cms-split-3">
+                  <label className="cms-field">
+                    Placement
+                    <select value={editing.placement} onChange={(e) => setEditing((prev) => ({ ...prev, placement: e.target.value }))}>
+                      <option value="home">Home</option>
+                      <option value="services">Services</option>
+                      <option value="blog">Blog</option>
+                    </select>
+                  </label>
+                  <label className="cms-field">
+                    Status
+                    <select value={editing.status} onChange={(e) => setEditing((prev) => ({ ...prev, status: e.target.value }))}>
+                      <option value="PUBLISHED">Published</option>
+                      <option value="DRAFT">Draft</option>
+                    </select>
+                  </label>
+                  <span />
+                </div>
+              </div>
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Media</p>
                 <CmsImageField
                   label="Banner image"
                   value={editing.imageUrl || ""}
+                  hideUrl
+                  hideEmpty={!editing.imageUrl}
                   onChange={(url) => setEditing((prev) => ({ ...prev, imageUrl: url }))}
                   showAlt
                   altValue={editing.imageAlt || ""}
@@ -200,7 +210,6 @@ export default function BannersManager({ initialItems = [] }) {
                   pickerTitle="Choose banner image"
                 />
               </div>
-              {error ? <p className="cms-error cms-span-2">{error}</p> : null}
             </div>
             <div className="cms-drawer-foot">
               <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setEditing(null)}>

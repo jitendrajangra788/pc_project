@@ -763,6 +763,8 @@ export default function BlogManager({ initialItems = [] }) {
                     <CmsImageField
                       label="Cover image"
                       value={editing.coverImageUrl}
+                      hideUrl
+                      hideEmpty={!editing.coverImageUrl}
                       onChange={(url) => setEditing((prev) => ({ ...prev, coverImageUrl: url }))}
                       showAlt
                       altValue={editing.coverAlt || ""}
