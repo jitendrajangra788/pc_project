@@ -39,7 +39,7 @@ export default async function AdminSubServicesPage({ searchParams }) {
   return (
     <CmsShell
       title="Categories"
-      lead="Tier 2 — Screen, Battery, Heating under each Service. Tier 3 (Cracked screen…) is under Sub Services / nested packages. Brands on Service + Brands desk."
+      lead="Tier 2 — Screen, Battery, Heating under each Service (no price here). Price Sub Services pe set karo."
       actions={
         <>
           <Link className="cms-btn cms-btn-ghost" href="/admin/packages">

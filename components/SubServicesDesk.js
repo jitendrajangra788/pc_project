@@ -171,7 +171,7 @@ export default function SubServicesDesk({
 
   async function save() {
     if (!editing?.name?.trim()) {
-      setError("Sub category name is required");
+      setError("Category name is required");
       return;
     }
     if (!editing.serviceId) {
@@ -235,12 +235,12 @@ export default function SubServicesDesk({
     setFeaturesText((data.item.features || []).join("\n"));
     setPackageRows(packagesFromItem(data.item));
     setGalleryUrls(data.item.gallery || []);
-    setMessage(isNew ? "Sub category created" : "Sub category updated");
+    setMessage(isNew ? "Category created" : "Category updated");
     router.refresh();
   }
 
   async function remove(id) {
-    if (!window.confirm("Delete this Sub category?")) return;
+    if (!window.confirm("Delete this category?")) return;
     setBusy(true);
     setError("");
     const response = await fetch(`/api/cms/sub-services?id=${encodeURIComponent(id)}`, { method: "DELETE" });
@@ -252,7 +252,7 @@ export default function SubServicesDesk({
     }
     setItems((prev) => prev.filter((row) => row.id !== id));
     if (editing?.id === id) closeEditor();
-    setMessage("Sub category deleted");
+    setMessage("Category deleted");
     router.refresh();
   }
 
@@ -261,12 +261,12 @@ export default function SubServicesDesk({
       <article className="cms-card cms-card-flush">
         <div className="cms-table-toolbar">
           <p className="cms-muted" style={{ margin: 0, fontWeight: 700 }}>
-            {filtered.length} sub categor{filtered.length === 1 ? "y" : "ies"}
+            {filtered.length} categor{filtered.length === 1 ? "y" : "ies"}
           </p>
           <div className="cms-table-toolbar-right">
-            <input type="search" placeholder="Search sub categories…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input type="search" placeholder="Search categories…" value={q} onChange={(e) => setQ(e.target.value)} />
             <button type="button" className="cms-btn cms-btn-primary" onClick={startCreate}>
-              + Add Sub Category
+              + Add Category
             </button>
           </div>
         </div>
@@ -278,10 +278,9 @@ export default function SubServicesDesk({
             <thead>
               <tr>
                 <th>Image</th>
-                <th>Sub category</th>
+                <th>Category</th>
                 <th>Parent</th>
-                <th>Packages</th>
-                <th>Price</th>
+                <th>Sub services</th>
                 <th>Status</th>
                 <th style={{ textAlign: "right" }}>Actions</th>
               </tr>
@@ -289,11 +288,11 @@ export default function SubServicesDesk({
             <tbody>
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7}>
+                  <td colSpan={6}>
                     <div className="cms-empty">
-                      <p style={{ margin: "0 0 12px" }}>No sub categories yet. Add Screen / Battery under Laptop Services, then add nested packages.</p>
+                      <p style={{ margin: "0 0 12px" }}>No categories yet. Add Screen / Battery under Laptop Services, then add Sub Services with price.</p>
                       <button type="button" className="cms-btn cms-btn-primary" onClick={startCreate}>
-                        + Add Sub Category
+                        + Add Category
                       </button>
                     </div>
                   </td>
@@ -322,7 +321,6 @@ export default function SubServicesDesk({
                         {(item.packages || []).length} pkg
                       </span>
                     </td>
-                    <td>{item.price || "—"}</td>
                     <td>
                       <span className={`cms-pill ${item.status === "PUBLISHED" ? "ok" : "warn"}`}>{item.status}</span>
                     </td>
@@ -347,11 +345,11 @@ export default function SubServicesDesk({
       {editing ? (
         <>
           <button type="button" className="cms-drawer-scrim" aria-label="Close editor" onClick={closeEditor} />
-          <aside className="cms-drawer" aria-label="Sub category editor">
+          <aside className="cms-drawer" aria-label="Category editor">
             <div className="cms-drawer-head">
               <div>
                 <p className="cms-kicker">{editing.id ? "Update" : "New"}</p>
-                <h2>{editing.id ? "Edit sub category" : "Add sub category"}</h2>
+                <h2>{editing.id ? "Edit category" : "Add category"}</h2>
               </div>
               <button type="button" className="cms-icon-btn" onClick={closeEditor} aria-label="Close">
                 ×
@@ -394,7 +392,7 @@ export default function SubServicesDesk({
                   hideUrl
                   hideEmpty={!editing.imageUrl}
                   onChange={(url) => setEditing((p) => ({ ...p, imageUrl: url }))}
-                  pickerTitle="Choose Sub category image"
+                  pickerTitle="Choose category image"
                 />
                 <CmsImageField
                   label="Add to gallery"
@@ -423,15 +421,14 @@ export default function SubServicesDesk({
                 ) : null}
               </div>
               <div className="cms-form-section cms-span-2">
-                <p className="cms-form-section-title">Pricing & status</p>
-                <div className="cms-split-3">
+                <p className="cms-form-section-title">Status</p>
+                <p className="cms-muted" style={{ margin: "0 0 12px" }}>
+                  Price Sub Services (packages) pe set hogi — Categories pe nahi.
+                </p>
+                <div className="cms-split-2">
                   <label className="cms-field">
-                    Starting price
-                    <input value={editing.price || ""} onChange={(e) => setEditing((p) => ({ ...p, price: e.target.value }))} placeholder="₹1,999" />
-                  </label>
-                  <label className="cms-field">
-                    Duration
-                    <input value={editing.duration || ""} onChange={(e) => setEditing((p) => ({ ...p, duration: e.target.value }))} />
+                    Duration (optional)
+                    <input value={editing.duration || ""} onChange={(e) => setEditing((p) => ({ ...p, duration: e.target.value }))} placeholder="45–90 mins" />
                   </label>
                   <label className="cms-field">
                     Sort
@@ -465,20 +462,20 @@ export default function SubServicesDesk({
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
                   <div>
                     <p className="cms-form-section-title" style={{ marginBottom: 4 }}>
-                      Nested packages
+                      Sub Services (with price)
                     </p>
                     <p className="cms-muted" style={{ margin: 0, fontSize: 13 }}>
-                      These show on “Choose a package” after tapping Screen / Battery on the live site.
+                      Price yahan / Sub Services page pe — category tile pe nahi. Live pe “Choose a package” step.
                     </p>
                   </div>
                   <button type="button" className="cms-btn cms-btn-ghost" onClick={addPackageRow}>
-                    + Add package
+                    + Add Sub Service
                   </button>
                 </div>
 
                 {packageRows.length === 0 ? (
                   <p className="cms-muted" style={{ marginTop: 12 }}>
-                    No packages yet. For Screen, add cracked screen, lines & banding, dim display, black screen…
+                    No sub services yet. For Screen, add cracked screen, lines & banding… with price.
                   </p>
                 ) : (
                   <div style={{ display: "grid", gap: 14, marginTop: 12 }}>
@@ -494,7 +491,7 @@ export default function SubServicesDesk({
                         }}
                       >
                         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
-                          <strong style={{ fontSize: 13 }}>Package {index + 1}</strong>
+                          <strong style={{ fontSize: 13 }}>Sub Service {index + 1}</strong>
                           <button type="button" className="cms-btn cms-btn-danger" style={{ minHeight: 32, padding: "0 10px" }} onClick={() => removePackageRow(index)}>
                             Remove
                           </button>
