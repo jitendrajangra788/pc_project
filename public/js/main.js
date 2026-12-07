@@ -7090,8 +7090,27 @@ function placeLabel(address) {
 function shortPlaceLabel(label) {
   const full = String(label || "").trim();
   if (!full) return "Jaipur";
-  const first = full.split(",")[0].trim();
-  return (first || full).slice(0, 16);
+  const parts = full
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  // Prefer colony/area over plot nos like "10E" or "Plot 12".
+  const meaningful = parts.find((part) => {
+    if (/^(plot|house|flat|shop|near|no\.?)\b/i.test(part)) return false;
+    if (/^[\d]+[A-Za-z]?$/i.test(part)) return false;
+    if (/^[\d\-\/]+$/.test(part)) return false;
+    if (/^\d{6}$/.test(part)) return false;
+    if (/^(india|rajasthan|rj)$/i.test(part)) return false;
+    return part.length >= 3;
+  });
+  let pick = meaningful || parts[0] || full;
+  if (/^jaipur$/i.test(pick)) {
+    const beforeCity = parts.find(
+      (part) => !/^jaipur$/i.test(part) && part.length >= 3 && !/^[\d]/.test(part)
+    );
+    if (beforeCity) pick = beforeCity;
+  }
+  return pick.slice(0, 18);
 }
 
 function setLocationStatus(message, isError) {
@@ -7401,6 +7420,47 @@ function wireBookingLocation() {
   });
 }
 
+function rememberHeaderPlace(label, lat, lng) {
+  const full = String(label || "").trim();
+  if (!full || /^jaipur$/i.test(full) || /^detect/i.test(full)) return;
+  try {
+    sessionStorage.setItem(
+      "skypc-header-place",
+      JSON.stringify({
+        label: full,
+        address: full,
+        streetAddress: full,
+        lat: parseBookingCoord(lat),
+        lng: parseBookingCoord(lng)
+      })
+    );
+  } catch (error) {
+    /* ignore */
+  }
+}
+
+function restoreHeaderPlaceFromCache() {
+  try {
+    const raw =
+      sessionStorage.getItem("skypc-header-place") ||
+      sessionStorage.getItem("skypc-visit-location");
+    const saved = raw ? JSON.parse(raw) : null;
+    if (!saved) return false;
+    const label = String(saved.address || saved.streetAddress || saved.label || "").trim();
+    if (!label || /^jaipur$/i.test(label) || /^detect/i.test(label)) return false;
+    const lat = parseBookingCoord(saved.lat);
+    const lng = parseBookingCoord(saved.lng);
+    const href =
+      lat != null && lng != null
+        ? "https://www.google.com/maps/search/?api=1&query=" + lat + "," + lng
+        : undefined;
+    setVisitorPlace(label, href, { force: false, jaipurOk: true, skipRemember: true });
+    return true;
+  } catch (error) {
+    return false;
+  }
+}
+
 function setVisitorPlace(label, href, options) {
   const opts = options || {};
   const full = String(label || "").trim() || "Jaipur";
@@ -7412,8 +7472,11 @@ function setVisitorPlace(label, href, options) {
     link.title = full;
     link.setAttribute("aria-label", "Location: " + full);
   });
+  if (!opts.skipRemember && opts.jaipurOk && !/^jaipur$/i.test(full) && !/^detect/i.test(full)) {
+    rememberHeaderPlace(full, opts.lat, opts.lng);
+  }
   const area = document.getElementById("area");
-  if (!area || !full || full === "Your location") return;
+  if (!area || !full || full === "Your location" || /^detect/i.test(full)) return;
   if (!opts.force && area.dataset.manual === "1") return;
   area.value = full.slice(0, area.maxLength || 120);
   if (opts.force) {
@@ -7456,7 +7519,9 @@ function readVisitorPlace(lat, lng, options) {
       if (document.querySelector("a.visitor-place") || opts.force) {
         setVisitorPlace(label || (jaipurOk ? "Jaipur" : ""), href, {
           force: Boolean(opts.force),
-          jaipurOk
+          jaipurOk,
+          lat,
+          lng
         });
       }
       if (opts.force && jaipurOk) {
@@ -7490,16 +7555,72 @@ function readVisitorPlace(lat, lng, options) {
     });
 }
 
-function placeVisitor() {
-  // Booking page has its own GPS flow — don't race it.
-  if (document.getElementById("locationField")) return;
-  if (!document.querySelector("a.visitor-place") || !navigator.geolocation) return;
+function placeVisitor(options) {
+  const opts = options || {};
+  // On /book the dedicated GPS card owns detection — don't race it.
+  if (
+    document.getElementById("locationField") &&
+    /\/book\/?$/i.test(window.location.pathname || "")
+  ) {
+    return;
+  }
+  const links = document.querySelectorAll("a.visitor-place");
+  if (!links.length || !navigator.geolocation) return;
+
+  links.forEach((link) => {
+    if (link.dataset.geoWired === "1") return;
+    link.dataset.geoWired = "1";
+    link.addEventListener("click", (event) => {
+      const spot = link.querySelector(".visitor-spot");
+      const text = String((spot && spot.textContent) || "").trim();
+      // Tap header pin to re-detect when still generic / detecting.
+      if (!text || /^jaipur$/i.test(text) || /^detect/i.test(text)) {
+        event.preventDefault();
+        placeVisitor({ force: true });
+      }
+    });
+  });
+
+  if (!window.isSecureContext) return;
+
+  const hadCache = !opts.force && restoreHeaderPlaceFromCache();
+  if (!hadCache || opts.force) {
+    const spot = document.querySelector(".visitor-spot");
+    if (spot && (!hadCache || opts.force)) spot.textContent = "Detecting…";
+  }
+
   const ask = (accurate) => {
-    navigator.geolocation.getCurrentPosition((position) => {
-      readVisitorPlace(position.coords.latitude, position.coords.longitude, { force: false });
-    }, () => {
-      if (accurate) ask(false);
-    }, { enableHighAccuracy: accurate, timeout: accurate ? 12000 : 8000, maximumAge: 60000 });
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        readVisitorPlace(position.coords.latitude, position.coords.longitude, {
+          force: false
+        }).then((result) => {
+          if (result && result.ok && result.label) {
+            rememberHeaderPlace(result.label, result.lat, result.lng);
+          } else if (!hadCache) {
+            restoreHeaderPlaceFromCache();
+          }
+        });
+      },
+      (error) => {
+        // Permission denied — keep cache / Jaipur. Other errors → low-accuracy retry.
+        if (accurate && error && error.code !== 1) {
+          ask(false);
+          return;
+        }
+        if (!restoreHeaderPlaceFromCache()) {
+          const spot = document.querySelector(".visitor-spot");
+          if (spot && /^detect/i.test(String(spot.textContent || "").trim())) {
+            spot.textContent = "Jaipur";
+          }
+        }
+      },
+      {
+        enableHighAccuracy: accurate,
+        timeout: accurate ? 10000 : 16000,
+        maximumAge: accurate ? 0 : 120000
+      }
+    );
   };
   ask(true);
 }
