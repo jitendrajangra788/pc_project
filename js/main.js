@@ -1216,10 +1216,11 @@ function flowIconFromSubName(name) {
   return key.split(" ")[0] || "other";
 }
 
-function issuesFromCmsPackages(packages, fallbackIssue) {
+function issuesFromCmsPackages(packages, fallbackIssue, fallbackImage) {
   if (!Array.isArray(packages) || !packages.length) {
     return fallbackIssue ? [fallbackIssue] : [];
   }
+  const fallback = fallbackImage || (fallbackIssue && (fallbackIssue.imageUrl || fallbackIssue.image)) || "";
   return packages.map((pkg, index) => {
     const id = String(pkg.id || pkg.name || "pkg-" + (index + 1))
       .toLowerCase()
@@ -1231,7 +1232,7 @@ function issuesFromCmsPackages(packages, fallbackIssue) {
       price: pkg.price || "",
       duration: pkg.duration || "",
       description: pkg.description || "",
-      imageUrl: pkg.imageUrl || pkg.image || "",
+      imageUrl: pkg.imageUrl || pkg.image || fallback || "",
       badge: pkg.badge || "",
       rating: pkg.rating || "",
       reviews: pkg.reviews || "",
@@ -1287,13 +1288,18 @@ function mergeCmsSubServicesIntoFlow(baseFlow, subServices, serviceName) {
       indexByKey[aliasKey(iconId)] != null
         ? indexByKey[aliasKey(iconId)]
         : indexByKey[aliasKey(sub.name)];
-    const cmsIssues = issuesFromCmsPackages(sub.packages, {
-      id: "book",
-      name: sub.name,
-      price: sub.price || "",
-      duration: sub.duration || "",
-      description: sub.description || ""
-    });
+    const cmsIssues = issuesFromCmsPackages(
+      sub.packages,
+      {
+        id: "book",
+        name: sub.name,
+        price: sub.price || "",
+        duration: sub.duration || "",
+        description: sub.description || "",
+        imageUrl: sub.imageUrl || ""
+      },
+      sub.imageUrl || ""
+    );
     if (matchIndex == null) {
       const next = {
         id: iconId,

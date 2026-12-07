@@ -65,7 +65,9 @@ function toData(body, { forCreate = false, serviceSlug = "" } = {}) {
     price: body.price?.trim() || null,
     duration: body.duration?.trim() || null,
     featuresJson: JSON.stringify(body.features || []),
-    packagesJson: JSON.stringify(normalizePackages(body.packages || [])),
+    packagesJson: JSON.stringify(
+      normalizePackages(body.packages || [], body.imageUrl?.trim() || "")
+    ),
     sortOrder: body.sortOrder ?? 0,
     status: body.status || "PUBLISHED",
     seoTitle: body.seoTitle?.trim() || null,

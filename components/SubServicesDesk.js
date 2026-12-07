@@ -31,6 +31,7 @@ function blankPackage() {
 }
 
 function packagesFromItem(item) {
+  const fallbackImage = item?.imageUrl || "";
   return (Array.isArray(item?.packages) ? item.packages : []).map((pkg) => ({
     id: pkg.id || "",
     name: pkg.name || "",
@@ -38,7 +39,7 @@ function packagesFromItem(item) {
     price: pkg.price || "",
     duration: pkg.duration || "45–90 mins",
     description: pkg.description || "",
-    imageUrl: pkg.imageUrl || "",
+    imageUrl: pkg.imageUrl || fallbackImage || "",
     badge: pkg.badge || "",
     rating: pkg.rating || "",
     reviews: pkg.reviews || "",
@@ -197,7 +198,7 @@ export default function SubServicesDesk({
           price: row.price,
           duration: row.duration,
           description: row.description,
-          imageUrl: row.imageUrl,
+          imageUrl: row.imageUrl || editing.imageUrl || "",
           badge: row.badge,
           rating: row.rating,
           reviews: row.reviews,
