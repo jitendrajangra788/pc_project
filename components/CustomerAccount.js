@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import AccountLoading from "@/components/AccountLoading";
+import SiteChrome from "@/components/SiteChrome";
 import { formatFullAddress } from "@/lib/geo-format";
 import { notifyLabelForStatus, playNotifySound, unlockNotifySound } from "@/lib/notify-sound";
 
@@ -655,7 +656,7 @@ export default function CustomerAccount({ section = null }) {
         return;
       }
       if (tab === "services" || tab === "book") {
-        router.replace("/account/book");
+        router.replace("/book");
         return;
       }
       if (tab === "orders") {
@@ -678,7 +679,7 @@ export default function CustomerAccount({ section = null }) {
 
   useEffect(() => {
     router.prefetch("/account/orders");
-    router.prefetch("/account/book");
+    router.prefetch("/book");
     router.prefetch("/account/profile");
   }, [router]);
 
@@ -883,7 +884,7 @@ export default function CustomerAccount({ section = null }) {
       setSignupStep(1);
       setSignup((prev) => ({ ...emptySignup, otpRequired: prev.otpRequired }));
       await Promise.all([loadBookings(), loadServices()]);
-      router.push(nextPath || "/account/book");
+      router.push(nextPath || "/book");
     } catch (error) {
       setSignup((prev) => ({ ...prev, busy: false, error: error.message || "Signup failed." }));
     }
@@ -1570,142 +1571,76 @@ export default function CustomerAccount({ section = null }) {
     activePage === "book"
       ? {
           title: "Book",
-          kicker: "Book service",
+          crumb: "Book a service",
           heading: "Choose what you need",
           sub: "Laptop, PC, CCTV and more — doorstep in Jaipur."
         }
       : activePage === "profile"
         ? {
             title: "Profile",
-            kicker: "Your account",
-            heading: "Profile & address",
-            sub: "Saved for faster booking and technician visits."
+            crumb: "Your Profile",
+            heading: "Your Profile",
+            sub: "Update name, email and visit address for faster booking."
           }
         : {
             title: "Orders",
-            kicker: "My orders",
-            heading: "Track every visit",
+            crumb: "Your Orders",
+            heading: "Your Orders",
             sub: openCount
               ? `${openCount} open · SKYPC will call / WhatsApp to confirm.`
-              : "No open visits. Book anytime and track status here."
+              : "Track visits, rebook, and message SKYPC anytime."
           };
 
   return (
-    <main className={`account-page account-page-dash account-page-${activePage}`}>
-      <header className="account-appbar">
-        <div className="account-appbar-inner">
-          <Link className="account-brand-mini" href="/">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/logo.png" alt="" width="28" height="28" />
-            <span>SKYPC</span>
-          </Link>
-          <nav className="account-appbar-nav" aria-label="Account pages">
-            <Link
-              href="/account/orders"
-              className={activePage === "orders" ? "is-active" : ""}
-            >
-              Orders{openCount ? ` · ${openCount}` : ""}
-            </Link>
-            <Link href="/account/book" className={activePage === "book" ? "is-active" : ""}>
-              Book
-            </Link>
-            <Link
-              href="/account/profile"
-              className={activePage === "profile" ? "is-active" : ""}
-            >
-              Profile
-            </Link>
-          </nav>
-          <div className="account-appbar-tools">
-            <div className="account-theme-slot" />
-            <button type="button" className="account-appbar-logout" onClick={logout}>
-              Logout
-            </button>
-          </div>
-        </div>
-      </header>
+    <SiteChrome current={activePage}>
+      <div className={`account-page account-page-dash account-page-${activePage} is-site`}>
+      <div className="account-shell account-shell-dash is-site">
+        <nav className="account-crumb" aria-label="Breadcrumb">
+          <Link href="/">Home</Link>
+          <span aria-hidden="true">/</span>
+          <span>{pageMeta.crumb}</span>
+        </nav>
 
-      <div className="account-shell account-shell-dash">
-        <section className={`account-page-hero is-${activePage}`}>
-          <div className="account-page-hero-copy">
-            <p className="account-section-kicker">{pageMeta.kicker}</p>
+        <header className="account-page-head">
+          <div>
             <h1>{pageMeta.heading}</h1>
             <p>{pageMeta.sub}</p>
-            <div className="account-page-hero-meta">
-              <span className="account-avatar is-sm" aria-hidden="true">
-                {initials}
-              </span>
-              <div>
-                <strong>{customer.name || "SKYPC customer"}</strong>
-                <em>+91 {maskPhone(customer.phone)} · Logged in</em>
-              </div>
-            </div>
           </div>
-          <div className="account-page-hero-side">
-            <div className="account-hero-stats">
-              <div>
-                <strong>{bookings.length}</strong>
-                <span>Orders</span>
-              </div>
-              <div>
-                <strong>{openCount}</strong>
-                <span>Open</span>
-              </div>
-              <div>
-                <strong>{pastCount}</strong>
-                <span>Past</span>
-              </div>
-            </div>
-            {activePage === "orders" ? (
-              <Link className="account-hero-book" href="/account/book">
-                New booking
-              </Link>
-            ) : activePage === "book" ? (
-              <Link className="account-hero-book is-ghost" href="/account/orders">
-                View orders
-              </Link>
-            ) : (
-              <Link className="account-hero-book" href="/account/book">
-                Book a service
-              </Link>
-            )}
-          </div>
-        </section>
+          {activePage === "orders" ? (
+            <Link className="account-page-head-cta" href="/book">
+              Book a service
+            </Link>
+          ) : activePage === "profile" ? (
+            <Link className="account-page-head-cta is-ghost" href="/account/orders">
+              View orders
+            </Link>
+          ) : null}
+        </header>
 
         {activePage === "orders" ? (
-          <section className="account-section account-panel account-panel-page account-orders-panel">
-            <div className="account-orders-toolbar">
-              <div className="account-orders-toolbar-copy">
-                <strong>Visit timeline</strong>
-                <p>
-                  {openCount
-                    ? `${openCount} active · track confirmation to completion`
-                    : "Book a visit and follow status here"}
-                </p>
-              </div>
-              <div className="account-filter-row" role="tablist" aria-label="Order filters">
-                <button
-                  type="button"
-                  className={bookingFilter === "open" ? "is-on" : ""}
-                  onClick={() => setBookingFilter("open")}
-                >
-                  Open <em>{openCount}</em>
-                </button>
-                <button
-                  type="button"
-                  className={bookingFilter === "all" ? "is-on" : ""}
-                  onClick={() => setBookingFilter("all")}
-                >
-                  All <em>{bookings.length}</em>
-                </button>
-                <button
-                  type="button"
-                  className={bookingFilter === "past" ? "is-on" : ""}
-                  onClick={() => setBookingFilter("past")}
-                >
-                  Past <em>{pastCount}</em>
-                </button>
-              </div>
+          <section className="account-section account-orders-panel is-site">
+            <div className="account-filter-row is-underline" role="tablist" aria-label="Order filters">
+              <button
+                type="button"
+                className={bookingFilter === "open" ? "is-on" : ""}
+                onClick={() => setBookingFilter("open")}
+              >
+                Open <em>{openCount}</em>
+              </button>
+              <button
+                type="button"
+                className={bookingFilter === "all" ? "is-on" : ""}
+                onClick={() => setBookingFilter("all")}
+              >
+                All <em>{bookings.length}</em>
+              </button>
+              <button
+                type="button"
+                className={bookingFilter === "past" ? "is-on" : ""}
+                onClick={() => setBookingFilter("past")}
+              >
+                Past <em>{pastCount}</em>
+              </button>
             </div>
 
             {openCount > 0 && bookingFilter !== "open" ? (
@@ -1743,7 +1678,7 @@ export default function CustomerAccount({ section = null }) {
             ) : null}
 
             {!loadingBooks && !filteredBookings.length ? (
-              <div className="account-empty account-orders-empty">
+              <div className="account-empty account-orders-empty is-site">
                 <strong>
                   {bookingFilter === "open"
                     ? "No open orders"
@@ -1756,13 +1691,13 @@ export default function CustomerAccount({ section = null }) {
                     ? "New bookings show up here under Open."
                     : "Book a doorstep visit and check status here anytime."}
                 </p>
-                <Link className="account-primary" href="/account/book">
+                <Link className="account-primary" href="/book">
                   Book a service
                 </Link>
               </div>
             ) : null}
 
-            <ul className="account-order-list">
+            <ul className="account-order-list is-site">
               {filteredBookings.map((item) => {
                 const timeline = orderTimeline(item.status);
                 const statusKey = String(item.status || "NEW").toUpperCase();
@@ -1774,14 +1709,14 @@ export default function CustomerAccount({ section = null }) {
                   ? "0%"
                   : `${Math.min(75, Math.round((Math.min(timeline.active, progressMax) / progressMax) * 75))}%`;
                 return (
-                  <li key={item.id} className={`account-order${isOpen ? " is-open" : ""}${isDone ? " is-done" : ""}${timeline.cancelled ? " is-cancelled" : ""}`}>
+                  <li key={item.id} className={`account-order is-site${isOpen ? " is-open" : ""}${isDone ? " is-done" : ""}${timeline.cancelled ? " is-cancelled" : ""}`}>
                     <div className="account-order-top">
                       <div className="account-order-identity">
                         <span className="account-order-thumb" aria-hidden="true">
                           {serviceThumb(item.service)}
                         </span>
                         <div>
-                          <p className="account-order-id">#{shortOrderId(item.id)}</p>
+                          <p className="account-order-id">Order #{shortOrderId(item.id)}</p>
                           <strong>{item.service}</strong>
                           <p className="account-order-issue">
                             {item.issue || item.device || "Doorstep visit"}
@@ -1949,48 +1884,43 @@ export default function CustomerAccount({ section = null }) {
         ) : null}
 
         {activePage === "profile" ? (
-          <section className="account-section account-panel account-panel-page account-panel-profile">
-            <div className="account-profile-layout">
-              <div className="account-profile-card">
-                <div className="account-profile-card-head">
-                  <span className="account-avatar" aria-hidden="true">
-                    {initials}
-                  </span>
-                  <div>
-                    <strong>{customer.name || "Your name"}</strong>
-                    <p>+91 {maskPhone(customer.phone)}</p>
-                    <em className="account-live-tag">Active account</em>
-                  </div>
+          <section className="account-section account-profile-panel is-site">
+            <aside className="account-profile-aside">
+              <div className="account-profile-identity">
+                <span className="account-avatar" aria-hidden="true">
+                  {initials}
+                </span>
+                <div>
+                  <strong>{customer.name || "Your name"}</strong>
+                  <p>+91 {maskPhone(customer.phone)}</p>
                 </div>
-                <dl className="account-profile-summary">
-                  <div>
-                    <dt>Email</dt>
-                    <dd>{customer.email || "Not added yet"}</dd>
-                  </div>
-                  <div>
-                    <dt>Address</dt>
-                    <dd>{customer.address || "Not added yet"}</dd>
-                  </div>
-                  <div>
-                    <dt>Orders</dt>
-                    <dd>
-                      {bookings.length} total · {openCount} open
-                    </dd>
-                  </div>
-                </dl>
               </div>
+              <ul className="account-profile-aside-links">
+                <li>
+                  <Link href="/account/orders">Your Orders</Link>
+                  <span>
+                    {bookings.length} total · {openCount} open
+                  </span>
+                </li>
+                <li>
+                  <Link href="/book">Book a service</Link>
+                  <span>Doorstep visit in Jaipur</span>
+                </li>
+              </ul>
+              <button type="button" className="account-profile-signout" onClick={logout}>
+                Sign out
+              </button>
+            </aside>
 
-              <div className="account-profile-form-wrap">
-                <div className="account-section-head">
-                  <div>
-                    <p className="account-section-kicker">Edit details</p>
-                    <h2>Contact & address</h2>
-                    <p>Saved for faster booking and technician visits</p>
-                  </div>
+            <div className="account-profile-main">
+              <div className="account-profile-block">
+                <div className="account-profile-block-head">
+                  <h2>Personal details</h2>
+                  <p>Used on bookings and technician calls</p>
                 </div>
-                <div className="account-profile-form">
+                <div className="account-profile-form is-grid">
                   <label className="account-field">
-                    Name
+                    Full name
                     <input
                       type="text"
                       maxLength={80}
@@ -2001,7 +1931,11 @@ export default function CustomerAccount({ section = null }) {
                     />
                   </label>
                   <label className="account-field">
-                    Email id
+                    Phone
+                    <input type="text" value={`+91 ${maskPhone(customer.phone)}`} disabled readOnly />
+                  </label>
+                  <label className="account-field is-wide">
+                    Email
                     <input
                       type="email"
                       autoComplete="email"
@@ -2016,6 +1950,15 @@ export default function CustomerAccount({ section = null }) {
                       }
                     />
                   </label>
+                </div>
+              </div>
+
+              <div className="account-profile-block">
+                <div className="account-profile-block-head">
+                  <h2>Visit address</h2>
+                  <p>Saved for doorstep service in Jaipur</p>
+                </div>
+                <div className="account-profile-form is-grid">
                   <label className="account-field">
                     Plot / Flat no
                     <input
@@ -2035,15 +1978,12 @@ export default function CustomerAccount({ section = null }) {
                       }
                     />
                   </label>
-                  <label className="account-field">
-                    <span className="account-field-label-row">
-                      Area address
-                      <em>Editable</em>
-                    </span>
+                  <label className="account-field is-wide">
+                    Street / area
                     <input
                       type="text"
                       maxLength={200}
-                      placeholder="Street, area · Jaipur"
+                      placeholder="Street, landmark · Jaipur"
                       value={profile.streetAddress || profile.address}
                       onChange={(event) =>
                         setProfile((prev) => {
@@ -2057,41 +1997,53 @@ export default function CustomerAccount({ section = null }) {
                       }
                     />
                   </label>
+                  <div className="account-profile-map-row is-wide">
+                    <button
+                      type="button"
+                      className="account-ghost account-map-btn"
+                      disabled={savingProfile}
+                      onClick={openProfileMap}
+                    >
+                      {profile.address ? "Change on map" : "Pin address on map"}
+                    </button>
+                    {profile.address ? (
+                      <p className="account-profile-map-preview">{profile.address}</p>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+
+              <div className="account-profile-block is-security">
+                <div className="account-profile-block-head">
+                  <h2>Login & security</h2>
+                  <p>Phone number is your account id</p>
+                </div>
+                <div className="account-profile-actions is-site">
                   <button
                     type="button"
-                    className="account-ghost account-map-btn"
+                    className="account-primary"
                     disabled={savingProfile}
-                    onClick={openProfileMap}
+                    onClick={saveProfile}
                   >
-                    {profile.address ? "Change on map" : "Open map · pin & search"}
+                    {savingProfile ? "Saving…" : "Save changes"}
                   </button>
-                  <div className="account-profile-actions">
-                    <button
-                      type="button"
-                      className="account-primary"
-                      disabled={savingProfile}
-                      onClick={saveProfile}
-                    >
-                      {savingProfile ? "Saving…" : "Save profile"}
-                    </button>
-                    <button
-                      type="button"
-                      className="account-ghost"
-                      onClick={async () => {
-                        await fetch("/api/customer/logout", { method: "POST" });
-                        storeCustomer(null);
-                        setCustomer(null);
-                        setBookings([]);
-                        setMode("forgot");
-                        setNotice("");
-                        router.push("/account?mode=forgot");
-                      }}
-                    >
-                      Change password
-                    </button>
-                  </div>
-                  {notice ? <p className="account-status">{notice}</p> : null}
+                  <button
+                    type="button"
+                    className="account-ghost"
+                    onClick={async () => {
+                      await fetch("/api/customer/logout", { method: "POST" });
+                      storeCustomer(null);
+                      setCustomer(null);
+                      setBookings([]);
+                      setMode("forgot");
+                      setNotice("");
+                      router.push("/account?mode=forgot");
+                    }}
+                  >
+                    Change password
+                  </button>
                 </div>
+                {notice ? <p className="account-status">{notice}</p> : null}
               </div>
             </div>
           </section>
@@ -2157,6 +2109,7 @@ export default function CustomerAccount({ section = null }) {
       ) : null}
 
       {locationMap}
-    </main>
+      </div>
+    </SiteChrome>
   );
 }

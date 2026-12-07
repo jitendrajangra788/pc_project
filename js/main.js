@@ -2370,73 +2370,33 @@ function headerSupportPhone() {
 function renderHeaderAccountMenu(panel, customer) {
   if (!panel) return;
   const openCount = headerAccountSummary.open;
-  const doneCount = headerAccountSummary.done || 0;
   const latest = headerAccountSummary.latest;
-  const openLabel = openCount == null ? "…" : String(openCount);
   const name = escapeFlowText(customer?.name || "SKYPC customer");
   const phone = escapeFlowText(maskCustomerPhone(customer?.phone));
   const initial = escapeFlowText(customerInitial(customer));
-  const support = headerSupportPhone();
-  const waText = encodeURIComponent(
-    "Hello SKYPC, I want to check my booking status.\nPhone: +91 " +
-      String(customer?.phone || "").replace(/\D/g, "").slice(-10)
-  );
-  const latestHtml = latest
-    ? (
-      '<div class="header-account-latest">' +
-        '<a class="header-account-latest-main" href="/account/orders" role="menuitem">' +
-          '<div class="header-account-latest-top">' +
-            '<span class="header-account-pill">Open</span>' +
-            '<em>#' + escapeFlowText(shortHeaderOrderId(latest.id)) + "</em>" +
-          "</div>" +
-          "<strong>" + escapeFlowText(latest.service || "Service booking") + "</strong>" +
-          '<span class="header-account-latest-meta">' +
-            escapeFlowText(
-              [latest.device, formatHeaderWhen(latest.createdAt)].filter(Boolean).join(" · ")
-            ) +
-          "</span>" +
-        "</a>" +
-        '<div class="header-account-quick">' +
-          '<a class="header-account-quick-btn is-call" href="tel:+' + support + '" role="menuitem">Call</a>' +
-          '<a class="header-account-quick-btn is-wa" href="https://wa.me/' + support + "?text=" + waText +
-            '" target="_blank" rel="noopener" role="menuitem">WhatsApp</a>' +
-        "</div>" +
-      "</div>"
-    )
-    : (
-      '<a class="header-account-latest is-empty" href="/book" role="menuitem">' +
-        "<strong>No open order</strong>" +
-        "<span>Book a doorstep visit</span>" +
-      "</a>"
-    );
+  const openHint =
+    openCount > 0
+      ? '<p class="header-account-hint">' +
+          escapeFlowText(String(openCount)) +
+          " open order" +
+          (openCount === 1 ? "" : "s") +
+          (latest?.service ? " · " + escapeFlowText(latest.service) : "") +
+        "</p>"
+      : "";
   panel.innerHTML =
     '<div class="header-account-banner">' +
       '<div class="header-account-avatar" aria-hidden="true">' + initial + "</div>" +
       '<div class="header-account-banner-copy">' +
-        "<strong>" + name + "</strong>" +
-        "<span>+91 " + phone + ' · <em class="header-account-live">Logged in</em></span>' +
+        "<strong>Hello, " + name + "</strong>" +
+        "<span>+91 " + phone + "</span>" +
       "</div>" +
     "</div>" +
     '<div class="header-account-body">' +
-      '<div class="header-account-stats" aria-label="Order summary">' +
-        '<a class="header-account-stat has-open" href="/account/orders" role="menuitem">' +
-          "<strong>" + escapeFlowText(openLabel) + "</strong>" +
-          "<span>Open</span>" +
-        "</a>" +
-        '<a class="header-account-stat" href="/account/orders" role="menuitem">' +
-          "<strong>" + escapeFlowText(String(doneCount)) + "</strong>" +
-          "<span>Done</span>" +
-        "</a>" +
-        '<a class="header-account-stat" href="/account/book" role="menuitem">' +
-          "<strong>+</strong>" +
-          "<span>Book</span>" +
-        "</a>" +
-      "</div>" +
-      latestHtml +
-      '<div class="header-account-links">' +
-        '<a href="/account/orders" role="menuitem">Orders</a>' +
-        '<a href="/account/book" role="menuitem">Book</a>' +
-        '<a href="/account/profile" role="menuitem">Profile</a>' +
+      openHint +
+      '<div class="header-account-links is-stack">' +
+        '<a href="/account/orders" role="menuitem">Your Orders</a>' +
+        '<a href="/book" role="menuitem">Book a service</a>' +
+        '<a href="/account/profile" role="menuitem">Your Profile</a>' +
       "</div>" +
       '<button type="button" class="header-account-logout" data-header-logout role="menuitem">Logout</button>' +
     "</div>";

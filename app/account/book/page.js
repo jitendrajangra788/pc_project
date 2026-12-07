@@ -1,4 +1,4 @@
-import CustomerAccountGate from "@/components/CustomerAccountGate";
+import { redirect } from "next/navigation";
 
 export const metadata = {
   title: "Book a service | SKYPC",
@@ -7,5 +7,5 @@ export const metadata = {
 };
 
 export default function AccountBookPage() {
-  return <CustomerAccountGate section="book" />;
+  redirect("/book");
 }
