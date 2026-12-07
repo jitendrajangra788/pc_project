@@ -10,6 +10,7 @@ function blankPackage() {
   return {
     id: "",
     name: "",
+    slug: "",
     price: "",
     duration: "45–90 mins",
     description: "",
@@ -17,7 +18,15 @@ function blankPackage() {
     badge: "",
     rating: "",
     reviews: "",
-    featuresText: ""
+    featuresText: "",
+    seoTitle: "",
+    seoDescription: "",
+    h1: "",
+    h2: "",
+    h3: "",
+    canonicalUrl: "",
+    noIndex: false,
+    schemaJson: ""
   };
 }
 
@@ -25,6 +34,7 @@ function packagesFromItem(item) {
   return (Array.isArray(item?.packages) ? item.packages : []).map((pkg) => ({
     id: pkg.id || "",
     name: pkg.name || "",
+    slug: pkg.slug || "",
     price: pkg.price || "",
     duration: pkg.duration || "45–90 mins",
     description: pkg.description || "",
@@ -32,7 +42,15 @@ function packagesFromItem(item) {
     badge: pkg.badge || "",
     rating: pkg.rating || "",
     reviews: pkg.reviews || "",
-    featuresText: Array.isArray(pkg.features) ? pkg.features.join("\n") : ""
+    featuresText: Array.isArray(pkg.features) ? pkg.features.join("\n") : "",
+    seoTitle: pkg.seoTitle || "",
+    seoDescription: pkg.seoDescription || "",
+    h1: pkg.h1 || "",
+    h2: pkg.h2 || "",
+    h3: pkg.h3 || "",
+    canonicalUrl: pkg.canonicalUrl || "",
+    noIndex: Boolean(pkg.noIndex),
+    schemaJson: pkg.schemaJson || ""
   }));
 }
 
@@ -52,7 +70,13 @@ function blankSubService(serviceId = "") {
     sortOrder: 0,
     status: "PUBLISHED",
     seoTitle: "",
-    seoDescription: ""
+    seoDescription: "",
+    h1: "",
+    h2: "",
+    h3: "",
+    canonicalUrl: "",
+    noIndex: false,
+    schemaJson: ""
   };
 }
 
@@ -169,6 +193,7 @@ export default function SubServicesDesk({
         .map((row) => ({
           id: row.id,
           name: row.name,
+          slug: row.slug,
           price: row.price,
           duration: row.duration,
           description: row.description,
@@ -179,7 +204,15 @@ export default function SubServicesDesk({
           features: String(row.featuresText || "")
             .split("\n")
             .map((line) => line.trim())
-            .filter(Boolean)
+            .filter(Boolean),
+          seoTitle: row.seoTitle,
+          seoDescription: row.seoDescription,
+          h1: row.h1,
+          h2: row.h2,
+          h3: row.h3,
+          canonicalUrl: row.canonicalUrl,
+          noIndex: Boolean(row.noIndex),
+          schemaJson: row.schemaJson
         }))
     };
     const response = await fetch("/api/cms/sub-services", {
@@ -513,6 +546,10 @@ export default function SubServicesDesk({
                           onChange={(url) => updatePackageRow(index, { imageUrl: url })}
                           pickerTitle="Choose package image"
                         />
+                        <p className="cms-muted" style={{ margin: 0, fontSize: 12 }}>
+                          Full H1/H2/H3 + SEO for this package: edit it under{" "}
+                          <strong>Sub Services</strong> desk.
+                        </p>
                       </div>
                     ))}
                   </div>
@@ -521,19 +558,30 @@ export default function SubServicesDesk({
 
               <div className="cms-span-2">
                 <CmsSeoFields
-                  compact
                   slugPrefix="skypc.in/"
                   value={{
                     seoTitle: editing.seoTitle,
                     seoDescription: editing.seoDescription,
-                    slug: editing.slug
+                    slug: editing.slug,
+                    h1: editing.h1,
+                    h2: editing.h2,
+                    h3: editing.h3,
+                    canonicalUrl: editing.canonicalUrl,
+                    noIndex: editing.noIndex,
+                    schemaJson: editing.schemaJson
                   }}
                   onChange={(next) =>
                     setEditing((p) => ({
                       ...p,
                       seoTitle: next.seoTitle,
                       seoDescription: next.seoDescription,
-                      slug: next.slug
+                      slug: next.slug,
+                      h1: next.h1,
+                      h2: next.h2,
+                      h3: next.h3,
+                      canonicalUrl: next.canonicalUrl,
+                      noIndex: next.noIndex,
+                      schemaJson: next.schemaJson
                     }))
                   }
                 />

@@ -115,6 +115,12 @@ model SubService {
   status         String   @default("DRAFT")
   seoTitle       String?
   seoDescription String?
+  h1             String?
+  h2             String?
+  h3             String?
+  canonicalUrl   String?
+  noIndex        Boolean  @default(false)
+  schemaJson     String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 }

@@ -3,11 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import CmsImageField from "@/components/CmsImageField";
+import CmsSeoFields from "@/components/CmsSeoFields";
 
 function blankPackage(subServiceId = "") {
   return {
     id: "",
     name: "",
+    slug: "",
     price: "",
     duration: "45–90 mins",
     description: "",
@@ -16,6 +18,14 @@ function blankPackage(subServiceId = "") {
     rating: "",
     reviews: "",
     featuresText: "",
+    seoTitle: "",
+    seoDescription: "",
+    h1: "",
+    h2: "",
+    h3: "",
+    canonicalUrl: "",
+    noIndex: false,
+    schemaJson: "",
     subServiceId
   };
 }
@@ -33,6 +43,7 @@ function flattenPackages(subServices) {
         packageIndex: index,
         id: pkg.id || "",
         name: pkg.name || "",
+        slug: pkg.slug || "",
         price: pkg.price || "",
         duration: pkg.duration || "",
         description: pkg.description || "",
@@ -40,7 +51,15 @@ function flattenPackages(subServices) {
         badge: pkg.badge || "",
         rating: pkg.rating || "",
         reviews: pkg.reviews || "",
-        featuresText: Array.isArray(pkg.features) ? pkg.features.join("\n") : ""
+        featuresText: Array.isArray(pkg.features) ? pkg.features.join("\n") : "",
+        seoTitle: pkg.seoTitle || "",
+        seoDescription: pkg.seoDescription || "",
+        h1: pkg.h1 || "",
+        h2: pkg.h2 || "",
+        h3: pkg.h3 || "",
+        canonicalUrl: pkg.canonicalUrl || "",
+        noIndex: Boolean(pkg.noIndex),
+        schemaJson: pkg.schemaJson || ""
       });
     });
   }
@@ -114,6 +133,7 @@ export default function PackagesDesk({ initialSubServices = [] }) {
     const nextPackage = {
       id: editing.id,
       name: editing.name.trim(),
+      slug: editing.slug || "",
       price: editing.price || "",
       duration: editing.duration || "",
       description: editing.description || "",
@@ -124,7 +144,15 @@ export default function PackagesDesk({ initialSubServices = [] }) {
       features: String(editing.featuresText || "")
         .split("\n")
         .map((line) => line.trim())
-        .filter(Boolean)
+        .filter(Boolean),
+      seoTitle: editing.seoTitle || "",
+      seoDescription: editing.seoDescription || "",
+      h1: editing.h1 || "",
+      h2: editing.h2 || "",
+      h3: editing.h3 || "",
+      canonicalUrl: editing.canonicalUrl || "",
+      noIndex: Boolean(editing.noIndex),
+      schemaJson: editing.schemaJson || ""
     };
 
     let packages = Array.isArray(parent.packages) ? parent.packages.map((p) => ({ ...p })) : [];
@@ -340,6 +368,36 @@ export default function PackagesDesk({ initialSubServices = [] }) {
                   hideEmpty={!editing.imageUrl}
                   onChange={(url) => setEditing((p) => ({ ...p, imageUrl: url }))}
                   pickerTitle="Choose sub service image"
+                />
+              </div>
+              <div className="cms-span-2">
+                <CmsSeoFields
+                  slugPrefix="skypc.in/"
+                  value={{
+                    slug: editing.slug,
+                    seoTitle: editing.seoTitle,
+                    seoDescription: editing.seoDescription,
+                    h1: editing.h1,
+                    h2: editing.h2,
+                    h3: editing.h3,
+                    canonicalUrl: editing.canonicalUrl,
+                    noIndex: editing.noIndex,
+                    schemaJson: editing.schemaJson
+                  }}
+                  onChange={(next) =>
+                    setEditing((p) => ({
+                      ...p,
+                      slug: next.slug,
+                      seoTitle: next.seoTitle,
+                      seoDescription: next.seoDescription,
+                      h1: next.h1,
+                      h2: next.h2,
+                      h3: next.h3,
+                      canonicalUrl: next.canonicalUrl,
+                      noIndex: next.noIndex,
+                      schemaJson: next.schemaJson
+                    }))
+                  }
                 />
               </div>
             </div>

@@ -7,6 +7,7 @@ import { normalizePackages, serializeSubService } from "@/lib/sub-services";
 const packageSchema = z.object({
   id: z.string().optional().nullable(),
   name: z.string().min(1),
+  slug: z.string().optional().nullable(),
   price: z.string().optional().nullable(),
   duration: z.string().optional().nullable(),
   description: z.string().optional().nullable(),
@@ -15,7 +16,15 @@ const packageSchema = z.object({
   rating: z.string().optional().nullable(),
   reviews: z.string().optional().nullable(),
   features: z.array(z.string()).optional(),
-  featuresText: z.string().optional().nullable()
+  featuresText: z.string().optional().nullable(),
+  seoTitle: z.string().optional().nullable(),
+  seoDescription: z.string().optional().nullable(),
+  h1: z.string().optional().nullable(),
+  h2: z.string().optional().nullable(),
+  h3: z.string().optional().nullable(),
+  canonicalUrl: z.string().optional().nullable(),
+  noIndex: z.boolean().optional(),
+  schemaJson: z.string().optional().nullable()
 });
 
 const subServiceSchema = z.object({
@@ -33,7 +42,13 @@ const subServiceSchema = z.object({
   sortOrder: z.number().int().optional(),
   status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).optional(),
   seoTitle: z.string().optional().nullable(),
-  seoDescription: z.string().optional().nullable()
+  seoDescription: z.string().optional().nullable(),
+  h1: z.string().optional().nullable(),
+  h2: z.string().optional().nullable(),
+  h3: z.string().optional().nullable(),
+  canonicalUrl: z.string().optional().nullable(),
+  noIndex: z.boolean().optional(),
+  schemaJson: z.string().optional().nullable()
 });
 
 function toData(body, { forCreate = false, serviceSlug = "" } = {}) {
@@ -54,7 +69,13 @@ function toData(body, { forCreate = false, serviceSlug = "" } = {}) {
     sortOrder: body.sortOrder ?? 0,
     status: body.status || "PUBLISHED",
     seoTitle: body.seoTitle?.trim() || null,
-    seoDescription: body.seoDescription?.trim() || null
+    seoDescription: body.seoDescription?.trim() || null,
+    h1: body.h1?.trim() || null,
+    h2: body.h2?.trim() || null,
+    h3: body.h3?.trim() || null,
+    canonicalUrl: body.canonicalUrl?.trim() || null,
+    noIndex: Boolean(body.noIndex),
+    schemaJson: body.schemaJson?.trim() || null
   };
 }
 
