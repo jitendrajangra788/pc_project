@@ -1236,7 +1236,10 @@ function issuesFromCmsPackages(packages, fallbackIssue, fallbackImage) {
       badge: pkg.badge || "",
       rating: pkg.rating || "",
       reviews: pkg.reviews || "",
-      features: Array.isArray(pkg.features) ? pkg.features : []
+      features: Array.isArray(pkg.features) ? pkg.features : [],
+      brands: Array.isArray(pkg.brands)
+        ? pkg.brands.map(function (b) { return String(b || "").trim(); }).filter(Boolean)
+        : []
     };
   });
 }
@@ -3245,6 +3248,9 @@ function renderServiceFlow() {
         '<div class="flow-pkg-copy">' +
           (badge ? '<span class="flow-pkg-badge">' + escapeFlowText(badge) + "</span>" : "") +
           "<strong>" + escapeFlowText(issue.name) + "</strong>" +
+          ((issue.brands && issue.brands.length)
+            ? '<div class="flow-pkg-brands">' + escapeFlowText(issue.brands.join(" · ")) + "</div>"
+            : "") +
           '<div class="flow-pkg-stats">' +
             '<span class="flow-pkg-rating"><i aria-hidden="true">★</i>' + escapeFlowText(rating) + "</span>" +
             '<span class="flow-pkg-reviews">(' + escapeFlowText(reviews) + " reviews)</span>" +
@@ -3303,7 +3309,18 @@ function renderServiceFlow() {
     }
     const grid = document.createElement("div");
     grid.className = "flow-brand-grid";
-    (flow.brands || []).forEach((brand) => {
+    const packageBrands = Array.isArray(issue.brands)
+      ? issue.brands.map(function (b) { return String(b || "").trim(); }).filter(Boolean)
+      : [];
+    const brandList = packageBrands.length
+      ? (flow.brands || []).filter(function (brand) {
+          return packageBrands.some(function (name) {
+            return String(name).toLowerCase() === String(brand).toLowerCase();
+          });
+        })
+      : (flow.brands || []);
+    const brandsToShow = brandList.length ? brandList : packageBrands.length ? packageBrands : (flow.brands || []);
+    brandsToShow.forEach((brand) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "flow-brand";

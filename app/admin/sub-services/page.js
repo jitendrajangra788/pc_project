@@ -9,6 +9,7 @@ import {
   ensureSubServicesFromServices,
   serializeSubService
 } from "@/lib/sub-services";
+import { ensureDefaultBrands, serializeBrand } from "@/lib/brands";
 
 export const metadata = {
   title: "Sub Categories | SKYPC CMS",
@@ -27,6 +28,7 @@ export default async function AdminSubServicesPage({ searchParams }) {
 
   await ensureSubServicesFromServices();
   await ensureCmsFlowCatalog();
+  const brandRows = await ensureDefaultBrands();
   const items = await prisma.subService.findMany({
     include: { service: { select: { id: true, name: true, slug: true } } },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }]
@@ -39,7 +41,7 @@ export default async function AdminSubServicesPage({ searchParams }) {
   return (
     <CmsShell
       title="Categories"
-      lead="Tier 2 — Screen / Battery tile (no category price). Nested 3. Sub Services with price yahan add/edit."
+      lead="Tier 2 — Screen / Battery tile (no category price). Nested 3. Sub Services with price + brands."
       actions={
         <>
           <Link className="cms-btn cms-btn-ghost" href="/admin/packages">
@@ -54,6 +56,7 @@ export default async function AdminSubServicesPage({ searchParams }) {
       <SubServicesDesk
         initialItems={items.map(serializeSubService)}
         services={services}
+        brands={brandRows.map(serializeBrand)}
         defaultServiceId={defaultServiceId}
         openCreate={openCreate}
         editId={editId}

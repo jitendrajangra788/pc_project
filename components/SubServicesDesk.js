@@ -24,6 +24,7 @@ function blankPackage() {
     rating: "",
     reviews: "",
     featuresText: "",
+    brands: [],
     seoTitle: "",
     seoDescription: "",
     h1: "",
@@ -49,6 +50,7 @@ function packagesFromItem(item) {
     rating: pkg.rating || "",
     reviews: pkg.reviews || "",
     featuresText: Array.isArray(pkg.features) ? pkg.features.join("\n") : "",
+    brands: Array.isArray(pkg.brands) ? pkg.brands.filter(Boolean) : [],
     seoTitle: pkg.seoTitle || "",
     seoDescription: pkg.seoDescription || "",
     h1: pkg.h1 || "",
@@ -58,6 +60,11 @@ function packagesFromItem(item) {
     noIndex: Boolean(pkg.noIndex),
     schemaJson: pkg.schemaJson || ""
   }));
+}
+
+function toggleBrand(list, name) {
+  const current = Array.isArray(list) ? list : [];
+  return current.includes(name) ? current.filter((item) => item !== name) : [...current, name];
 }
 
 function blankCategory(serviceId = "") {
@@ -89,6 +96,7 @@ function blankCategory(serviceId = "") {
 export default function SubServicesDesk({
   initialItems = [],
   services = [],
+  brands = [],
   defaultServiceId = "",
   openCreate = false,
   editId = ""
@@ -137,6 +145,15 @@ export default function SubServicesDesk({
       [item.name, item.slug, item.service?.name, item.status].join(" ").toLowerCase().includes(needle)
     );
   }, [items, q]);
+
+  const brandOptions = useMemo(
+    () =>
+      (brands || [])
+        .filter((b) => String(b.status || "PUBLISHED").toUpperCase() === "PUBLISHED")
+        .map((b) => b.name)
+        .filter(Boolean),
+    [brands]
+  );
 
   function startCreate() {
     setEditing(blankCategory(defaultServiceId));
@@ -221,6 +238,7 @@ export default function SubServicesDesk({
           .split("\n")
           .map((line) => line.trim())
           .filter(Boolean),
+        brands: Array.isArray(row.brands) ? row.brands.filter(Boolean) : [],
         seoTitle: row.seoTitle,
         seoDescription: row.seoDescription,
         h1: row.h1,
@@ -560,6 +578,33 @@ export default function SubServicesDesk({
                             onChange={(e) => updatePackageRow(index, { featuresText: e.target.value })}
                           />
                         </label>
+                        <div className="cms-field">
+                          <span>Brands</span>
+                          <p className="cms-muted" style={{ margin: "6px 0 10px", fontSize: 12 }}>
+                            Empty = all brands
+                          </p>
+                          {brandOptions.length ? (
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                              {brandOptions.map((name) => {
+                                const active = (row.brands || []).includes(name);
+                                return (
+                                  <button
+                                    key={`${index}-${name}`}
+                                    type="button"
+                                    className={`cms-chip${active ? " is-active" : ""}`}
+                                    onClick={() => updatePackageRow(index, { brands: toggleBrand(row.brands, name) })}
+                                  >
+                                    {name}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <p className="cms-muted" style={{ margin: 0, fontSize: 12 }}>
+                              Brands desk pe brands add karein.
+                            </p>
+                          )}
+                        </div>
                         <CmsImageField
                           label="Sub Service image"
                           value={row.imageUrl}

@@ -18,6 +18,7 @@ function blankPackage(subServiceId = "") {
     rating: "",
     reviews: "",
     featuresText: "",
+    brands: [],
     seoTitle: "",
     seoDescription: "",
     h1: "",
@@ -52,6 +53,7 @@ function flattenPackages(subServices) {
         rating: pkg.rating || "",
         reviews: pkg.reviews || "",
         featuresText: Array.isArray(pkg.features) ? pkg.features.join("\n") : "",
+        brands: Array.isArray(pkg.brands) ? pkg.brands.filter(Boolean) : [],
         seoTitle: pkg.seoTitle || "",
         seoDescription: pkg.seoDescription || "",
         h1: pkg.h1 || "",
@@ -66,7 +68,12 @@ function flattenPackages(subServices) {
   return rows;
 }
 
-export default function PackagesDesk({ initialSubServices = [] }) {
+function toggleBrand(list, name) {
+  const current = Array.isArray(list) ? list : [];
+  return current.includes(name) ? current.filter((item) => item !== name) : [...current, name];
+}
+
+export default function PackagesDesk({ initialSubServices = [], brands = [] }) {
   const router = useRouter();
   const [subs, setSubs] = useState(initialSubServices);
   const [editing, setEditing] = useState(null);
@@ -90,9 +97,21 @@ export default function PackagesDesk({ initialSubServices = [] }) {
     const needle = q.trim().toLowerCase();
     if (!needle) return rows;
     return rows.filter((row) =>
-      [row.name, row.subServiceName, row.serviceName, row.price].join(" ").toLowerCase().includes(needle)
+      [row.name, row.subServiceName, row.serviceName, row.price, ...(row.brands || [])]
+        .join(" ")
+        .toLowerCase()
+        .includes(needle)
     );
   }, [rows, q]);
+
+  const brandOptions = useMemo(
+    () =>
+      (brands || [])
+        .filter((b) => String(b.status || "PUBLISHED").toUpperCase() === "PUBLISHED")
+        .map((b) => b.name)
+        .filter(Boolean),
+    [brands]
+  );
 
   function closeEditor() {
     setEditing(null);
@@ -149,6 +168,7 @@ export default function PackagesDesk({ initialSubServices = [] }) {
         .split("\n")
         .map((line) => line.trim())
         .filter(Boolean),
+      brands: Array.isArray(editing.brands) ? editing.brands.filter(Boolean) : [],
       seoTitle: editing.seoTitle || "",
       seoDescription: editing.seoDescription || "",
       h1: editing.h1 || "",
@@ -238,6 +258,7 @@ export default function PackagesDesk({ initialSubServices = [] }) {
               <tr>
                 <th>Image</th>
                 <th>Sub service</th>
+                <th>Brands</th>
                 <th>Category</th>
                 <th>Service</th>
                 <th>Price</th>
@@ -247,7 +268,7 @@ export default function PackagesDesk({ initialSubServices = [] }) {
             <tbody>
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6}>
+                  <td colSpan={7}>
                     <div className="cms-empty">
                       <p style={{ margin: "0 0 12px" }}>
                         No sub services yet. Add Screen / Battery under Categories first, then add Cracked screen, Lines…
@@ -271,6 +292,11 @@ export default function PackagesDesk({ initialSubServices = [] }) {
                     <td>
                       <strong>{row.name}</strong>
                       {row.badge ? <div className="cms-muted">{row.badge}</div> : null}
+                    </td>
+                    <td>
+                      {(row.brands || []).length
+                        ? (row.brands || []).join(", ")
+                        : <span className="cms-muted">All</span>}
                     </td>
                     <td>{row.subServiceName}</td>
                     <td>{row.serviceName || "—"}</td>
@@ -365,6 +391,33 @@ export default function PackagesDesk({ initialSubServices = [] }) {
                   Bullets (one per line)
                   <textarea rows={3} value={editing.featuresText || ""} onChange={(e) => setEditing((p) => ({ ...p, featuresText: e.target.value }))} />
                 </label>
+                <div className="cms-field">
+                  <span>Brands (konse brand ke liye)</span>
+                  <p className="cms-muted" style={{ margin: "6px 0 10px", fontSize: 13 }}>
+                    Select brands — empty = all brands. Brands desk se list aati hai.
+                  </p>
+                  {brandOptions.length ? (
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                      {brandOptions.map((name) => {
+                        const active = (editing.brands || []).includes(name);
+                        return (
+                          <button
+                            key={name}
+                            type="button"
+                            className={`cms-chip${active ? " is-active" : ""}`}
+                            onClick={() => setEditing((p) => ({ ...p, brands: toggleBrand(p.brands, name) }))}
+                          >
+                            {name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="cms-muted" style={{ margin: 0 }}>
+                      No brands yet — pehle Brands desk pe add karein.
+                    </p>
+                  )}
+                </div>
                 <CmsImageField
                   label="Image"
                   value={editing.imageUrl || ""}
