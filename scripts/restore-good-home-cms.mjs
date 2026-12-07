@@ -124,6 +124,7 @@ async function main() {
       const pack = packages[index];
       const slug =
         slugify(`${service.slug}-${pack.name}`) || `${service.slug}-item-${index + 1}`;
+      const nested = Array.isArray(pack.packages) ? pack.packages : [];
       await prisma.subService.create({
         data: {
           serviceId: service.id,
@@ -133,6 +134,7 @@ async function main() {
           description: `${pack.name} package for ${service.name}`,
           price: pack.price || null,
           featuresJson: JSON.stringify([pack.name]),
+          packagesJson: JSON.stringify(nested),
           sortOrder: index + 1,
           status: "PUBLISHED",
           seoTitle: `${pack.name} | ${service.name}`,

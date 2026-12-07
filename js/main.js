@@ -835,14 +835,23 @@ function enrichFlowIssue(issue, category) {
   const meta = FLOW_ISSUE_META[catId + ":" + base.id] || FLOW_ISSUE_META[base.id] || {};
   const catKey = category ? (category.icon || category.id || "") : "";
   const price = base.price || meta.price || FLOW_CAT_PRICE[catKey] || FLOW_CAT_PRICE[base.id] || "₹499";
-  const name = meta.name || base.name || "Service package";
+  const name = base.name || meta.name || "Service package";
   const description = base.description || meta.description ||
     ("Doorstep visit in Jaipur for " + name + ". Final amount after on-site check.");
+  const features = Array.isArray(base.features)
+    ? base.features.map((item) => String(item || "").trim()).filter(Boolean)
+    : [];
   return {
     id: base.id,
     name: name,
     price: price,
-    description: description
+    description: description,
+    duration: base.duration || meta.duration || "45–90 mins",
+    badge: base.badge || meta.badge || "",
+    rating: base.rating || meta.rating || "",
+    reviews: base.reviews || meta.reviews || "",
+    imageUrl: base.imageUrl || base.image || meta.imageUrl || "",
+    features: features
   };
 }
 
@@ -2029,6 +2038,138 @@ function countFlowPackageItems(flow) {
   return flow.sections.reduce((sum, section) => sum + (Array.isArray(section.items) ? section.items.length : 0), 0);
 }
 
+function flowIconFromSubName(name) {
+  const key = aliasKey(name);
+  if (!key) return "other";
+  if (/screen|display|lcd|panel/.test(key)) return "screen";
+  if (/battery/.test(key)) return "battery";
+  if (/heat|thermal|fan/.test(key)) return "heating";
+  if (/keyboard|keys/.test(key)) return "keyboard";
+  if (/charg|magsafe/.test(key)) return "charging";
+  if (/port|usb/.test(key)) return "ports";
+  if (/slow|performance|speed|ssd|ram/.test(key)) return "performance";
+  if (/audio|speaker|sound/.test(key)) return "audio";
+  if (/software|os|virus|macos/.test(key)) return "software";
+  if (/install|camera|cctv|wiring|viewing|amc/.test(key)) {
+    if (/viewing|phone/.test(key)) return "viewing";
+    if (/wiring|wire/.test(key)) return "wiring";
+    if (/add/.test(key)) return "add";
+    if (/repair/.test(key)) return "repair";
+    if (/amc/.test(key)) return "cctv-amc";
+    if (/install|new/.test(key)) return "install";
+    return "camera";
+  }
+  if (/gaming/.test(key)) return "gaming";
+  if (/office/.test(key)) return "office";
+  if (/edit/.test(key)) return "edit";
+  if (/upgrade/.test(key)) return "upgrade";
+  if (/assembl|build/.test(key)) return "assemble";
+  return key.split(" ")[0] || "other";
+}
+
+function issuesFromCmsPackages(packages, fallbackIssue) {
+  if (!Array.isArray(packages) || !packages.length) {
+    return fallbackIssue ? [fallbackIssue] : [];
+  }
+  return packages.map((pkg, index) => {
+    const id = String(pkg.id || pkg.name || "pkg-" + (index + 1))
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "") || ("pkg-" + (index + 1));
+    return {
+      id: id,
+      name: pkg.name || "Package",
+      price: pkg.price || "",
+      duration: pkg.duration || "",
+      description: pkg.description || "",
+      imageUrl: pkg.imageUrl || pkg.image || "",
+      badge: pkg.badge || "",
+      rating: pkg.rating || "",
+      reviews: pkg.reviews || "",
+      features: Array.isArray(pkg.features) ? pkg.features : []
+    };
+  });
+}
+
+function mergeCmsSubServicesIntoFlow(baseFlow, subServices, serviceName) {
+  if (!Array.isArray(subServices) || !subServices.length) return baseFlow || null;
+  const flow = baseFlow
+    ? {
+        title: baseFlow.title,
+        lead: baseFlow.lead,
+        brandLabel: baseFlow.brandLabel,
+        brands: Array.isArray(baseFlow.brands) ? baseFlow.brands.slice() : [],
+        sections: (baseFlow.sections || []).map((section) => ({
+          title: section.title,
+          items: (section.items || []).map((item) => ({
+            id: item.id,
+            name: item.name,
+            icon: item.icon,
+            image: item.image,
+            issues: Array.isArray(item.issues)
+              ? item.issues.map((issue) => (typeof issue === "object" ? { ...issue } : issue))
+              : []
+          }))
+        }))
+      }
+    : {
+        title: serviceName,
+        lead: "Choose a package — starting prices for doorstep visits in Jaipur",
+        brandLabel: "Select option",
+        brands: [],
+        sections: [{ title: "Popular packages", items: [] }]
+      };
+
+  if (!flow.sections.length) {
+    flow.sections = [{ title: "Popular packages", items: [] }];
+  }
+  const items = flow.sections[0].items || [];
+  const indexByKey = Object.create(null);
+  items.forEach((item, index) => {
+    indexByKey[aliasKey(item.id)] = index;
+    indexByKey[aliasKey(item.name)] = index;
+    indexByKey[aliasKey(item.icon)] = index;
+  });
+
+  subServices.forEach((sub) => {
+    if (!sub || !sub.name) return;
+    const iconId = flowIconFromSubName(sub.name);
+    const matchIndex =
+      indexByKey[aliasKey(iconId)] != null
+        ? indexByKey[aliasKey(iconId)]
+        : indexByKey[aliasKey(sub.name)];
+    const cmsIssues = issuesFromCmsPackages(sub.packages, {
+      id: "book",
+      name: sub.name,
+      price: sub.price || "",
+      duration: sub.duration || "",
+      description: sub.description || ""
+    });
+    if (matchIndex == null) {
+      const next = {
+        id: iconId,
+        name: sub.name,
+        icon: iconId,
+        image: sub.imageUrl || FLOW_IMAGES[iconId] || FLOW_IMAGES.other,
+        issues: cmsIssues.length ? cmsIssues : [{ id: "book", name: sub.name, price: sub.price || "" }]
+      };
+      indexByKey[aliasKey(next.id)] = items.length;
+      indexByKey[aliasKey(next.name)] = items.length;
+      items.push(next);
+      return;
+    }
+    const current = items[matchIndex];
+    current.name = sub.name || current.name;
+    current.image = sub.imageUrl || current.image || FLOW_IMAGES[current.icon] || FLOW_IMAGES.other;
+    if (Array.isArray(sub.packages) && sub.packages.length) {
+      current.issues = cmsIssues;
+    }
+  });
+
+  flow.sections[0].items = items;
+  return flow;
+}
+
 function hydrateCmsServices() {
   const node = document.getElementById("cms-services-data");
   if (!node) return;
@@ -2042,23 +2183,28 @@ function hydrateCmsServices() {
         points: Array.isArray(item.features) ? item.features : [],
         imageUrl: item.imageUrl || ""
       };
-      const flow = normalizeFlowFromCms(item.flow, item.name);
-      if (!flow) return;
-      const existing = serviceFlows[item.name];
-      // Keep built-in Screen/Battery/Heating photo tiles when CMS only has thin feature bullets.
-      if (existing && countFlowPackageItems(flow) < countFlowPackageItems(existing)) {
-        rememberFlowAlias(item.slug, item.name);
-        rememberFlowAlias(item.category && item.category.name, item.name);
-        rememberFlowAlias(item.category && item.category.slug, item.name);
-        rememberFlowAlias(item.category && item.category.pickerLabel, item.name);
-        return;
-      }
-      registerServiceFlow(item.name, flow, [
+      const aliases = [
         item.slug,
         item.category && item.category.name,
         item.category && item.category.slug,
         item.category && item.category.pickerLabel
-      ]);
+      ];
+      const existing = serviceFlows[item.name];
+      const cmsFlow = normalizeFlowFromCms(item.flow, item.name);
+      let flow = existing || cmsFlow || null;
+      if (cmsFlow) {
+        // Keep built-in Screen/Battery/Heating photo tiles when CMS only has thin feature bullets.
+        if (existing && countFlowPackageItems(cmsFlow) < countFlowPackageItems(existing)) {
+          flow = existing;
+        } else {
+          flow = cmsFlow;
+        }
+      }
+      if (Array.isArray(item.subServices) && item.subServices.length) {
+        flow = mergeCmsSubServicesIntoFlow(flow || existing || null, item.subServices, item.name);
+      }
+      if (!flow) return;
+      registerServiceFlow(item.name, flow, aliases);
     });
   } catch (error) {
     console.warn("cms services hydrate failed", error);
@@ -3913,24 +4059,29 @@ function renderServiceFlow() {
     (cat && cat.issues ? cat.issues : []).forEach((rawIssue, index) => {
       const issue = enrichFlowIssue(rawIssue, cat);
       const social = flowIssueSocialProof(issue.id, issue.name);
-      const bullets = String(issue.description || "")
-        .split(/[.•|]/)
-        .map((part) => part.trim())
-        .filter(Boolean)
-        .slice(0, 2);
+      const rating = issue.rating || social.rating;
+      const reviews = issue.reviews || social.reviews;
+      const badge = issue.badge || (index === 0 ? "Most booked" : "");
+      const bullets = (issue.features && issue.features.length
+        ? issue.features
+        : String(issue.description || "")
+            .split(/[.•|]/)
+            .map((part) => part.trim())
+            .filter(Boolean)
+        ).slice(0, 2);
       const row = document.createElement("article");
-      row.className = "flow-pkg-card" + (index === 0 ? " is-featured" : "");
+      row.className = "flow-pkg-card" + (badge ? " is-featured" : "");
       row.innerHTML =
         '<div class="flow-pkg-copy">' +
-          (index === 0 ? '<span class="flow-pkg-badge">Most booked</span>' : "") +
+          (badge ? '<span class="flow-pkg-badge">' + escapeFlowText(badge) + "</span>" : "") +
           "<strong>" + escapeFlowText(issue.name) + "</strong>" +
           '<div class="flow-pkg-stats">' +
-            '<span class="flow-pkg-rating"><i aria-hidden="true">★</i>' + social.rating + "</span>" +
-            '<span class="flow-pkg-reviews">(' + social.reviews + " reviews)</span>" +
+            '<span class="flow-pkg-rating"><i aria-hidden="true">★</i>' + escapeFlowText(rating) + "</span>" +
+            '<span class="flow-pkg-reviews">(' + escapeFlowText(reviews) + " reviews)</span>" +
           "</div>" +
           '<div class="flow-pkg-price-row">' +
             '<em class="flow-pkg-price">' + escapeFlowText(issue.price) + "</em>" +
-            '<span class="flow-pkg-dur">45–90 mins</span>' +
+            '<span class="flow-pkg-dur">' + escapeFlowText(issue.duration || "45–90 mins") + "</span>" +
           "</div>" +
           (bullets.length
             ? '<ul class="flow-pkg-bullets">' +
@@ -3943,7 +4094,7 @@ function renderServiceFlow() {
         "</div>" +
         '<div class="flow-pkg-side">' +
           '<span class="flow-pkg-media" aria-hidden="true">' +
-            flowMediaHtml(cat.image || issue.image, cat.icon || cat.id, 120) +
+            flowMediaHtml(issue.imageUrl || cat.image || issue.image, cat.icon || cat.id, 120) +
           "</span>" +
           '<button class="flow-list-add" type="button" data-flow-issue="' + escapeFlowText(issue.id) + '">Add</button>' +
         "</div>";

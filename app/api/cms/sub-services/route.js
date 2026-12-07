@@ -2,7 +2,21 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { jsonError, requireAdmin, slugify, writeAudit } from "@/lib/cms";
 import { revalidateCmsSubServices } from "@/lib/cms-revalidate";
-import { serializeSubService } from "@/lib/sub-services";
+import { normalizePackages, serializeSubService } from "@/lib/sub-services";
+
+const packageSchema = z.object({
+  id: z.string().optional().nullable(),
+  name: z.string().min(1),
+  price: z.string().optional().nullable(),
+  duration: z.string().optional().nullable(),
+  description: z.string().optional().nullable(),
+  imageUrl: z.string().optional().nullable(),
+  badge: z.string().optional().nullable(),
+  rating: z.string().optional().nullable(),
+  reviews: z.string().optional().nullable(),
+  features: z.array(z.string()).optional(),
+  featuresText: z.string().optional().nullable()
+});
 
 const subServiceSchema = z.object({
   id: z.string().optional(),
@@ -15,6 +29,7 @@ const subServiceSchema = z.object({
   price: z.string().optional().nullable(),
   duration: z.string().optional().nullable(),
   features: z.array(z.string()).optional(),
+  packages: z.array(packageSchema).optional(),
   sortOrder: z.number().int().optional(),
   status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).optional(),
   seoTitle: z.string().optional().nullable(),
@@ -35,6 +50,7 @@ function toData(body, { forCreate = false, serviceSlug = "" } = {}) {
     price: body.price?.trim() || null,
     duration: body.duration?.trim() || null,
     featuresJson: JSON.stringify(body.features || []),
+    packagesJson: JSON.stringify(normalizePackages(body.packages || [])),
     sortOrder: body.sortOrder ?? 0,
     status: body.status || "PUBLISHED",
     seoTitle: body.seoTitle?.trim() || null,

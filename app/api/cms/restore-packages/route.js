@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { jsonError, requireAdmin, slugify, writeAudit } from "@/lib/cms";
-import { DEFAULT_SERVICE_PACKAGES } from "@/lib/sub-services";
+import { DEFAULT_SERVICE_PACKAGES, normalizePackages, packagesForSubName } from "@/lib/sub-services";
 import { revalidateCmsCategories, revalidateCmsSubServices, revalidateCmsServices } from "@/lib/cms-revalidate";
 
 const CATEGORY_LABELS = {
@@ -49,6 +49,7 @@ export async function POST() {
         const pack = packages[index];
         const slug =
           slugify(`${service.slug}-${pack.name}`) || `${service.slug}-item-${index + 1}`;
+        const nested = normalizePackages(pack.packages || packagesForSubName(pack.name));
         await prisma.subService.create({
           data: {
             serviceId: service.id,
@@ -58,6 +59,7 @@ export async function POST() {
             description: `${pack.name} package for ${service.name}`,
             price: pack.price || null,
             featuresJson: JSON.stringify([pack.name]),
+            packagesJson: JSON.stringify(nested),
             sortOrder: index + 1,
             status: "PUBLISHED",
             seoTitle: `${pack.name} | ${service.name}`,

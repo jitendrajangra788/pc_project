@@ -103,6 +103,8 @@ model SubService {
   price          String?
   duration       String?
   featuresJson   String   @default("[]")
+  // Nested sellable packages under this sub-category (e.g. Screen → cracked / lines / dim).
+  packagesJson   String   @default("[]")
   sortOrder      Int      @default(0)
   status         String   @default("DRAFT")
   seoTitle       String?
