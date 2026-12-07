@@ -1,16 +1,16 @@
 import { prisma } from "@/lib/prisma";
 import { jsonError, requireAdmin, writeAudit } from "@/lib/cms";
-import { ensureNestedPackagesOnSubServices } from "@/lib/sub-services";
+import { ensureCmsFlowCatalog } from "@/lib/sub-services";
 import { revalidateCmsSubServices, revalidateCmsServices } from "@/lib/cms-revalidate";
 
-/** Backfill nested Screen/Battery packages on Sub Categories that have none. */
+/** Sync Service brand/flow fields + Category tiles + Sub-service packages from catalogue seed. */
 export async function POST() {
   try {
     const session = await requireAdmin();
-    const result = await ensureNestedPackagesOnSubServices();
+    const result = await ensureCmsFlowCatalog();
     await writeAudit({
       userId: session.user.id,
-      action: "cms.ensure-packages",
+      action: "cms.ensure-flow-catalog",
       entity: "SubService",
       meta: result
     });

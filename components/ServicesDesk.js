@@ -32,7 +32,12 @@ function blankService() {
     canonicalUrl: "",
     noIndex: false,
     schemaJson: "",
-    flow: null
+    flow: null,
+    flowTitle: "",
+    flowLead: "",
+    brandLabel: "",
+    brandGroups: [],
+    choiceOptions: []
   };
 }
 
@@ -41,6 +46,8 @@ export default function ServicesDesk({ initialItems = [], categories = [], openC
   const [items, setItems] = useState(initialItems);
   const [editing, setEditing] = useState(null);
   const [featuresText, setFeaturesText] = useState("");
+  const [brandGroupsText, setBrandGroupsText] = useState("");
+  const [choiceOptionsText, setChoiceOptionsText] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -101,6 +108,8 @@ export default function ServicesDesk({ initialItems = [], categories = [], openC
       sortOrder: (items[items.length - 1]?.sortOrder || 0) + 1
     });
     setFeaturesText("");
+    setBrandGroupsText("");
+    setChoiceOptionsText("");
     setMessage("");
     setError("");
   }
@@ -109,9 +118,13 @@ export default function ServicesDesk({ initialItems = [], categories = [], openC
     setEditing({
       ...blankService(),
       ...item,
-      categoryId: item.categoryId || ""
+      categoryId: item.categoryId || "",
+      brandGroups: Array.isArray(item.brandGroups) ? item.brandGroups : [],
+      choiceOptions: Array.isArray(item.choiceOptions) ? item.choiceOptions : []
     });
     setFeaturesText((item.features || []).join("\n"));
+    setBrandGroupsText((item.brandGroups || []).join("\n"));
+    setChoiceOptionsText((item.choiceOptions || []).join("\n"));
     setMessage("");
     setError("");
   }
@@ -128,6 +141,14 @@ export default function ServicesDesk({ initialItems = [], categories = [], openC
     const payload = {
       ...editing,
       features: featuresText
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean),
+      brandGroups: brandGroupsText
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean),
+      choiceOptions: choiceOptionsText
         .split("\n")
         .map((line) => line.trim())
         .filter(Boolean),
@@ -149,8 +170,16 @@ export default function ServicesDesk({ initialItems = [], categories = [], openC
       if (isNew) return [...prev, data.item].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
       return prev.map((row) => (row.id === data.item.id ? data.item : row));
     });
-    setEditing({ ...blankService(), ...data.item, categoryId: data.item.categoryId || "" });
+    setEditing({
+      ...blankService(),
+      ...data.item,
+      categoryId: data.item.categoryId || "",
+      brandGroups: data.item.brandGroups || [],
+      choiceOptions: data.item.choiceOptions || []
+    });
     setFeaturesText((data.item.features || []).join("\n"));
+    setBrandGroupsText((data.item.brandGroups || []).join("\n"));
+    setChoiceOptionsText((data.item.choiceOptions || []).join("\n"));
     setMessage(isNew ? "Service created" : "Service updated");
     router.refresh();
   }
@@ -350,6 +379,54 @@ export default function ServicesDesk({ initialItems = [], categories = [], openC
                   onChange={(url) => setEditing((p) => ({ ...p, iconUrl: url }))}
                   pickerTitle="Choose service icon"
                 />
+              </div>
+              <div className="cms-form-section cms-span-2">
+                <p className="cms-form-section-title">Booking flow & brands</p>
+                <p className="cms-muted" style={{ marginTop: 0 }}>
+                  Tier 1 of 3. After Categories + Sub Services, the brand step uses Brand groups or custom choices below.
+                </p>
+                <label className="cms-field">
+                  Flow title
+                  <input
+                    value={editing.flowTitle || ""}
+                    onChange={(e) => setEditing((p) => ({ ...p, flowTitle: e.target.value }))}
+                    placeholder="Laptop Repair"
+                  />
+                </label>
+                <label className="cms-field">
+                  Flow lead
+                  <input
+                    value={editing.flowLead || ""}
+                    onChange={(e) => setEditing((p) => ({ ...p, flowLead: e.target.value }))}
+                    placeholder="Choose a package — starting prices…"
+                  />
+                </label>
+                <label className="cms-field">
+                  Brand step label
+                  <input
+                    value={editing.brandLabel || ""}
+                    onChange={(e) => setEditing((p) => ({ ...p, brandLabel: e.target.value }))}
+                    placeholder="Choose your laptop brand"
+                  />
+                </label>
+                <label className="cms-field">
+                  Brand groups (one per line: laptop / desktop / printer / general)
+                  <textarea
+                    rows={3}
+                    value={brandGroupsText}
+                    onChange={(e) => setBrandGroupsText(e.target.value)}
+                    placeholder={"laptop\ngeneral"}
+                  />
+                </label>
+                <label className="cms-field">
+                  Custom choice options (optional — budgets, places, device counts; one per line). Overrides brand groups when set.
+                  <textarea
+                    rows={3}
+                    value={choiceOptionsText}
+                    onChange={(e) => setChoiceOptionsText(e.target.value)}
+                    placeholder={"Home\nShop\nOffice"}
+                  />
+                </label>
               </div>
               <div className="cms-form-section cms-span-2">
                 <p className="cms-form-section-title">Pricing & status</p>

@@ -187,10 +187,11 @@ const navSections = [
     label: "Services",
     icon: "services",
     children: [
-      { href: "/admin/services", label: "All Services", exact: true },
+      { href: "/admin/services", label: "1. Services", exact: true },
       { href: "/admin/services?create=1", label: "Add Service" },
-      { href: "/admin/categories", label: "Categories" },
-      { href: "/admin/sub-services", label: "Sub Categories" },
+      { href: "/admin/categories", label: "Home Categories" },
+      { href: "/admin/sub-services", label: "2. Categories (Screen…)" },
+      { href: "/admin/packages", label: "3. Sub Services" },
       { href: "/admin/brands", label: "Brands" },
       { href: "/admin/bookings", label: "Service Enquiries" }
     ]

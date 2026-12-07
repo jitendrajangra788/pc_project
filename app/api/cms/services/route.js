@@ -62,7 +62,12 @@ const serviceSchema = z.object({
   h3: z.string().optional().nullable(),
   canonicalUrl: z.string().optional().nullable(),
   noIndex: z.boolean().optional(),
-  schemaJson: z.string().optional().nullable()
+  schemaJson: z.string().optional().nullable(),
+  flowTitle: z.string().optional().nullable(),
+  flowLead: z.string().optional().nullable(),
+  brandLabel: z.string().optional().nullable(),
+  brandGroups: z.array(z.string()).optional(),
+  choiceOptions: z.array(z.string()).optional()
 });
 
 function toData(body, { forCreate = false } = {}) {
@@ -78,6 +83,19 @@ function toData(body, { forCreate = false } = {}) {
     startingPrice: body.startingPrice || null,
     duration: body.duration || null,
     featuresJson: JSON.stringify(body.features || []),
+    flowTitle: body.flowTitle?.trim() || null,
+    flowLead: body.flowLead?.trim() || null,
+    brandLabel: body.brandLabel?.trim() || null,
+    brandGroupsJson: JSON.stringify(
+      Array.isArray(body.brandGroups)
+        ? body.brandGroups.map((g) => String(g || "").trim()).filter(Boolean)
+        : []
+    ),
+    choiceOptionsJson: JSON.stringify(
+      Array.isArray(body.choiceOptions)
+        ? body.choiceOptions.map((g) => String(g || "").trim()).filter(Boolean)
+        : []
+    ),
     available: body.available ?? true,
     showOnHomepage: body.showOnHomepage ?? true,
     status: body.status || (forCreate ? "PUBLISHED" : undefined),

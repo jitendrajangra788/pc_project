@@ -81,12 +81,10 @@ const deviceByService = {
   "Custom PC Build": "Desktop"
 };
 
-const LAPTOP_BRANDS = ["Dell", "HP", "Lenovo", "Apple", "Asus", "Acer", "Other"];
-const DESKTOP_BRANDS = ["Dell", "HP", "Lenovo", "Custom PC", "Apple", "Other"];
-const PRINTER_BRANDS = ["HP", "Canon", "Epson", "Brother", "Other"];
-const PLACE_TYPES = ["Home", "Shop", "Office", "Other"];
 /** CMS published brands keyed by name — logos + groups for Select brand step. */
 let cmsBrandMeta = Object.create(null);
+/** Per-service brand/choice meta from cms-services-data (no hardcoded lists). */
+let cmsServiceMeta = Object.create(null);
 
 const FLOW_ICONS = {
   screen:
@@ -275,568 +273,12 @@ const FLOW_CAT_PRICE = {
   wifi: "₹499"
 };
 
-const FLOW_ISSUE_META = {
-  lines: {
-    name: "Screen lines & banding repair",
-    description: "Vertical or horizontal lines on the display. Includes on-site check before any panel change.",
-    price: "₹1,999"
-  },
-  crack: {
-    name: "Cracked screen replacement",
-    description: "Broken glass or LCD replaced with a model-matched panel at your doorstep.",
-    price: "₹2,999"
-  },
-  flexgate: {
-    name: "MacBook flexgate / stage-light repair",
-    description: "Stage-light effect from flex cable wear. Confirmed on visit before replacement.",
-    price: "₹4,999"
-  },
-  dim: {
-    name: "Dim or flickering display repair",
-    description: "Backlight, flicker or low brightness fixed after a clear on-site diagnosis.",
-    price: "₹1,499"
-  },
-  blank: {
-    name: "No display / black screen check",
-    description: "Blank screen isolated to panel or board first — no guesswork parts.",
-    price: "₹999"
-  },
-  "not-charge": {
-    name: "Laptop not charging",
-    description: "Won’t charge or charge drops mid-use. Port, board and adapter tested before parts.",
-    price: "₹799"
-  },
-  drain: {
-    name: "Battery draining fast",
-    description: "Health test first, then service or replacement so backup time lasts longer.",
-    price: "₹1,499"
-  },
-  swollen: {
-    name: "Swollen battery replacement",
-    description: "Unsafe puffy battery removed carefully and replaced with a quality cell.",
-    price: "₹1,999"
-  },
-  replace: {
-    name: "Battery replacement service",
-    description: "Fresh battery fitted with capacity check so runtime is restored.",
-    price: "₹1,799"
-  },
-  service: {
-    name: "Mac battery health service",
-    description: "Battery health report plus service options for your MacBook or iMac.",
-    price: "₹1,999"
-  },
-  overheat: {
-    name: "Overheating & thermal service",
-    description: "Deep clean, thermal paste and airflow check to stop heat throttling.",
-    price: "₹699"
-  },
-  "fan-noise": {
-    name: "Loud fan noise repair",
-    description: "Grinding or roaring fan cleaned, lubricated or replaced as needed.",
-    price: "₹699"
-  },
-  fan: {
-    name: "Constant fan noise repair",
-    description: "Fan stuck on high — dust, paste and sensor check included.",
-    price: "₹699"
-  },
-  shutdown: {
-    name: "Shuts down when hot",
-    description: "Sudden power-off when warm. Thermal and power path checked on visit.",
-    price: "₹899"
-  },
-  cleaning: {
-    name: "Dust cleaning + thermal paste",
-    description: "Full internal clean with fresh paste where needed for cooler, quieter use.",
-    price: "₹599"
-  },
-  throttle: {
-    name: "Slows down when warm",
-    description: "Performance drop under heat. Cooling and power limits reviewed on-site.",
-    price: "₹799"
-  },
-  keys: {
-    name: "Keyboard keys not working",
-    description: "Sticky or dead keys fixed with keycap, membrane or full keyboard options.",
-    price: "₹899"
-  },
-  spill: {
-    name: "Liquid spill cleanup",
-    description: "Urgent clean to limit corrosion, then a clear quote for any parts needed.",
-    price: "₹999"
-  },
-  "replace-kb": {
-    name: "Full keyboard replacement",
-    description: "Complete keyboard swap with fitment and typing check after install.",
-    price: "₹1,799"
-  },
-  butterfly: {
-    name: "MacBook keyboard replacement",
-    description: "Butterfly / Magic Keyboard style replacement on supported Mac models.",
-    price: "₹3,999"
-  },
-  port: {
-    name: "Charging port repair",
-    description: "Damaged charge port repaired or board-level work after diagnosis.",
-    price: "₹999"
-  },
-  adapter: {
-    name: "Charger / adapter check",
-    description: "Adapter or cable fault tested against a known-good supply before you buy new.",
-    price: "₹399"
-  },
-  intermittent: {
-    name: "Charges only at an angle",
-    description: "Unstable charge from port wear — repaired so the plug seats firmly again.",
-    price: "₹899"
-  },
-  "usb-c": {
-    name: "USB-C / MagSafe port repair",
-    description: "Unstable USB-C or MagSafe charging. Port and power path checked on visit.",
-    price: "₹1,299"
-  },
-  audio: {
-    name: "Audio / headphone port repair",
-    description: "No sound or crackling from speakers or headphone jack — tested before parts.",
-    price: "₹699"
-  },
-  slow: {
-    name: "Slow laptop speed-up",
-    description: "Hanging or laggy system. Cleanup, storage and RAM check for snappier use.",
-    price: "₹599"
-  },
-  virus: {
-    name: "Virus & malware cleanup",
-    description: "Full scan, malware removal and basic hardening so the PC stays safe.",
-    price: "₹699"
-  },
-  upgrade: {
-    name: "SSD / RAM upgrade",
-    description: "Faster storage or more memory fitted for everyday speed — data handled carefully.",
-    price: "₹499"
-  },
-  os: {
-    name: "OS reinstall & setup",
-    description: "Fresh Windows or macOS with drivers, plus optional data backup care.",
-    price: "₹799"
-  },
-  update: {
-    name: "macOS update & setup",
-    description: "macOS update, first-time setup and account handoff done at your place.",
-    price: "₹599"
-  },
-  data: {
-    name: "Data backup & transfer",
-    description: "Files moved safely between devices with a clear before-and-after check.",
-    price: "₹799"
-  },
-  boot: {
-    name: "Slow startup repair",
-    description: "Long boot times fixed — disk health, startup apps and OS cleanup included.",
-    price: "₹499"
-  },
-  drivers: {
-    name: "Drivers & updates fix",
-    description: "Missing drivers and pending updates installed for stable everyday use.",
-    price: "₹399"
-  },
-  usb: {
-    name: "USB ports not working",
-    description: "Ports not detecting devices reliably — hardware and software check included.",
-    price: "₹599"
-  },
-  display: {
-    name: "HDMI / display output repair",
-    description: "No signal to monitor or TV. Cable, port and graphics path checked on visit.",
-    price: "₹599"
-  },
-  speaker: {
-    name: "No sound from speakers",
-    description: "Silent or wrong audio output fixed after a quick speaker and driver check.",
-    price: "₹399"
-  },
-  mic: {
-    name: "Microphone not working",
-    description: "Mic silent in calls or apps — permissions, drivers and hardware checked.",
-    price: "₹399"
-  },
-  power: {
-    name: "No power / won’t turn on",
-    description: "Dead system diagnosis — PSU and board checks before recommending parts.",
-    price: "₹699"
-  },
-  general: {
-    name: "General PC diagnosis",
-    description: "Full check with a clear next-step quote — pay only for work you approve.",
-    price: "₹399"
-  },
-  home: {
-    name: "Home CCTV installation",
-    description: "Camera layout, cabling and phone app setup for home security.",
-    price: "₹1,999"
-  },
-  shop: {
-    name: "Shop & office CCTV setup",
-    description: "Recording plus remote viewing for shops, clinics and small offices.",
-    price: "₹2,999"
-  },
-  "install:multi": {
-    name: "Multi-camera CCTV package",
-    description: "Multi-camera plan with DVR/NVR, wiring and phone viewing included.",
-    price: "₹3,999"
-  },
-  "viewing:setup": {
-    name: "CCTV phone viewing setup",
-    description: "Live view and alerts set up on your phone — simple steps, done for you.",
-    price: "₹699"
-  },
-  "not-work": {
-    name: "CCTV not connecting to phone",
-    description: "Cameras not reaching the app. Network and recorder settings fixed on visit.",
-    price: "₹799"
-  },
-  "no-video": {
-    name: "No video / blank CCTV feed",
-    description: "Blank feed or no recording. Camera, cable and recorder checked together.",
-    price: "₹799"
-  },
-  night: {
-    name: "Night vision not clear",
-    description: "Weak or washed-out night view — lens, IR and camera angle corrected.",
-    price: "₹699"
-  },
-  dvr: {
-    name: "DVR / NVR repair visit",
-    description: "Recorder faults, disk and power diagnosed with a clear repair plan.",
-    price: "₹899"
-  },
-  "wiring:cable": {
-    name: "CCTV cable & power repair",
-    description: "Broken cable or power along the camera run repaired for a stable feed.",
-    price: "₹699"
-  },
-  shift: {
-    name: "Camera re-aim & coverage",
-    description: "Cameras repositioned so entrances and counters are covered properly.",
-    price: "₹499"
-  },
-  extra: {
-    name: "Add an extra camera",
-    description: "One more camera added to your existing system with wiring and app update.",
-    price: "₹1,499"
-  },
-  health: {
-    name: "CCTV health check visit",
-    description: "Full system check so recording and remote view stay reliable.",
-    price: "₹999"
-  },
-  "amc:clean": {
-    name: "CCTV cleaning & tune-up",
-    description: "Lens clean and settings tune-up for clearer day and night recordings.",
-    price: "₹799"
-  },
-  esports: {
-    name: "Esports / 1080p gaming PC",
-    description: "Smooth 1080p gaming build planned around your budget and desk setup.",
-    price: "₹4,999"
-  },
-  aaa: {
-    name: "High settings / 1440p PC",
-    description: "Parts list and build for higher settings and 1440p-ready gaming.",
-    price: "₹7,999"
-  },
-  stream: {
-    name: "Gaming + streaming PC",
-    description: "Balanced CPU/GPU build for play and stream without dropping frames.",
-    price: "₹8,999"
-  },
-  "office:basic": {
-    name: "Office & browsing PC",
-    description: "Quiet, reliable PC for Office, browsing and everyday business work.",
-    price: "₹2,999"
-  },
-  accounts: {
-    name: "Accounts workstation setup",
-    description: "Billing / accounts PC setup with the software stack your team uses.",
-    price: "₹3,499"
-  },
-  video: {
-    name: "Video editing PC build",
-    description: "Editing-ready PC with fast storage advice for timelines that stay smooth.",
-    price: "₹6,999"
-  },
-  design: {
-    name: "Design / CAD PC build",
-    description: "Build recommendations tuned for design, CAD and creative workloads.",
-    price: "₹7,499"
-  },
-  gpu: {
-    name: "Graphics card upgrade",
-    description: "GPU upgrade with power supply and case fit check before install.",
-    price: "₹999"
-  },
-  storage: {
-    name: "SSD / RAM upgrade (desktop)",
-    description: "Faster drive or more RAM plus OS migration help when needed.",
-    price: "₹699"
-  },
-  parts: {
-    name: "Assemble with your parts",
-    description: "You bring the parts — we build, cable-manage and first-boot test.",
-    price: "₹999"
-  },
-  "assemble:full": {
-    name: "Full custom PC build",
-    description: "From parts list to first boot — assembled, tested and handed over.",
-    price: "₹1,499"
-  },
-  list: {
-    name: "Parts list consultation",
-    description: "Curated parts list matched to your budget, games or work apps.",
-    price: "₹299"
-  },
-  budget: {
-    name: "Best PC for your budget",
-    description: "Value picks explained clearly so you don’t overspend on the wrong parts.",
-    price: "₹299"
-  },
-  "setup:wifi": {
-    name: "Wi-Fi printer setup",
-    description: "Printer joined to your home or office Wi-Fi and ready to print from phones/PCs.",
-    price: "₹399"
-  },
-  "setup:cable": {
-    name: "USB / network printer setup",
-    description: "Cable or network printer installed and shared the way your office needs.",
-    price: "₹349"
-  },
-  share: {
-    name: "Share printer on network",
-    description: "One printer available on every PC — simple sharing without IT headaches.",
-    price: "₹399"
-  },
-  color: {
-    name: "Print colour correction",
-    description: "Wrong colours or dull prints fixed with nozzle, ink and driver checks.",
-    price: "₹499"
-  },
-  feed: {
-    name: "Paper not picking repair",
-    description: "Rollers and paper path cleaned so sheets feed smoothly again.",
-    price: "₹449"
-  },
-  refill: {
-    name: "Ink / toner refill help",
-    description: "Refill or cartridge replace guidance so print quality stays consistent.",
-    price: "₹349"
-  },
-  chip: {
-    name: "Cartridge not detected",
-    description: "Chip and contacts checked so the printer recognises the cartridge again.",
-    price: "₹399"
-  },
-  offline: {
-    name: "Printer shows offline",
-    description: "Offline status cleared with queue, USB/Wi-Fi and driver reset.",
-    price: "₹399"
-  },
-  driver: {
-    name: "Printer driver reinstall",
-    description: "Clean driver install for stable printing without random errors.",
-    price: "₹349"
-  },
-  speed: {
-    name: "Slow Wi-Fi speed fix",
-    description: "Channel, band and router placement tuned for faster everyday speeds.",
-    price: "₹499"
-  },
-  drop: {
-    name: "Wi-Fi keeps dropping",
-    description: "Unstable connection fixed with a stability tune-up at your place.",
-    price: "₹599"
-  },
-  range: {
-    name: "Weak Wi-Fi in rooms",
-    description: "Coverage gaps fixed with extender / mesh advice and on-site setup.",
-    price: "₹699"
-  },
-  new: {
-    name: "New router setup",
-    description: "Secure Wi-Fi names, passwords and device connect done for your home.",
-    price: "₹499"
-  },
-  isp: {
-    name: "ISP / fibre Wi-Fi setup",
-    description: "Fibre ONU and Wi-Fi handoff set up so every room gets a clean signal.",
-    price: "₹599"
-  },
-  mesh: {
-    name: "Mesh / Wi-Fi extender setup",
-    description: "Whole-home coverage with mesh or extender — placed and tested with you.",
-    price: "₹799"
-  },
-  ap: {
-    name: "Office access point setup",
-    description: "Access point for longer runs or extra floors in shops and offices.",
-    price: "₹899"
-  },
-  tv: {
-    name: "TV / CCTV on Wi-Fi",
-    description: "Smart TV or cameras joined to Wi-Fi cleanly without guessing passwords.",
-    price: "₹399"
-  },
-  password: {
-    name: "Wi-Fi password & guest setup",
-    description: "Main and guest Wi-Fi secured so visitors don’t use your private network.",
-    price: "₹299"
-  },
-  unknown: {
-    name: "Unknown devices on Wi-Fi",
-    description: "Mystery devices reviewed and locked out for a safer home network.",
-    price: "₹399"
-  },
-  reboot: {
-    name: "Router keeps restarting",
-    description: "Random reboots checked — power, heat and firmware fixed on visit.",
-    price: "₹599"
-  },
-  dead: {
-    name: "No internet light on router",
-    description: "WAN and ISP path diagnosed when the internet light stays off.",
-    price: "₹499"
-  },
-  "home:basic": {
-    name: "Home AMC — basic yearly care",
-    description: "Scheduled care visits so home PCs and printers stay healthy all year.",
-    price: "₹2,499"
-  },
-  priority: {
-    name: "Home AMC — priority visits",
-    description: "Faster response visits through the year for your home devices.",
-    price: "₹3,999"
-  },
-  small: {
-    name: "Small office AMC plan",
-    description: "Scheduled check visits that keep a small office running without IT staff.",
-    price: "₹7,999"
-  },
-  "office:multi": {
-    name: "Multi-desk office AMC",
-    description: "Broader office cover with faster response across multiple desks.",
-    price: "₹12,999"
-  },
-  single: {
-    name: "Single laptop AMC",
-    description: "Yearly care for one primary laptop — cleaning, checks and priority help.",
-    price: "₹1,999"
-  },
-  family: {
-    name: "Family laptops AMC",
-    description: "Multiple family laptops under one simple yearly care plan.",
-    price: "₹3,499"
-  },
-  one: {
-    name: "Single printer AMC",
-    description: "Service visits for one printer so jams and ink issues don’t pile up.",
-    price: "₹1,499"
-  },
-  fleet: {
-    name: "Office printer fleet AMC",
-    description: "Maintenance plan for multiple office printers with scheduled visits.",
-    price: "₹4,999"
-  },
-  check: {
-    name: "CCTV quarterly check AMC",
-    description: "Quarterly health checks so cameras and recording stay reliable.",
-    price: "₹2,999"
-  },
-  "cctv:full": {
-    name: "Full CCTV maintenance AMC",
-    description: "Year-round CCTV care — cleaning, checks and priority repair visits.",
-    price: "₹5,999"
-  },
-  mix: {
-    name: "Custom mixed-device AMC",
-    description: "PCs, printers and cameras under one plan tailored with you.",
-    price: "₹999"
-  },
-  call: {
-    name: "Talk to us for the right AMC",
-    description: "Quick call first so we scope devices, visits and the right yearly plan.",
-    price: "Talk to us"
-  },
-  "quality:lines": {
-    name: "Lines or faded print repair",
-    description: "Streaks or faded pages fixed with nozzles, ink path and driver checks.",
-    price: "₹499"
-  },
-  "quality:blank": {
-    name: "Blank pages while printing",
-    description: "Empty prints diagnosed — ink, heads and drivers checked before parts.",
-    price: "₹499"
-  },
-  "jam:jam": {
-    name: "Paper jam repair",
-    description: "Stuck paper cleared and the feed path cleaned so jams don’t repeat.",
-    price: "₹399"
-  },
-  "service:clean": {
-    name: "Printer deep clean service",
-    description: "Deep clean for clearer prints and fewer random paper or ink errors.",
-    price: "₹599"
-  },
-  "service:repair": {
-    name: "Printer repair visit",
-    description: "On-site printer repair with a clear quote after diagnosis.",
-    price: "₹599"
-  },
-  "devices:printer": {
-    name: "Connect printer to Wi-Fi",
-    description: "Printer joined to your Wi-Fi and tested from phone and PC.",
-    price: "₹399"
-  },
-  "add:upgrade": {
-    name: "CCTV system upgrade",
-    description: "Upgrade cameras or recorder on an existing system with minimal downtime.",
-    price: "₹1,499"
-  }
-};
-
-const FLOW_BRAND_HINTS = {
-  "MacBook Air": "Air / M-series everyday models",
-  "MacBook Pro": "Pro, Touch Bar and newer",
-  iMac: "All-in-one desktop Macs",
-  "Mac mini": "Compact desktop Macs",
-  Other: "Another Apple or unsure",
-  Dell: "Inspiron, Vostro, Latitude…",
-  HP: "Pavilion, EliteBook, 15s…",
-  Lenovo: "IdeaPad, ThinkPad, Legion…",
-  Asus: "VivoBook, TUF, ROG…",
-  Acer: "Aspire, Swift, Nitro…",
-  "Custom PC": "Assembled / gaming tower",
-  Apple: "Mac desktop or laptop",
-  Home: "House or flat",
-  Shop: "Retail / clinic / counter",
-  Office: "Desk or cabin setup",
-  "Not sure": "We'll help you decide",
-  "Under ₹40k": "Value builds",
-  "₹40k–70k": "Balanced gaming / work",
-  "₹70k–1L": "High settings ready",
-  "Above ₹1L": "Creator / premium",
-  "1–3 devices": "Home starter cover",
-  "4–8 devices": "Family or small team",
-  "9+ devices": "Growing office set"
-};
-
 function enrichFlowIssue(issue, category) {
   const base = issue || {};
-  const catId = category ? category.id : "";
-  const meta = FLOW_ISSUE_META[catId + ":" + base.id] || FLOW_ISSUE_META[base.id] || {};
   const catKey = category ? (category.icon || category.id || "") : "";
-  const price = base.price || meta.price || FLOW_CAT_PRICE[catKey] || FLOW_CAT_PRICE[base.id] || "₹499";
-  const name = base.name || meta.name || "Service package";
-  const description = base.description || meta.description ||
+  const price = base.price || "";
+  const name = base.name || "Service package";
+  const description = base.description ||
     ("Doorstep visit in Jaipur for " + name + ". Final amount after on-site check.");
   const features = Array.isArray(base.features)
     ? base.features.map((item) => String(item || "").trim()).filter(Boolean)
@@ -846,11 +288,11 @@ function enrichFlowIssue(issue, category) {
     name: name,
     price: price,
     description: description,
-    duration: base.duration || meta.duration || "45–90 mins",
-    badge: base.badge || meta.badge || "",
-    rating: base.rating || meta.rating || "",
-    reviews: base.reviews || meta.reviews || "",
-    imageUrl: base.imageUrl || base.image || meta.imageUrl || "",
+    duration: base.duration || "45–90 mins",
+    badge: base.badge || "",
+    rating: base.rating || "",
+    reviews: base.reviews || "",
+    imageUrl: base.imageUrl || base.image || "",
     features: features
   };
 }
@@ -1077,23 +519,35 @@ function brandNamesForGroups(groups, fallback) {
     .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0) || String(a.name).localeCompare(String(b.name)))
     .map((row) => row.name)
     .filter(Boolean);
-  if (!names.length) return fallback.slice();
+  if (!names.length) return Array.isArray(fallback) ? fallback.slice() : [];
   // Keep "Other" last when present.
   const other = names.filter((n) => /^other$/i.test(n));
   const rest = names.filter((n) => !/^other$/i.test(n));
   return rest.concat(other);
 }
 
+function resolveFlowBrands(meta) {
+  const info = meta || {};
+  if (Array.isArray(info.choiceOptions) && info.choiceOptions.length) {
+    return info.choiceOptions.slice();
+  }
+  if (Array.isArray(info.brandGroups) && info.brandGroups.length) {
+    return brandNamesForGroups(info.brandGroups, []);
+  }
+  return [];
+}
+
 function applyCmsBrandsToFlows() {
-  if (serviceFlows["Laptop Services"]) {
-    serviceFlows["Laptop Services"].brands = brandNamesForGroups(["laptop"], LAPTOP_BRANDS);
-  }
-  if (serviceFlows["Computer Services"]) {
-    serviceFlows["Computer Services"].brands = brandNamesForGroups(["desktop", "laptop"], DESKTOP_BRANDS);
-  }
-  if (serviceFlows["Printer Services"]) {
-    serviceFlows["Printer Services"].brands = brandNamesForGroups(["printer"], PRINTER_BRANDS);
-  }
+  Object.keys(serviceFlows).forEach((key) => {
+    const flow = serviceFlows[key];
+    if (!flow) return;
+    const meta = cmsServiceMeta[key] || {};
+    const brands = resolveFlowBrands(meta);
+    if (brands.length) flow.brands = brands;
+    if (meta.brandLabel) flow.brandLabel = meta.brandLabel;
+    if (meta.flowTitle) flow.title = meta.flowTitle;
+    if (meta.flowLead) flow.lead = meta.flowLead;
+  });
 }
 
 function hydrateCmsBrands(list) {
@@ -1139,313 +593,8 @@ async function fetchCmsBrands() {
   }
 }
 
-const serviceFlows = {
-  "Laptop Services": {
-    title: "Laptop Repair",
-    lead: "Choose a package — starting prices for doorstep visits in Jaipur",
-    brandLabel: "Choose your laptop brand",
-    brands: LAPTOP_BRANDS,
-    sections: [{
-      title: "Popular packages",
-      items: [
-        flowItem("screen", "Screen", "screen", [
-          { id: "lines", name: "Screen lines & banding repair" },
-          { id: "crack", name: "Cracked screen replacement" },
-          { id: "dim", name: "Dim or flickering display repair" },
-          { id: "blank", name: "No display / black screen check" }
-        ]),
-        flowItem("battery", "Battery", "battery", [
-          { id: "not-charge", name: "Laptop not charging" },
-          { id: "drain", name: "Battery draining fast" },
-          { id: "swollen", name: "Swollen battery replacement" },
-          { id: "replace", name: "Battery replacement service" }
-        ]),
-        flowItem("heating", "Heating", "heating", [
-          { id: "overheat", name: "Overheating & thermal service" },
-          { id: "fan-noise", name: "Loud fan noise repair" },
-          { id: "shutdown", name: "Shuts down when hot" },
-          { id: "cleaning", name: "Dust cleaning + thermal paste" }
-        ]),
-        flowItem("keyboard", "Keyboard", "keyboard", [
-          { id: "keys", name: "Keyboard keys not working" },
-          { id: "spill", name: "Liquid spill cleanup" },
-          { id: "replace-kb", name: "Full keyboard replacement" }
-        ]),
-        flowItem("charging", "Charging", "charging", [
-          { id: "port", name: "Charging port repair" },
-          { id: "adapter", name: "Charger / adapter check" },
-          { id: "intermittent", name: "Charges only at an angle" }
-        ]),
-        flowItem("performance", "Slow PC", "performance", [
-          { id: "slow", name: "Slow laptop speed-up" },
-          { id: "virus", name: "Virus & malware cleanup" },
-          { id: "upgrade", name: "SSD / RAM upgrade" },
-          { id: "os", name: "OS reinstall & setup" }
-        ])
-      ]
-    }]
-  },
-  "Apple Services": {
-    title: "MacBook Repair",
-    lead: "Choose a package — starting prices for doorstep visits in Jaipur",
-    brandLabel: "Choose your Apple device",
-    brands: ["MacBook Air", "MacBook Pro", "iMac", "Mac mini", "Other"],
-    sections: [{
-      title: "Popular packages",
-      items: [
-        flowItem("screen", "Screen", "screen", [
-          { id: "lines", name: "Screen lines & banding repair" },
-          { id: "crack", name: "Cracked screen replacement" },
-          { id: "flexgate", name: "MacBook flexgate / stage-light repair" },
-          { id: "blank", name: "No display / black screen check" }
-        ]),
-        flowItem("battery", "Battery", "battery", [
-          { id: "drain", name: "Battery draining fast" },
-          { id: "not-charge", name: "Laptop not charging" },
-          { id: "service", name: "Mac battery health service" }
-        ]),
-        flowItem("heating", "Heating", "heating", [
-          { id: "overheat", name: "Overheating & thermal service" },
-          { id: "fan", name: "Constant fan noise repair" },
-          { id: "throttle", name: "Slows down when warm" }
-        ]),
-        flowItem("keyboard", "Keyboard", "keyboard", [
-          { id: "keys", name: "Keyboard keys not working" },
-          { id: "butterfly", name: "MacBook keyboard replacement" }
-        ]),
-        flowItem("ports", "Ports", "ports", [
-          { id: "usb-c", name: "USB-C / MagSafe port repair" },
-          { id: "audio", name: "Audio / headphone port repair" }
-        ]),
-        flowItem("software", "Software", "software", [
-          { id: "slow", name: "Slow laptop speed-up" },
-          { id: "update", name: "macOS update & setup" },
-          { id: "data", name: "Data backup & transfer" }
-        ])
-      ]
-    }]
-  },
-  "Computer Services": {
-    title: "Computer Repair",
-    lead: "Choose a package — starting prices for doorstep visits in Jaipur",
-    brandLabel: "Choose your PC brand",
-    brands: DESKTOP_BRANDS,
-    sections: [{
-      title: "Popular issues",
-      items: [
-        flowItem("performance", "Slow PC", "performance", [
-          { id: "slow", name: "Very slow / hanging" },
-          { id: "boot", name: "Slow startup" },
-          { id: "upgrade", name: "SSD / RAM upgrade" }
-        ]),
-        flowItem("software", "Software", "software", [
-          { id: "os", name: "Windows install" },
-          { id: "virus", name: "Virus cleanup" },
-          { id: "drivers", name: "Drivers / updates" }
-        ]),
-        flowItem("heating", "Heating", "heating", [
-          { id: "overheat", name: "Overheating" },
-          { id: "fan", name: "Fan noise" },
-          { id: "cleaning", name: "Dust cleaning" }
-        ]),
-        flowItem("ports", "Ports", "ports", [
-          { id: "usb", name: "USB not working" },
-          { id: "display", name: "Display port / HDMI" }
-        ]),
-        flowItem("audio", "Audio", "audio", [
-          { id: "speaker", name: "No sound" },
-          { id: "mic", name: "Mic issue" }
-        ]),
-        flowItem("other", "Other", "other", [
-          { id: "power", name: "No power" },
-          { id: "data", name: "Data recovery" },
-          { id: "general", name: "General diagnosis" }
-        ])
-      ]
-    }]
-  },
-  "CCTV Services": {
-    title: "CCTV Installation",
-    lead: "Install, repair or AMC — starting prices shown up front",
-    brandLabel: "Where do you need it?",
-    brands: PLACE_TYPES,
-    sections: [{
-      title: "Choose service",
-      items: [
-        flowItem("install", "New install", "install", [
-          { id: "home", name: "Home cameras" },
-          { id: "shop", name: "Shop / office" },
-          { id: "multi", name: "Multi-camera setup" }
-        ]),
-        flowItem("viewing", "Phone viewing", "viewing", [
-          { id: "setup", name: "App / remote viewing" },
-          { id: "not-work", name: "Not connecting" }
-        ]),
-        flowItem("repair", "Repair", "repair", [
-          { id: "no-video", name: "No video / blank" },
-          { id: "night", name: "Night vision issue" },
-          { id: "dvr", name: "DVR / NVR problem" }
-        ]),
-        flowItem("wiring", "Wiring", "wiring", [
-          { id: "cable", name: "Cable / power issue" },
-          { id: "shift", name: "Camera shift / re-aim" }
-        ]),
-        flowItem("add", "Add camera", "add", [
-          { id: "extra", name: "Add extra camera" },
-          { id: "upgrade", name: "Upgrade system" }
-        ]),
-        flowItem("amc", "AMC check", "cctv-amc", [
-          { id: "health", name: "Health check visit" },
-          { id: "clean", name: "Cleaning + tune-up" }
-        ])
-      ]
-    }]
-  },
-  "Custom PC Build": {
-    title: "Custom PC Build",
-    lead: "Tell us the use — budget and build help with clear starting fees",
-    brandLabel: "What's your budget?",
-    brands: ["Under ₹40k", "₹40k–70k", "₹70k–1L", "Above ₹1L"],
-    sections: [{
-      title: "What do you need?",
-      items: [
-        flowItem("gaming", "Gaming PC", "gaming", [
-          { id: "esports", name: "Esports / 1080p" },
-          { id: "aaa", name: "High settings / 1440p" },
-          { id: "stream", name: "Gaming + streaming" }
-        ]),
-        flowItem("office", "Office PC", "office-pc", [
-          { id: "basic", name: "Office / browsing" },
-          { id: "accounts", name: "Accounts / billing" }
-        ]),
-        flowItem("edit", "Editing PC", "edit", [
-          { id: "video", name: "Video editing" },
-          { id: "design", name: "Design / CAD" }
-        ]),
-        flowItem("upgrade", "Upgrade", "upgrade", [
-          { id: "gpu", name: "GPU upgrade" },
-          { id: "storage", name: "SSD / RAM" }
-        ]),
-        flowItem("assemble", "Assemble", "assemble", [
-          { id: "parts", name: "I have parts" },
-          { id: "full", name: "Full build for me" }
-        ]),
-        flowItem("advice", "Advice", "advice", [
-          { id: "list", name: "Parts list help" },
-          { id: "budget", name: "Best for budget" }
-        ])
-      ]
-    }]
-  },
-  "Printer Services": {
-    title: "Printer Repair",
-    lead: "Setup, jams, ink and quality — starting prices for Jaipur",
-    brandLabel: "Choose printer brand",
-    brands: PRINTER_BRANDS,
-    sections: [{
-      title: "Popular issues",
-      items: [
-        flowItem("setup", "Setup", "setup", [
-          { id: "wifi", name: "Wi-Fi setup" },
-          { id: "cable", name: "USB / network setup" },
-          { id: "share", name: "Share on network" }
-        ]),
-        flowItem("quality", "Print quality", "quality", [
-          { id: "lines", name: "Lines / faded print" },
-          { id: "color", name: "Colour issue" },
-          { id: "blank", name: "Blank pages" }
-        ]),
-        flowItem("jam", "Paper jam", "jam", [
-          { id: "jam", name: "Paper jam" },
-          { id: "feed", name: "Not picking paper" }
-        ]),
-        flowItem("ink", "Ink / toner", "ink", [
-          { id: "refill", name: "Refill / replace" },
-          { id: "chip", name: "Cartridge not detected" }
-        ]),
-        flowItem("error", "Error", "error", [
-          { id: "offline", name: "Shows offline" },
-          { id: "driver", name: "Driver problem" }
-        ]),
-        flowItem("service", "Service", "service", [
-          { id: "clean", name: "Deep clean" },
-          { id: "repair", name: "Repair visit" }
-        ])
-      ]
-    }]
-  },
-  "Wifi Services": {
-    title: "Wi-Fi & Network",
-    lead: "Slow Wi-Fi, router setup and coverage — priced for doorstep visits",
-    brandLabel: "Where is the network?",
-    brands: PLACE_TYPES,
-    sections: [{
-      title: "Choose issue",
-      items: [
-        flowItem("slow", "Slow Wi-Fi", "slow", [
-          { id: "speed", name: "Slow speed" },
-          { id: "drop", name: "Keeps dropping" },
-          { id: "range", name: "Weak in rooms" }
-        ]),
-        flowItem("setup", "Router setup", "router-setup", [
-          { id: "new", name: "New router setup" },
-          { id: "isp", name: "ISP / fibre setup" }
-        ]),
-        flowItem("extend", "Extend", "extend", [
-          { id: "mesh", name: "Mesh / extender" },
-          { id: "ap", name: "Access point" }
-        ]),
-        flowItem("devices", "Devices", "devices", [
-          { id: "printer", name: "Printer on Wi-Fi" },
-          { id: "tv", name: "TV / CCTV connect" }
-        ]),
-        flowItem("secure", "Security", "secure", [
-          { id: "password", name: "Password / guests" },
-          { id: "unknown", name: "Unknown devices" }
-        ]),
-        flowItem("repair", "Repair", "wifi-repair", [
-          { id: "reboot", name: "Router keeps restarting" },
-          { id: "dead", name: "No internet light" }
-        ])
-      ]
-    }]
-  },
-  "AMC Services": {
-    title: "AMC Plans",
-    lead: "Year-round care with clear starting plan prices",
-    brandLabel: "How many devices?",
-    brands: ["1–3 devices", "4–8 devices", "9+ devices", "Not sure"],
-    sections: [{
-      title: "Choose plan type",
-      items: [
-        flowItem("home", "Home AMC", "home", [
-          { id: "basic", name: "Basic yearly care" },
-          { id: "priority", name: "Priority visits" }
-        ]),
-        flowItem("office", "Office AMC", "office-amc", [
-          { id: "small", name: "Small office" },
-          { id: "multi", name: "Multi-desk setup" }
-        ]),
-        flowItem("laptop", "Laptop AMC", "laptop", [
-          { id: "single", name: "One laptop" },
-          { id: "family", name: "Family laptops" }
-        ]),
-        flowItem("printer", "Printer AMC", "printer", [
-          { id: "one", name: "Single printer" },
-          { id: "fleet", name: "Office printers" }
-        ]),
-        flowItem("cctv", "CCTV AMC", "cctv", [
-          { id: "check", name: "Quarterly check" },
-          { id: "full", name: "Full maintenance" }
-        ]),
-        flowItem("custom", "Custom", "custom", [
-          { id: "mix", name: "Mixed devices" },
-          { id: "call", name: "Talk to us first" }
-        ])
-      ]
-    }]
-  }
-};
+/** Booking flows are built only from CMS (Service → Category → Sub service). */
+const serviceFlows = {};
 
 function flowCategories(flow) {
   if (!flow) return [];
@@ -2183,29 +1332,44 @@ function hydrateCmsServices() {
         points: Array.isArray(item.features) ? item.features : [],
         imageUrl: item.imageUrl || ""
       };
+      cmsServiceMeta[item.name] = {
+        flowTitle: item.flowTitle || "",
+        flowLead: item.flowLead || "",
+        brandLabel: item.brandLabel || "",
+        brandGroups: Array.isArray(item.brandGroups) ? item.brandGroups : [],
+        choiceOptions: Array.isArray(item.choiceOptions) ? item.choiceOptions : []
+      };
       const aliases = [
         item.slug,
         item.category && item.category.name,
         item.category && item.category.slug,
-        item.category && item.category.pickerLabel
+        item.category && item.category.pickerLabel,
+        item.flowTitle
       ];
-      const existing = serviceFlows[item.name];
-      const cmsFlow = normalizeFlowFromCms(item.flow, item.name);
-      let flow = existing || cmsFlow || null;
-      if (cmsFlow) {
-        // Keep built-in Screen/Battery/Heating photo tiles when CMS only has thin feature bullets.
-        if (existing && countFlowPackageItems(cmsFlow) < countFlowPackageItems(existing)) {
-          flow = existing;
-        } else {
-          flow = cmsFlow;
-        }
-      }
+      const meta = cmsServiceMeta[item.name];
+      let flow = normalizeFlowFromCms(item.flow, item.name);
       if (Array.isArray(item.subServices) && item.subServices.length) {
-        flow = mergeCmsSubServicesIntoFlow(flow || existing || null, item.subServices, item.name);
+        flow = mergeCmsSubServicesIntoFlow(flow, item.subServices, item.name);
       }
-      if (!flow) return;
+      if (!flow) {
+        flow = {
+          title: meta.flowTitle || item.name,
+          lead: meta.flowLead || "",
+          brandLabel: meta.brandLabel || "Select option",
+          brands: resolveFlowBrands(meta),
+          sections: [{ title: "Popular packages", items: [] }]
+        };
+      } else {
+        flow.title = meta.flowTitle || flow.title || item.name;
+        flow.lead = meta.flowLead || flow.lead || "";
+        flow.brandLabel = meta.brandLabel || flow.brandLabel || "Select option";
+        const brands = resolveFlowBrands(meta);
+        flow.brands = brands.length ? brands : (Array.isArray(flow.brands) ? flow.brands : []);
+      }
+      if (!countFlowPackageItems(flow)) return;
       registerServiceFlow(item.name, flow, aliases);
     });
+    applyCmsBrandsToFlows();
   } catch (error) {
     console.warn("cms services hydrate failed", error);
   }

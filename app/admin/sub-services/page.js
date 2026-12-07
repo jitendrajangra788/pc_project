@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import CmsShell from "@/components/CmsShell";
 import SubServicesDesk from "@/components/SubServicesDesk";
 import {
-  ensureNestedPackagesOnSubServices,
+  ensureCmsFlowCatalog,
   ensureSubServicesFromServices,
   serializeSubService
 } from "@/lib/sub-services";
@@ -26,7 +26,7 @@ export default async function AdminSubServicesPage({ searchParams }) {
   const defaultServiceId = String(params?.serviceId || "").trim();
 
   await ensureSubServicesFromServices();
-  await ensureNestedPackagesOnSubServices();
+  await ensureCmsFlowCatalog();
   const items = await prisma.subService.findMany({
     include: { service: { select: { id: true, name: true, slug: true } } },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }]
@@ -38,12 +38,12 @@ export default async function AdminSubServicesPage({ searchParams }) {
 
   return (
     <CmsShell
-      title="Sub Categories"
-      lead="Service → Sub Category (Screen, Battery…) → Packages (cracked screen, lines…). Edit nested packages inside each Sub Category."
+      title="Categories"
+      lead="Tier 2 — Screen, Battery, Heating under each Service. Tier 3 (Cracked screen…) is under Sub Services / nested packages. Brands on Service + Brands desk."
       actions={
         <>
-          <Link className="cms-btn cms-btn-ghost" href="/admin/categories">
-            Categories
+          <Link className="cms-btn cms-btn-ghost" href="/admin/packages">
+            Sub Services
           </Link>
           <Link className="cms-btn cms-btn-primary" href="/admin/sub-services?create=1">
             + Add

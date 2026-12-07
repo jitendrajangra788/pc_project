@@ -75,6 +75,12 @@ model Service {
   duration         String?
   featuresJson     String       @default("[]")
   flowJson         String       @default("")
+  // Booking flow copy + brand step (CMS-driven; no public hardcode).
+  flowTitle        String?
+  flowLead         String?
+  brandLabel       String?
+  brandGroupsJson  String       @default("[]")
+  choiceOptionsJson String      @default("[]")
   available        Boolean      @default(true)
   showOnHomepage   Boolean      @default(true)
   status           String       @default("PUBLISHED")
