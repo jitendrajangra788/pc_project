@@ -37,24 +37,15 @@ export default function AdminLoginForm() {
   return (
     <div className="cms-login">
       <aside className="cms-login-visual" aria-hidden="true">
-        <div className="cms-login-brand-mark">
-          <img src="/images/logo.png" alt="" />
-          <span>
-            <strong>SKYPC</strong>
-            <small>Admin</small>
-          </span>
+        <div className="cms-login-hero">
+          <img className="cms-login-hero-laptop" src="/images/laptop-repair.jpg" alt="" />
+          <span className="cms-login-orb cms-login-orb-a" />
+          <span className="cms-login-orb cms-login-orb-b" />
+          <span className="cms-login-orb cms-login-orb-c" />
+          <div className="cms-login-chip cms-login-chip-a">Signed</div>
+          <div className="cms-login-chip cms-login-chip-b">Secure</div>
+          <div className="cms-login-chip cms-login-chip-c">Team access</div>
         </div>
-        <div className="cms-login-copy">
-          <p className="cms-login-eyebrow">Partner desk</p>
-          <h1>Manage Jaipur bookings &amp; site content.</h1>
-          <p>One place for homepage, services, media and doorstep requests.</p>
-          <ul className="cms-login-points">
-            <li>Publish homepage live</li>
-            <li>Update services fast</li>
-            <li>Track new bookings</li>
-          </ul>
-        </div>
-        <p className="cms-login-visual-foot">SKYPC · Durgapura, Jaipur</p>
       </aside>
 
       <div className="cms-login-panel">
@@ -62,37 +53,44 @@ export default function AdminLoginForm() {
           <div className="cms-login-brand">
             <img src="/images/logo.png" alt="" />
             <div>
-              <p className="cms-login-eyebrow cms-login-eyebrow-dark">SKYPC CMS</p>
-              <strong>Admin sign in</strong>
+              <strong>SKYPC CMS</strong>
             </div>
           </div>
 
-          <h1>Welcome back</h1>
-          <p className="cms-login-lead">Sign in to publish content and manage bookings.</p>
+          <h1>Sign in</h1>
+
+          <button type="button" className="cms-login-oauth" disabled>
+            <span>G</span>
+            Sign in with Google
+          </button>
+          <button type="button" className="cms-login-oauth" disabled>
+            <span>S</span>
+            Sign in with SSO
+          </button>
+
+          <div className="cms-login-divider"><span>Use email</span></div>
 
           {error ? <p className="cms-error" role="alert">{error}</p> : null}
 
           <label className="cms-field">
-            <span>Email</span>
             <input
               type="email"
               autoComplete="username"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="you@skypc.in"
+              placeholder="E-mail"
               required
             />
           </label>
 
           <label className="cms-field">
-            <span>Password</span>
             <div className="cms-password-wrap">
               <input
                 type={showPassword ? "text" : "password"}
                 autoComplete="current-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                placeholder="Enter password"
+                placeholder="Password"
                 required
               />
               <button
@@ -107,11 +105,11 @@ export default function AdminLoginForm() {
           </label>
 
           <button className="cms-btn cms-btn-primary cms-login-submit" type="submit" disabled={loading}>
-            {loading ? "Signing in…" : "Sign in"}
+            {loading ? "Signing in…" : "Continue"}
           </button>
 
           <div className="cms-login-footer">
-            <a href="/">← Back to website</a>
+            <a href="/">Back to website</a>
             <span>Secure admin access</span>
           </div>
         </form>
