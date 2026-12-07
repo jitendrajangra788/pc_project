@@ -425,7 +425,7 @@ export default function SubServicesDesk({
                 <p className="cms-muted" style={{ margin: "0 0 12px" }}>
                   Price Sub Services (packages) pe set hogi — Categories pe nahi.
                 </p>
-                <div className="cms-split-2">
+                <div className="cms-split-3">
                   <label className="cms-field">
                     Duration (optional)
                     <input value={editing.duration || ""} onChange={(e) => setEditing((p) => ({ ...p, duration: e.target.value }))} placeholder="45–90 mins" />
