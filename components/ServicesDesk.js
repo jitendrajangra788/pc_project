@@ -322,7 +322,7 @@ export default function ServicesDesk({ initialItems = [], categories = [], openC
           <aside className="cms-drawer" aria-label="Service editor">
             <div className="cms-drawer-head">
               <div>
-                <p className="cms-kicker">{editing.id ? "Update service" : "New service"}</p>
+                <p className="cms-kicker">{editing.id ? "Tier 1 · Service" : "New · Service"}</p>
                 <h2>{editing.id ? "Edit service" : "Add service"}</h2>
               </div>
               <button type="button" className="cms-icon-btn" onClick={closeEditor} aria-label="Close">
@@ -429,11 +429,14 @@ export default function ServicesDesk({ initialItems = [], categories = [], openC
                 </label>
               </div>
               <div className="cms-form-section cms-span-2">
-                <p className="cms-form-section-title">Pricing & status</p>
+                <p className="cms-form-section-title">Homepage card & status</p>
+                <p className="cms-muted" style={{ marginTop: 0 }}>
+                  Yeh “from” price homepage / service card ke liye hai. Booking package price Sub Services pe set hoti hai.
+                </p>
                 <div className="cms-split-3">
                   <label className="cms-field">
-                    Starting price
-                    <input value={editing.startingPrice || ""} onChange={(e) => setEditing((p) => ({ ...p, startingPrice: e.target.value }))} />
+                    Homepage from-price
+                    <input value={editing.startingPrice || ""} onChange={(e) => setEditing((p) => ({ ...p, startingPrice: e.target.value }))} placeholder="₹599" />
                   </label>
                   <label className="cms-field">
                     Duration

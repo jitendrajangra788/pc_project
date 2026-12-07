@@ -124,6 +124,10 @@ export default function PackagesDesk({ initialSubServices = [] }) {
       setError("Parent category (Screen / Battery…) is required");
       return;
     }
+    if (!String(editing.price || "").trim()) {
+      setError("Price is required on Sub Services");
+      return;
+    }
     const parent = subs.find((s) => s.id === editing.subServiceId);
     if (!parent) {
       setError("Parent category not found");
@@ -295,7 +299,7 @@ export default function PackagesDesk({ initialSubServices = [] }) {
           <aside className="cms-drawer" aria-label="Sub service editor">
             <div className="cms-drawer-head">
               <div>
-                <p className="cms-kicker">{isNew ? "New" : "Update"}</p>
+                <p className="cms-kicker">{isNew ? "Tier 3 · Sub Service" : "Update · Sub Service"}</p>
                 <h2>{isNew ? "Add sub service" : "Edit sub service"}</h2>
               </div>
               <button type="button" className="cms-icon-btn" onClick={closeEditor} aria-label="Close">
@@ -327,12 +331,12 @@ export default function PackagesDesk({ initialSubServices = [] }) {
                 </label>
                 <div className="cms-split-3">
                   <label className="cms-field">
-                    Price
-                    <input value={editing.price || ""} onChange={(e) => setEditing((p) => ({ ...p, price: e.target.value }))} />
+                    Price (required)
+                    <input value={editing.price || ""} onChange={(e) => setEditing((p) => ({ ...p, price: e.target.value }))} placeholder="₹2,999" />
                   </label>
                   <label className="cms-field">
                     Duration
-                    <input value={editing.duration || ""} onChange={(e) => setEditing((p) => ({ ...p, duration: e.target.value }))} />
+                    <input value={editing.duration || ""} onChange={(e) => setEditing((p) => ({ ...p, duration: e.target.value }))} placeholder="45–90 mins" />
                   </label>
                   <label className="cms-field">
                     Badge

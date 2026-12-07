@@ -32,7 +32,7 @@ export default async function AdminPackagesPage() {
   return (
     <CmsShell
       title="Sub Services"
-      lead="Tier 3 — Cracked screen, lines & banding, dim display… under each Category (Screen). Brands stay on Service + Brands desk."
+      lead="Tier 3 — Cracked screen, Esports… with price, duration, image & SEO. Parent = Category (Screen)."
       actions={
         <>
           <Link className="cms-btn cms-btn-ghost" href="/admin/sub-services">

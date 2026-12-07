@@ -37,7 +37,7 @@ export default async function AdminServicesPage({ searchParams }) {
   return (
     <CmsShell
       title="All Services"
-      lead="Tier 1 — Laptop, Desktop, CCTV… Upload images, set homepage visibility, then manage Categories and Sub Services."
+      lead="Tier 1 — Laptop / Desktop… + brands/flow. Homepage from-price yahan; booking price Sub Services pe."
       actions={
         <>
           <Link className="cms-btn cms-btn-ghost" href="/admin/sub-services">

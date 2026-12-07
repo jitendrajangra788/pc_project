@@ -1,61 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CmsImageField from "@/components/CmsImageField";
-import CmsSeoFields from "@/components/CmsSeoFields";
 import CmsStatusRow from "@/components/CmsStatusRow";
 
-function blankPackage() {
-  return {
-    id: "",
-    name: "",
-    slug: "",
-    price: "",
-    duration: "45–90 mins",
-    description: "",
-    imageUrl: "",
-    badge: "",
-    rating: "",
-    reviews: "",
-    featuresText: "",
-    seoTitle: "",
-    seoDescription: "",
-    h1: "",
-    h2: "",
-    h3: "",
-    canonicalUrl: "",
-    noIndex: false,
-    schemaJson: ""
-  };
-}
-
-function packagesFromItem(item) {
-  const fallbackImage = item?.imageUrl || "";
-  return (Array.isArray(item?.packages) ? item.packages : []).map((pkg) => ({
-    id: pkg.id || "",
-    name: pkg.name || "",
-    slug: pkg.slug || "",
-    price: pkg.price || "",
-    duration: pkg.duration || "45–90 mins",
-    description: pkg.description || "",
-    imageUrl: pkg.imageUrl || fallbackImage || "",
-    badge: pkg.badge || "",
-    rating: pkg.rating || "",
-    reviews: pkg.reviews || "",
-    featuresText: Array.isArray(pkg.features) ? pkg.features.join("\n") : "",
-    seoTitle: pkg.seoTitle || "",
-    seoDescription: pkg.seoDescription || "",
-    h1: pkg.h1 || "",
-    h2: pkg.h2 || "",
-    h3: pkg.h3 || "",
-    canonicalUrl: pkg.canonicalUrl || "",
-    noIndex: Boolean(pkg.noIndex),
-    schemaJson: pkg.schemaJson || ""
-  }));
-}
-
-function blankSubService(serviceId = "") {
+/**
+ * Tier 2 — Categories (Screen, Battery, Heating…)
+ * Needs: parent service, name, tile image, sort, status
+ * Does NOT need: price, duration, gallery, package editor (those live on Sub Services)
+ */
+function blankCategory(serviceId = "") {
   return {
     id: "",
     serviceId,
@@ -91,9 +47,6 @@ export default function SubServicesDesk({
   const router = useRouter();
   const [items, setItems] = useState(initialItems);
   const [editing, setEditing] = useState(null);
-  const [featuresText, setFeaturesText] = useState("");
-  const [packageRows, setPackageRows] = useState([]);
-  const [galleryUrls, setGalleryUrls] = useState([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -135,38 +88,21 @@ export default function SubServicesDesk({
   }, [items, q]);
 
   function startCreate() {
-    setEditing(blankSubService(defaultServiceId));
-    setFeaturesText("");
-    setPackageRows([]);
-    setGalleryUrls([]);
+    setEditing(blankCategory(defaultServiceId));
     setMessage("");
     setError("");
   }
 
   function startEdit(item) {
     setEditing({
-      ...blankSubService(),
+      ...blankCategory(),
       ...item,
       gallery: Array.isArray(item.gallery) ? item.gallery : [],
-      packages: Array.isArray(item.packages) ? item.packages : []
+      packages: Array.isArray(item.packages) ? item.packages : [],
+      features: Array.isArray(item.features) ? item.features : []
     });
-    setFeaturesText((item.features || []).join("\n"));
-    setPackageRows(packagesFromItem(item));
-    setGalleryUrls(Array.isArray(item.gallery) ? item.gallery : []);
     setMessage("");
     setError("");
-  }
-
-  function updatePackageRow(index, patch) {
-    setPackageRows((prev) => prev.map((row, i) => (i === index ? { ...row, ...patch } : row)));
-  }
-
-  function addPackageRow() {
-    setPackageRows((prev) => [...prev, blankPackage()]);
-  }
-
-  function removePackageRow(index) {
-    setPackageRows((prev) => prev.filter((_, i) => i !== index));
   }
 
   async function save() {
@@ -178,43 +114,22 @@ export default function SubServicesDesk({
       setError("Parent service is required");
       return;
     }
+    if (!editing.imageUrl) {
+      setError("Category tile image is required");
+      return;
+    }
     setBusy(true);
     setError("");
     setMessage("");
     const isNew = !editing.id;
+    // Preserve nested Sub Services; do not edit price/packages here.
     const payload = {
       ...editing,
-      features: featuresText
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean),
-      gallery: galleryUrls.filter(Boolean),
-      packages: packageRows
-        .filter((row) => String(row.name || "").trim())
-        .map((row) => ({
-          id: row.id,
-          name: row.name,
-          slug: row.slug,
-          price: row.price,
-          duration: row.duration,
-          description: row.description,
-          imageUrl: row.imageUrl || editing.imageUrl || "",
-          badge: row.badge,
-          rating: row.rating,
-          reviews: row.reviews,
-          features: String(row.featuresText || "")
-            .split("\n")
-            .map((line) => line.trim())
-            .filter(Boolean),
-          seoTitle: row.seoTitle,
-          seoDescription: row.seoDescription,
-          h1: row.h1,
-          h2: row.h2,
-          h3: row.h3,
-          canonicalUrl: row.canonicalUrl,
-          noIndex: Boolean(row.noIndex),
-          schemaJson: row.schemaJson
-        }))
+      price: "",
+      duration: "",
+      features: Array.isArray(editing.features) ? editing.features : [],
+      gallery: Array.isArray(editing.gallery) ? editing.gallery : [],
+      packages: Array.isArray(editing.packages) ? editing.packages : []
     };
     const response = await fetch("/api/cms/sub-services", {
       method: isNew ? "POST" : "PUT",
@@ -231,10 +146,7 @@ export default function SubServicesDesk({
       if (isNew) return [data.item, ...prev];
       return prev.map((row) => (row.id === data.item.id ? data.item : row));
     });
-    setEditing({ ...blankSubService(), ...data.item });
-    setFeaturesText((data.item.features || []).join("\n"));
-    setPackageRows(packagesFromItem(data.item));
-    setGalleryUrls(data.item.gallery || []);
+    setEditing({ ...blankCategory(), ...data.item });
     setMessage(isNew ? "Category created" : "Category updated");
     router.refresh();
   }
@@ -256,6 +168,8 @@ export default function SubServicesDesk({
     router.refresh();
   }
 
+  const packageCount = Array.isArray(editing?.packages) ? editing.packages.length : 0;
+
   return (
     <div className="cms-blog-desk">
       <article className="cms-card cms-card-flush">
@@ -264,7 +178,7 @@ export default function SubServicesDesk({
             {filtered.length} categor{filtered.length === 1 ? "y" : "ies"}
           </p>
           <div className="cms-table-toolbar-right">
-            <input type="search" placeholder="Search categories…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input type="search" placeholder="Search Screen, Battery…" value={q} onChange={(e) => setQ(e.target.value)} />
             <button type="button" className="cms-btn cms-btn-primary" onClick={startCreate}>
               + Add Category
             </button>
@@ -279,7 +193,7 @@ export default function SubServicesDesk({
               <tr>
                 <th>Image</th>
                 <th>Category</th>
-                <th>Parent</th>
+                <th>Parent service</th>
                 <th>Sub services</th>
                 <th>Status</th>
                 <th style={{ textAlign: "right" }}>Actions</th>
@@ -290,7 +204,9 @@ export default function SubServicesDesk({
                 <tr>
                   <td colSpan={6}>
                     <div className="cms-empty">
-                      <p style={{ margin: "0 0 12px" }}>No categories yet. Add Screen / Battery under Laptop Services, then add Sub Services with price.</p>
+                      <p style={{ margin: "0 0 12px" }}>
+                        Add categories like Screen / Battery. Price Sub Services page pe add hogi.
+                      </p>
                       <button type="button" className="cms-btn cms-btn-primary" onClick={startCreate}>
                         + Add Category
                       </button>
@@ -348,7 +264,7 @@ export default function SubServicesDesk({
           <aside className="cms-drawer" aria-label="Category editor">
             <div className="cms-drawer-head">
               <div>
-                <p className="cms-kicker">{editing.id ? "Update" : "New"}</p>
+                <p className="cms-kicker">{editing.id ? "Tier 2 · Category" : "New · Category"}</p>
                 <h2>{editing.id ? "Edit category" : "Add category"}</h2>
               </div>
               <button type="button" className="cms-icon-btn" onClick={closeEditor} aria-label="Close">
@@ -358,6 +274,7 @@ export default function SubServicesDesk({
             <div className="cms-drawer-body cms-form-grid">
               {error ? <p className="cms-error cms-span-2">{error}</p> : null}
               {message ? <p className="cms-success cms-span-2">{message}</p> : null}
+
               <div className="cms-form-section cms-span-2">
                 <p className="cms-form-section-title">Basics</p>
                 <label className="cms-field">
@@ -372,73 +289,49 @@ export default function SubServicesDesk({
                   </select>
                 </label>
                 <label className="cms-field">
-                  Name
+                  Category name
                   <input value={editing.name} onChange={(e) => setEditing((p) => ({ ...p, name: e.target.value }))} placeholder="e.g. Screen" />
                 </label>
                 <label className="cms-field">
                   Slug
-                  <input value={editing.slug || ""} onChange={(e) => setEditing((p) => ({ ...p, slug: e.target.value }))} />
+                  <input value={editing.slug || ""} onChange={(e) => setEditing((p) => ({ ...p, slug: e.target.value }))} placeholder="auto from name if empty" />
                 </label>
                 <label className="cms-field">
-                  Description
-                  <textarea rows={3} value={editing.description || ""} onChange={(e) => setEditing((p) => ({ ...p, description: e.target.value }))} />
+                  Short note (optional)
+                  <textarea
+                    rows={2}
+                    value={editing.description || ""}
+                    onChange={(e) => setEditing((p) => ({ ...p, description: e.target.value }))}
+                    placeholder="Internal / fallback note — not the booking price"
+                  />
                 </label>
               </div>
+
               <div className="cms-form-section cms-span-2">
-                <p className="cms-form-section-title">Media</p>
+                <p className="cms-form-section-title">Tile image</p>
+                <p className="cms-muted" style={{ marginTop: 0 }}>
+                  Booking flow me Screen / Battery tile isi image se dikhti hai.
+                </p>
                 <CmsImageField
-                  label="Main image (tile)"
+                  label="Category image"
                   value={editing.imageUrl}
                   hideUrl
                   hideEmpty={!editing.imageUrl}
                   onChange={(url) => setEditing((p) => ({ ...p, imageUrl: url }))}
-                  pickerTitle="Choose category image"
+                  pickerTitle="Choose category tile image"
                 />
-                <CmsImageField
-                  label="Add to gallery"
-                  value=""
-                  hideUrl
-                  hideEmpty
-                  onChange={(url) => {
-                    if (url) setGalleryUrls((prev) => [...prev, url]);
-                  }}
-                  pickerTitle="Add gallery image"
-                />
-                {galleryUrls.length ? (
-                  <div className="cms-gallery-row">
-                    {galleryUrls.map((url, index) => (
-                      <button
-                        key={`${url}-${index}`}
-                        type="button"
-                        className="cms-gallery-thumb"
-                        title="Remove"
-                        onClick={() => setGalleryUrls((prev) => prev.filter((_, i) => i !== index))}
-                      >
-                        <img src={url} alt="" />
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
               </div>
+
               <div className="cms-form-section cms-span-2">
                 <p className="cms-form-section-title">Status</p>
-                <p className="cms-muted" style={{ margin: "0 0 12px" }}>
-                  Price Sub Services (packages) pe set hogi — Categories pe nahi.
-                </p>
-                <div className="cms-split-3">
-                  <label className="cms-field">
-                    Duration (optional)
-                    <input value={editing.duration || ""} onChange={(e) => setEditing((p) => ({ ...p, duration: e.target.value }))} placeholder="45–90 mins" />
-                  </label>
-                  <label className="cms-field">
-                    Sort
-                    <input
-                      type="number"
-                      value={editing.sortOrder ?? 0}
-                      onChange={(e) => setEditing((p) => ({ ...p, sortOrder: Number(e.target.value) || 0 }))}
-                    />
-                  </label>
-                </div>
+                <label className="cms-field">
+                  Sort order
+                  <input
+                    type="number"
+                    value={editing.sortOrder ?? 0}
+                    onChange={(e) => setEditing((p) => ({ ...p, sortOrder: Number(e.target.value) || 0 }))}
+                  />
+                </label>
                 <CmsStatusRow
                   status={editing.status || "DRAFT"}
                   onStatusChange={(status) => setEditing((p) => ({ ...p, status }))}
@@ -447,147 +340,28 @@ export default function SubServicesDesk({
                       key: "active",
                       label: "Active",
                       checked: String(editing.status || "").toUpperCase() === "PUBLISHED",
-                      onChange: (on) =>
-                        setEditing((p) => ({ ...p, status: on ? "PUBLISHED" : "DRAFT" }))
+                      onChange: (on) => setEditing((p) => ({ ...p, status: on ? "PUBLISHED" : "DRAFT" }))
                     }
                   ]}
                 />
-                <label className="cms-field">
-                  Features (one per line)
-                  <textarea rows={2} value={featuresText} onChange={(e) => setFeaturesText(e.target.value)} />
-                </label>
               </div>
 
               <div className="cms-form-section cms-span-2">
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                  <div>
-                    <p className="cms-form-section-title" style={{ marginBottom: 4 }}>
-                      Sub Services (with price)
-                    </p>
-                    <p className="cms-muted" style={{ margin: 0, fontSize: 13 }}>
-                      Price yahan / Sub Services page pe — category tile pe nahi. Live pe “Choose a package” step.
-                    </p>
-                  </div>
-                  <button type="button" className="cms-btn cms-btn-ghost" onClick={addPackageRow}>
-                    + Add Sub Service
-                  </button>
-                </div>
-
-                {packageRows.length === 0 ? (
-                  <p className="cms-muted" style={{ marginTop: 12 }}>
-                    No sub services yet. For Screen, add cracked screen, lines & banding… with price.
-                  </p>
-                ) : (
-                  <div style={{ display: "grid", gap: 14, marginTop: 12 }}>
-                    {packageRows.map((row, index) => (
-                      <div
-                        key={`pkg-${index}`}
-                        style={{
-                          border: "1px solid var(--cms-border, #e5e7eb)",
-                          borderRadius: 12,
-                          padding: 12,
-                          display: "grid",
-                          gap: 10
-                        }}
-                      >
-                        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
-                          <strong style={{ fontSize: 13 }}>Sub Service {index + 1}</strong>
-                          <button type="button" className="cms-btn cms-btn-danger" style={{ minHeight: 32, padding: "0 10px" }} onClick={() => removePackageRow(index)}>
-                            Remove
-                          </button>
-                        </div>
-                        <label className="cms-field">
-                          Title
-                          <input value={row.name} onChange={(e) => updatePackageRow(index, { name: e.target.value })} placeholder="Cracked screen replacement" />
-                        </label>
-                        <div className="cms-split-3">
-                          <label className="cms-field">
-                            Price
-                            <input value={row.price} onChange={(e) => updatePackageRow(index, { price: e.target.value })} placeholder="₹2,999" />
-                          </label>
-                          <label className="cms-field">
-                            Duration
-                            <input value={row.duration} onChange={(e) => updatePackageRow(index, { duration: e.target.value })} placeholder="45–90 mins" />
-                          </label>
-                          <label className="cms-field">
-                            Badge
-                            <input value={row.badge} onChange={(e) => updatePackageRow(index, { badge: e.target.value })} placeholder="Most booked" />
-                          </label>
-                        </div>
-                        <div className="cms-split-3">
-                          <label className="cms-field">
-                            Rating
-                            <input value={row.rating} onChange={(e) => updatePackageRow(index, { rating: e.target.value })} placeholder="4.7" />
-                          </label>
-                          <label className="cms-field">
-                            Reviews
-                            <input value={row.reviews} onChange={(e) => updatePackageRow(index, { reviews: e.target.value })} placeholder="214" />
-                          </label>
-                          <label className="cms-field">
-                            Id (optional)
-                            <input value={row.id} onChange={(e) => updatePackageRow(index, { id: e.target.value })} placeholder="crack" />
-                          </label>
-                        </div>
-                        <label className="cms-field">
-                          Short description
-                          <input value={row.description} onChange={(e) => updatePackageRow(index, { description: e.target.value })} />
-                        </label>
-                        <label className="cms-field">
-                          Bullets (one per line)
-                          <textarea rows={2} value={row.featuresText} onChange={(e) => updatePackageRow(index, { featuresText: e.target.value })} />
-                        </label>
-                        <CmsImageField
-                          label="Package image"
-                          value={row.imageUrl}
-                          hideUrl
-                          hideEmpty={!row.imageUrl}
-                          onChange={(url) => updatePackageRow(index, { imageUrl: url })}
-                          pickerTitle="Choose package image"
-                        />
-                        <p className="cms-muted" style={{ margin: 0, fontSize: 12 }}>
-                          Full H1/H2/H3 + SEO for this package: edit it under{" "}
-                          <strong>Sub Services</strong> desk.
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="cms-span-2">
-                <CmsSeoFields
-                  slugPrefix="skypc.in/"
-                  value={{
-                    seoTitle: editing.seoTitle,
-                    seoDescription: editing.seoDescription,
-                    slug: editing.slug,
-                    h1: editing.h1,
-                    h2: editing.h2,
-                    h3: editing.h3,
-                    canonicalUrl: editing.canonicalUrl,
-                    noIndex: editing.noIndex,
-                    schemaJson: editing.schemaJson
-                  }}
-                  onChange={(next) =>
-                    setEditing((p) => ({
-                      ...p,
-                      seoTitle: next.seoTitle,
-                      seoDescription: next.seoDescription,
-                      slug: next.slug,
-                      h1: next.h1,
-                      h2: next.h2,
-                      h3: next.h3,
-                      canonicalUrl: next.canonicalUrl,
-                      noIndex: next.noIndex,
-                      schemaJson: next.schemaJson
-                    }))
-                  }
-                />
+                <p className="cms-form-section-title">Sub Services</p>
+                <p className="cms-muted" style={{ marginTop: 0 }}>
+                  Price, duration, badge, SEO — sab <strong>Sub Services</strong> desk pe. Category pe price nahi.
+                </p>
+                <p style={{ margin: "0 0 12px", fontWeight: 700 }}>
+                  {packageCount} sub service{packageCount === 1 ? "" : "s"} linked
+                </p>
+                <Link className="cms-btn cms-btn-primary" href="/admin/packages">
+                  Open Sub Services
+                </Link>
               </div>
             </div>
             <div className="cms-drawer-foot">
               <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={save}>
-                {busy ? "Saving…" : editing.id ? "Update" : "Create"}
+                {busy ? "Saving…" : editing.id ? "Update category" : "Create category"}
               </button>
               <button type="button" className="cms-btn cms-btn-ghost" onClick={closeEditor}>
                 Cancel
