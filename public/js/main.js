@@ -2024,6 +2024,11 @@ function ensureServiceFlow(rawKey) {
   return key;
 }
 
+function countFlowPackageItems(flow) {
+  if (!flow || !Array.isArray(flow.sections)) return 0;
+  return flow.sections.reduce((sum, section) => sum + (Array.isArray(section.items) ? section.items.length : 0), 0);
+}
+
 function hydrateCmsServices() {
   const node = document.getElementById("cms-services-data");
   if (!node) return;
@@ -2039,6 +2044,15 @@ function hydrateCmsServices() {
       };
       const flow = normalizeFlowFromCms(item.flow, item.name);
       if (!flow) return;
+      const existing = serviceFlows[item.name];
+      // Keep built-in Screen/Battery/Heating photo tiles when CMS only has thin feature bullets.
+      if (existing && countFlowPackageItems(flow) < countFlowPackageItems(existing)) {
+        rememberFlowAlias(item.slug, item.name);
+        rememberFlowAlias(item.category && item.category.name, item.name);
+        rememberFlowAlias(item.category && item.category.slug, item.name);
+        rememberFlowAlias(item.category && item.category.pickerLabel, item.name);
+        return;
+      }
       registerServiceFlow(item.name, flow, [
         item.slug,
         item.category && item.category.name,
@@ -2074,6 +2088,40 @@ function hydrateCmsCategories() {
     }).filter((item) => item.key);
     if (!mapped.length) return;
     ALL_SERVICE_PICKS.splice(0, ALL_SERVICE_PICKS.length, ...mapped);
+
+    const grid = document.querySelector(".hero-cat-grid");
+    if (grid) {
+      const viewAll = grid.querySelector("[data-open-all-services]");
+      grid.querySelectorAll(".hero-cat").forEach((el) => el.remove());
+      mapped.slice(0, 4).forEach((item, index) => {
+        const btn = document.createElement("button");
+        btn.className = "hero-cat";
+        btn.type = "button";
+        btn.dataset.service = item.key;
+        const ico = document.createElement("span");
+        ico.className = "hero-cat-ico";
+        ico.setAttribute("aria-hidden", "true");
+        const img = document.createElement("img");
+        img.src = item.image || "/images/laptop-repair.jpg";
+        img.width = 160;
+        img.height = 160;
+        img.alt = "";
+        img.decoding = "async";
+        if (index < 2) {
+          img.loading = "eager";
+          img.fetchPriority = "high";
+        } else {
+          img.loading = "lazy";
+        }
+        ico.appendChild(img);
+        const label = document.createElement("span");
+        label.className = "hero-cat-label";
+        label.textContent = item.label || item.key;
+        btn.append(ico, label);
+        if (viewAll) grid.insertBefore(btn, viewAll);
+        else grid.appendChild(btn);
+      });
+    }
   } catch (error) {
     console.warn("cms categories hydrate failed", error);
   }

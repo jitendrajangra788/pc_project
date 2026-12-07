@@ -118,14 +118,14 @@ const services = [
 ];
 
 const categories = [
-  { name: "MacBook Repair", slug: "apple", imageUrl: "/images/cat-macbook.jpg", sortOrder: 1 },
-  { name: "Laptop Repair", slug: "laptop", imageUrl: "/images/cat-laptop.jpg", sortOrder: 2 },
-  { name: "CCTV Installation", slug: "cctv", imageUrl: "/images/cat-cctv.jpg", sortOrder: 3 },
-  { name: "Custom PC Build", slug: "custom-pc", imageUrl: "/images/cat-pc.jpg", sortOrder: 4 },
-  { name: "Computer", slug: "computer", imageUrl: "/images/cat-pc.jpg", sortOrder: 5 },
-  { name: "Printer", slug: "printer", imageUrl: "/images/cat-printer.jpg", sortOrder: 6 },
-  { name: "Wi-Fi", slug: "wifi", imageUrl: "/images/slow-wifi.jpg", sortOrder: 7 },
-  { name: "AMC", slug: "amc", imageUrl: "/images/computer-amc.jpg", sortOrder: 8 }
+  { name: "MacBook Repair", slug: "apple", pickerLabel: "MacBook Repair", imageUrl: "/images/cat-macbook.jpg", sortOrder: 1 },
+  { name: "Laptop Repair", slug: "laptop", pickerLabel: "Laptop Repair", imageUrl: "/images/cat-laptop.jpg", sortOrder: 2 },
+  { name: "CCTV Installation", slug: "cctv", pickerLabel: "CCTV Install", imageUrl: "/images/cat-cctv.jpg", sortOrder: 3 },
+  { name: "Custom PC Build", slug: "custom-pc", pickerLabel: "Custom PC Build", imageUrl: "/images/cat-pc.jpg", sortOrder: 4 },
+  { name: "Computer", slug: "computer", pickerLabel: "Computer", imageUrl: "/images/cat-pc.jpg", sortOrder: 5 },
+  { name: "Printer", slug: "printer", pickerLabel: "Printer", imageUrl: "/images/cat-printer.jpg", sortOrder: 6 },
+  { name: "Wi-Fi", slug: "wifi", pickerLabel: "Wi-Fi", imageUrl: "/images/slow-wifi.jpg", sortOrder: 7 },
+  { name: "AMC", slug: "amc", pickerLabel: "AMC", imageUrl: "/images/computer-amc.jpg", sortOrder: 8 }
 ];
 
 const faqs = [
@@ -181,10 +181,16 @@ async function main() {
   const password = process.env.ADMIN_PASSWORD || "Skypc@Admin123";
   const name = process.env.ADMIN_NAME || "SKYPC Owner";
   const passwordHash = await bcrypt.hash(password, 10);
+  // Never overwrite a live admin password on every seed/deploy unless explicitly requested.
+  const resetAdminPassword = String(process.env.SEED_RESET_ADMIN_PASSWORD || "").trim() === "1";
 
   await prisma.adminUser.upsert({
     where: { email },
-    update: { name, passwordHash, role: "OWNER" },
+    update: {
+      name,
+      role: "OWNER",
+      ...(resetAdminPassword ? { passwordHash } : {})
+    },
     create: { email, name, passwordHash, role: "OWNER" }
   });
 

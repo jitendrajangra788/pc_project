@@ -11,7 +11,7 @@ import {
 import { applyServicesToHtml, injectCategoriesData } from "../../lib/services";
 import { injectBrandsData } from "../../lib/brands";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 /**
  * Catch-all for service-flow deep links (/laptop-repair/screen/dell, …).
