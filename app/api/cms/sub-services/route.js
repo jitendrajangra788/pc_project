@@ -21,11 +21,14 @@ const subServiceSchema = z.object({
   seoDescription: z.string().optional().nullable()
 });
 
-function toData(body, { forCreate = false } = {}) {
+function toData(body, { forCreate = false, serviceSlug = "" } = {}) {
+  const baseSlug = body.slug?.trim()
+    ? slugify(body.slug)
+    : slugify([serviceSlug, body.name].filter(Boolean).join("-") || body.name);
   return {
     serviceId: body.serviceId,
     name: body.name.trim(),
-    slug: slugify(body.slug || body.name),
+    slug: baseSlug,
     imageUrl: body.imageUrl?.trim() || null,
     galleryJson: JSON.stringify(body.gallery || []),
     description: body.description?.trim() || "",
@@ -81,7 +84,7 @@ export async function POST(request) {
     const body = subServiceSchema.parse(await request.json());
     const parent = await prisma.service.findUnique({ where: { id: body.serviceId } });
     if (!parent) return jsonError("Parent service not found", 400);
-    const data = toData(body, { forCreate: true });
+    const data = toData(body, { forCreate: true, serviceSlug: parent.slug });
     const clash = await prisma.subService.findUnique({ where: { slug: data.slug } });
     if (clash) return jsonError("A sub service with this slug already exists", 400);
     const created = await prisma.subService.create({
@@ -108,7 +111,7 @@ export async function PUT(request) {
     const body = subServiceSchema.extend({ id: z.string().min(1) }).parse(await request.json());
     const parent = await prisma.service.findUnique({ where: { id: body.serviceId } });
     if (!parent) return jsonError("Parent service not found", 400);
-    const data = toData(body);
+    const data = toData(body, { serviceSlug: parent.slug });
     const clash = await prisma.subService.findFirst({
       where: { slug: data.slug, NOT: { id: body.id } }
     });
