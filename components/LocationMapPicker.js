@@ -22,6 +22,7 @@ export default function LocationMapPicker({
   const searchTimer = useRef(null);
   const syncRef = useRef(null);
   const listenersRef = useRef([]);
+  const plotEditedRef = useRef(false);
 
   const [mounted, setMounted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -48,6 +49,7 @@ export default function LocationMapPicker({
 
   useEffect(() => {
     if (!open) return undefined;
+    plotEditedRef.current = Boolean(String(initialPlotNo || "").trim());
     setPlotNo(initialPlotNo || "");
     setStreet(initialStreet || "");
     setPincode("");
@@ -99,10 +101,12 @@ export default function LocationMapPicker({
       if (!response.ok) throw new Error(data.error || "Could not read address.");
       setStreet(data.streetAddress || data.label || "");
       setPincode(data.pincode || "");
-      if (data.plotNo && !opts.keepPlot) {
-        setPlotNo((prev) => prev || data.plotNo);
-      } else if (data.plotNo && opts.forcePlot) {
-        setPlotNo(data.plotNo);
+      // Auto-fill plot/flat from pin unless user typed their own number.
+      if (!opts.keepPlot && !plotEditedRef.current) {
+        setPlotNo(String(data.plotNo || "").slice(0, 40));
+      } else if (opts.forcePlot && data.plotNo) {
+        plotEditedRef.current = false;
+        setPlotNo(String(data.plotNo || "").slice(0, 40));
       }
       setCoords({ lat, lng });
     } catch (err) {
@@ -180,23 +184,25 @@ export default function LocationMapPicker({
       setCoords(start);
       setMapReady(true);
 
-      const go = (latLng, keepPlot) => {
+      const go = (latLng) => {
         const lat = typeof latLng.lat === "function" ? latLng.lat() : latLng.lat;
         const lng = typeof latLng.lng === "function" ? latLng.lng() : latLng.lng;
         marker.setPosition({ lat, lng });
         map.panTo({ lat, lng });
-        syncRef.current?.(lat, lng, { keepPlot });
+        // New pin → refresh Plot/Flat auto-fill from reverse geocode.
+        plotEditedRef.current = false;
+        syncRef.current?.(lat, lng, { forcePlot: true });
       };
 
       listenersRef.current.push(
         map.addListener("click", (event) => {
-          if (event.latLng) go(event.latLng, true);
+          if (event.latLng) go(event.latLng);
         })
       );
       listenersRef.current.push(
         marker.addListener("dragend", () => {
           const pos = marker.getPosition();
-          if (pos) go(pos, true);
+          if (pos) go(pos);
         })
       );
 
@@ -401,9 +407,12 @@ export default function LocationMapPicker({
               maxLength={40}
               placeholder="e.g. 145, GH-2, A-302"
               value={plotNo}
-              onChange={(event) => setPlotNo(event.target.value.slice(0, 40))}
+              onChange={(event) => {
+                plotEditedRef.current = true;
+                setPlotNo(event.target.value.slice(0, 40));
+              }}
             />
-            <em className="map-picker-field-hint">Map estimate can be wrong — type exact house no</em>
+            <em className="map-picker-field-hint">Auto-filled from pin · edit if needed</em>
           </label>
           <label className="map-picker-field map-picker-field-grow">
             Area address

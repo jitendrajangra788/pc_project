@@ -158,6 +158,7 @@
     let plotNo = String(opts.plotNo || "").slice(0, 40);
     let street = String(opts.streetAddress || opts.address || "").slice(0, 200);
     let pincode = String(opts.pincode || "");
+    let plotEdited = Boolean(plotNo.trim());
     let coords = { lat: startLat, lng: startLng };
     let busy = false;
     let map = null;
@@ -195,7 +196,7 @@
           '<label class="map-picker-field">' +
             "Plot / Flat / House no" +
             '<input type="text" maxlength="40" data-map-plot placeholder="e.g. 145, GH-2, A-302">' +
-            '<em class="map-picker-field-hint">Map estimate can be wrong — type exact house no</em>' +
+            '<em class="map-picker-field-hint">Auto-filled from pin · edit if needed</em>' +
           "</label>" +
           '<label class="map-picker-field map-picker-field-grow">' +
             "Area address" +
@@ -240,6 +241,11 @@
 
     els.plot.value = plotNo;
     els.street.value = street;
+    els.plot.addEventListener("input", function () {
+      plotEdited = true;
+      plotNo = String(els.plot.value || "").slice(0, 40);
+      syncFull();
+    });
 
     function syncFull() {
       const full = formatFullAddress(els.plot.value, els.street.value);
@@ -280,8 +286,9 @@
         street = data.streetAddress || data.label || "";
         pincode = data.pincode || "";
         els.street.value = street;
-        if (data.plotNo && !keepPlot && !String(els.plot.value || "").trim()) {
-          plotNo = data.plotNo;
+        // Auto-fill plot/flat from pin unless user typed their own number.
+        if (!keepPlot && !plotEdited) {
+          plotNo = String(data.plotNo || "").slice(0, 40);
           els.plot.value = plotNo;
         }
         coords = { lat: lat, lng: lng };
@@ -478,14 +485,16 @@
         listeners.push(
           map.addListener("click", function (event) {
             if (!event.latLng) return;
-            movePin(event.latLng.lat(), event.latLng.lng(), true, true);
+            plotEdited = false;
+            movePin(event.latLng.lat(), event.latLng.lng(), true, false);
           })
         );
         listeners.push(
           marker.addListener("dragend", function () {
             const pos = marker.getPosition();
             if (!pos) return;
-            movePin(pos.lat(), pos.lng(), true, true);
+            plotEdited = false;
+            movePin(pos.lat(), pos.lng(), true, false);
           })
         );
         maps.event.addListenerOnce(map, "idle", function () {

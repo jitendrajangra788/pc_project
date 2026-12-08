@@ -22,26 +22,51 @@ export async function GET(request) {
       return jsonError("Google Maps API key is not configured.", 503);
     }
 
-    const url =
+    const base =
       "https://maps.googleapis.com/maps/api/geocode/json?latlng=" +
       encodeURIComponent(`${lat},${lng}`) +
-      "&key=" +
+      "&language=en&region=in&key=" +
       encodeURIComponent(key);
 
-    const response = await fetch(url, {
-      headers: { Accept: "application/json" },
-      next: { revalidate: 0 }
-    });
-
-    if (!response.ok) {
-      return jsonError("Could not reverse-geocode location.", 502);
+    async function fetchGeocode(extra) {
+      const response = await fetch(base + (extra || ""), {
+        headers: { Accept: "application/json" },
+        next: { revalidate: 0 }
+      });
+      if (!response.ok) return null;
+      const data = await response.json();
+      if (data.status === "REQUEST_DENIED") {
+        const err = new Error(data.error_message || "Google Maps request denied.");
+        err.code = "REQUEST_DENIED";
+        throw err;
+      }
+      if (data.status === "ZERO_RESULTS" || !Array.isArray(data.results)) return [];
+      return data.results;
     }
 
-    const data = await response.json();
-    if (data.status === "REQUEST_DENIED") {
-      return jsonError(data.error_message || "Google Maps request denied.", 502);
+    let results = [];
+    try {
+      const [allResults, preciseResults] = await Promise.all([
+        fetchGeocode(""),
+        fetchGeocode("&result_type=street_address|premise|subpremise")
+      ]);
+      const merged = [];
+      const seen = new Set();
+      for (const row of [...(preciseResults || []), ...(allResults || [])]) {
+        const keyId = String(row?.place_id || row?.formatted_address || "");
+        if (!keyId || seen.has(keyId)) continue;
+        seen.add(keyId);
+        merged.push(row);
+      }
+      results = merged;
+    } catch (error) {
+      if (error?.code === "REQUEST_DENIED") {
+        return jsonError(error.message || "Google Maps request denied.", 502);
+      }
+      throw error;
     }
-    if (data.status === "ZERO_RESULTS" || !Array.isArray(data.results) || !data.results.length) {
+
+    if (!results.length) {
       return Response.json({
         ok: true,
         plotNo: "",
@@ -53,7 +78,7 @@ export async function GET(request) {
       });
     }
 
-    const best = pickBestGeocodeResult(data.results) || data.results[0];
+    const best = pickBestGeocodeResult(results, lat, lng) || results[0];
     const formatted = formatGoogleGeocodeResult(best, lat, lng);
     return Response.json({
       ok: true,
@@ -62,7 +87,6 @@ export async function GET(request) {
       streetAddress: formatted.streetAddress,
       label: formatted.label,
       pincode: formatted.pincode,
-      plotConfidence: formatted.plotConfidence || "none",
       lat: formatted.lat ?? lat,
       lng: formatted.lng ?? lng
     });
