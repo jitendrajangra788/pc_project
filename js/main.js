@@ -562,7 +562,8 @@ function openFlowIssueDetails(issueId) {
 }
 
 function brandHintFor(brand) {
-  return FLOW_BRAND_HINTS[brand] || "Tap to continue";
+  const hints = typeof FLOW_BRAND_HINTS === "object" && FLOW_BRAND_HINTS ? FLOW_BRAND_HINTS : {};
+  return hints[brand] || hints[String(brand || "")] || "Tap to continue";
 }
 
 function brandNamesForGroups(groups, fallback) {
@@ -2360,7 +2361,8 @@ function ensureFlowBrands(flow, serviceKey) {
 function flowNeedsBrandStep(flow, issue) {
   // Package with explicit brands → always show Select brand.
   if (issueBrandNames(issue).length) return true;
-  const key = serviceFlowState?.serviceKey || "";
+  const key = serviceFlowState?.serviceKey || flow?.title || "";
+  if (SERVICE_BRAND_DEFAULTS[key]) return true;
   return ensureFlowBrands(flow, key).length > 0;
 }
 
@@ -3402,31 +3404,40 @@ function renderServiceFlow() {
     }
     const grid = document.createElement("div");
     grid.className = "flow-brand-grid";
-    const brandsToShow = brandsForIssueStep(flow, issue);
+    let brandsToShow = [];
+    try {
+      brandsToShow = brandsForIssueStep(flow, issue);
+    } catch (error) {
+      console.warn("brand list resolve failed", error);
+      brandsToShow = [];
+    }
+    if (!brandsToShow.length) {
+      brandsToShow = FALLBACK_LAPTOP_BRANDS.slice();
+    }
     brandsToShow.forEach((brand) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "flow-brand";
-      btn.dataset.flowBrand = brand;
-      const meta =
-        cmsBrandMeta[brand] ||
-        cmsBrandMeta[
-          Object.keys(cmsBrandMeta || {}).find(
-            (name) => String(name).toLowerCase() === String(brand).toLowerCase()
-          )
-        ] ||
-        {};
-      const initial = String(brand || "?").trim().charAt(0).toUpperCase() || "?";
-      const mark = meta.logoUrl
-        ? '<span class="flow-brand-mark has-logo" aria-hidden="true"><img src="' +
-            escapeFlowText(meta.logoUrl) +
-            '" alt=""></span>'
-        : '<span class="flow-brand-mark" aria-hidden="true">' + escapeFlowText(initial) + "</span>";
-      btn.innerHTML =
-        mark +
-        "<strong>" + escapeFlowText(brand) + "</strong>" +
-        '<span class="flow-brand-hint">' + escapeFlowText(brandHintFor(brand)) + "</span>";
-      grid.append(btn);
+      try {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "flow-brand";
+        btn.dataset.flowBrand = brand;
+        const metaKey = Object.keys(cmsBrandMeta || {}).find(
+          (name) => String(name).toLowerCase() === String(brand).toLowerCase()
+        );
+        const meta = (metaKey && cmsBrandMeta[metaKey]) || cmsBrandMeta[brand] || {};
+        const initial = String(brand || "?").trim().charAt(0).toUpperCase() || "?";
+        const mark = meta.logoUrl
+          ? '<span class="flow-brand-mark has-logo" aria-hidden="true"><img src="' +
+              escapeFlowText(meta.logoUrl) +
+              '" alt=""></span>'
+          : '<span class="flow-brand-mark" aria-hidden="true">' + escapeFlowText(initial) + "</span>";
+        btn.innerHTML =
+          mark +
+          "<strong>" + escapeFlowText(brand) + "</strong>" +
+          '<span class="flow-brand-hint">' + escapeFlowText(brandHintFor(brand)) + "</span>";
+        grid.append(btn);
+      } catch (error) {
+        console.warn("brand button render failed", brand, error);
+      }
     });
     body.append(grid);
     const skip = document.createElement("button");
