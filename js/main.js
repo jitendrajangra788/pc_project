@@ -1760,7 +1760,7 @@ function renderFlowProgress(dialog, flow) {
     return;
   }
 
-  const hasBrands = flowHasBrands(flow);
+  const hasBrands = flowNeedsBrandStep(flow, serviceFlowState.issue);
   const steps = [
     { id: "issues", label: "Package" },
     ...(hasBrands ? [{ id: "brands", label: "Brand" }] : []),
@@ -2066,9 +2066,10 @@ function findFlowIssueBySlug(category, slug) {
   ) || null;
 }
 
-function findFlowBrandBySlug(flow, slug) {
+function findFlowBrandBySlug(flow, slug, issue) {
   const want = String(slug || "").toLowerCase();
-  return (flow?.brands || []).find((brand) =>
+  const pool = brandsForIssueStep(flow, issue || null);
+  return pool.find((brand) =>
     slugifyFlowPart(brand) === want ||
     slugifyFlowPart(brand).replace(/-/g, "") === want.replace(/-/g, "")
   ) || null;
@@ -2109,13 +2110,13 @@ function parseServiceFlowPath(pathname) {
     if (!category) return state;
     state.category = category;
     if (category.issues && category.issues.length) state.step = "issues";
-    else state.step = nextStepAfterIssue(flow);
+    else state.step = nextStepAfterIssue(flow, null);
   }
   if (pathParts[2] && state.category) {
     const issue = findFlowIssueBySlug(state.category, pathParts[2]);
     if (issue) {
       state.issue = issue;
-      state.step = nextStepAfterIssue(flow);
+      state.step = nextStepAfterIssue(flow, issue);
     } else {
       const brand = findFlowBrandBySlug(flow, pathParts[2]);
       if (brand) {
@@ -2243,12 +2244,54 @@ function openAllServicesPicker() {
   renderServiceFlow();
 }
 
-function flowHasBrands(flow) {
-  return Boolean(flow && flow.brands && flow.brands.length);
+function issueBrandNames(issue) {
+  if (!issue || !Array.isArray(issue.brands)) return [];
+  return issue.brands.map((b) => String(b || "").trim()).filter(Boolean);
 }
 
-function nextStepAfterIssue(flow) {
-  return flowHasBrands(flow) ? "brands" : "confirm";
+function flowHasBrands(flow) {
+  return Boolean(flow && Array.isArray(flow.brands) && flow.brands.length);
+}
+
+/** Re-resolve service brands once CMS brand logos/groups are loaded. */
+function ensureFlowBrands(flow, serviceKey) {
+  if (!flow) return [];
+  if (Array.isArray(flow.brands) && flow.brands.length) return flow.brands;
+  const meta = cmsServiceMeta[serviceKey] || cmsServiceMeta[flow.title] || {};
+  let brands = resolveFlowBrands(meta);
+  if (!brands.length && Array.isArray(meta.brandGroups) && meta.brandGroups.length) {
+    brands = brandNamesForGroups(meta.brandGroups, Object.keys(cmsBrandMeta || {}));
+  }
+  if (!brands.length && /brand/i.test(String(flow.brandLabel || meta.brandLabel || ""))) {
+    brands = Object.keys(cmsBrandMeta || {}).filter(Boolean);
+  }
+  if (brands.length) flow.brands = brands;
+  return Array.isArray(flow.brands) ? flow.brands : [];
+}
+
+function flowNeedsBrandStep(flow, issue) {
+  // Package with explicit brands → always show Select brand.
+  if (issueBrandNames(issue).length) return true;
+  const key = serviceFlowState?.serviceKey || "";
+  return ensureFlowBrands(flow, key).length > 0;
+}
+
+function brandsForIssueStep(flow, issue) {
+  const packageBrands = issueBrandNames(issue);
+  const key = serviceFlowState?.serviceKey || "";
+  const flowBrands = ensureFlowBrands(flow, key);
+  // Empty package brands = all brands (CMS desk rule).
+  if (!packageBrands.length) {
+    return flowBrands.length ? flowBrands : Object.keys(cmsBrandMeta || {}).filter(Boolean);
+  }
+  const matched = flowBrands.filter((brand) =>
+    packageBrands.some((name) => String(name).toLowerCase() === String(brand).toLowerCase())
+  );
+  return matched.length ? matched : packageBrands;
+}
+
+function nextStepAfterIssue(flow, issue) {
+  return flowNeedsBrandStep(flow, issue) ? "brands" : "confirm";
 }
 
 function readFlowModelInput() {
@@ -3269,23 +3312,27 @@ function renderServiceFlow() {
     }
     const grid = document.createElement("div");
     grid.className = "flow-brand-grid";
-    const packageBrands = Array.isArray(issue.brands)
-      ? issue.brands.map(function (b) { return String(b || "").trim(); }).filter(Boolean)
-      : [];
-    const brandList = packageBrands.length
-      ? (flow.brands || []).filter(function (brand) {
-          return packageBrands.some(function (name) {
-            return String(name).toLowerCase() === String(brand).toLowerCase();
-          });
-        })
-      : (flow.brands || []);
-    const brandsToShow = brandList.length ? brandList : packageBrands.length ? packageBrands : (flow.brands || []);
+    const brandsToShow = brandsForIssueStep(flow, issue);
+    if (!brandsToShow.length) {
+      // No brands configured — skip straight to cart.
+      serviceFlowState.brand = "";
+      serviceFlowState.step = "confirm";
+      renderServiceFlow();
+      return;
+    }
     brandsToShow.forEach((brand) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "flow-brand";
       btn.dataset.flowBrand = brand;
-      const meta = cmsBrandMeta[brand] || {};
+      const meta =
+        cmsBrandMeta[brand] ||
+        cmsBrandMeta[
+          Object.keys(cmsBrandMeta || {}).find(
+            (name) => String(name).toLowerCase() === String(brand).toLowerCase()
+          )
+        ] ||
+        {};
       const initial = String(brand || "?").trim().charAt(0).toUpperCase() || "?";
       const mark = meta.logoUrl
         ? '<span class="flow-brand-mark has-logo" aria-hidden="true"><img src="' +
@@ -4292,8 +4339,8 @@ function wireServiceFlowDialog() {
       if (cat.issues && cat.issues.length) {
         serviceFlowState.step = "issues";
       } else {
-        serviceFlowState.step = nextStepAfterIssue(flow);
-        if (serviceFlowState.step === "confirm" && !flowHasBrands(flow)) {
+        serviceFlowState.step = nextStepAfterIssue(flow, null);
+        if (serviceFlowState.step === "confirm" && !flowNeedsBrandStep(flow, null)) {
           serviceFlowState.brand = "";
         }
       }
@@ -4325,12 +4372,12 @@ function wireServiceFlowDialog() {
       const issue = (cat && cat.issues ? cat.issues : []).find((item) => item.id === issueBtn.dataset.flowIssue);
       if (!issue) return;
       serviceFlowState.issue = issue;
-      serviceFlowState.brand = flowHasBrands(flow) ? null : "";
+      serviceFlowState.brand = flowNeedsBrandStep(flow, issue) ? null : "";
       serviceFlowState.model = "";
-      serviceFlowState.step = nextStepAfterIssue(flow);
+      serviceFlowState.step = nextStepAfterIssue(flow, issue);
       // Defer DOM swap until after this click ends — otherwise light-dismiss
       // sees empty dialog space under the finger and closes the modal.
-      const toastMsg = flowHasBrands(flow)
+      const toastMsg = flowNeedsBrandStep(flow, issue)
         ? "Package selected · choose brand"
         : "Package selected · confirm visit";
       armFlowStepClickGuard();
