@@ -1,5 +1,9 @@
 import { jsonError } from "@/lib/cms";
-import { formatGoogleGeocodeResult, getGoogleMapsApiKey } from "@/lib/google-maps";
+import {
+  formatGoogleGeocodeResult,
+  getGoogleMapsApiKey,
+  pickBestGeocodeResult
+} from "@/lib/google-maps";
 
 export async function GET(request) {
   try {
@@ -49,14 +53,16 @@ export async function GET(request) {
       });
     }
 
-    const formatted = formatGoogleGeocodeResult(data.results[0], lat, lng);
+    const best = pickBestGeocodeResult(data.results) || data.results[0];
+    const formatted = formatGoogleGeocodeResult(best, lat, lng);
     return Response.json({
       ok: true,
-      displayName: data.results[0].formatted_address || "",
+      displayName: best.formatted_address || "",
       plotNo: formatted.plotNo,
       streetAddress: formatted.streetAddress,
       label: formatted.label,
       pincode: formatted.pincode,
+      plotConfidence: formatted.plotConfidence || "none",
       lat: formatted.lat ?? lat,
       lng: formatted.lng ?? lng
     });

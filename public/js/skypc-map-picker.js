@@ -193,8 +193,9 @@
         '<p class="map-picker-full" data-map-full></p>' +
         '<div class="map-picker-fields">' +
           '<label class="map-picker-field">' +
-            "Plot / Flat no" +
-            '<input type="text" maxlength="40" data-map-plot placeholder="e.g. GH-2, A-302, Plot 14">' +
+            "Plot / Flat / House no" +
+            '<input type="text" maxlength="40" data-map-plot placeholder="e.g. 145, GH-2, A-302">' +
+            '<em class="map-picker-field-hint">Map estimate can be wrong — type exact house no</em>' +
           "</label>" +
           '<label class="map-picker-field map-picker-field-grow">' +
             "Area address" +

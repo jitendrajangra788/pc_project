@@ -395,14 +395,15 @@ export default function LocationMapPicker({
         </p>
         <div className="map-picker-fields">
           <label className="map-picker-field">
-            Plot / Flat no
+            Plot / Flat / House no
             <input
               type="text"
               maxLength={40}
-              placeholder="e.g. GH-2, A-302"
+              placeholder="e.g. 145, GH-2, A-302"
               value={plotNo}
               onChange={(event) => setPlotNo(event.target.value.slice(0, 40))}
             />
+            <em className="map-picker-field-hint">Map estimate can be wrong — type exact house no</em>
           </label>
           <label className="map-picker-field map-picker-field-grow">
             Area address

@@ -1300,7 +1300,7 @@ export default function CustomerAccount({ section = null }) {
                       </label>
                       <div className="account-grid-2">
                         <label className="account-field">
-                          Plot / Flat no
+                          Plot / Flat / House no
                           <input
                             type="text"
                             maxLength={40}
@@ -1960,7 +1960,7 @@ export default function CustomerAccount({ section = null }) {
                 </div>
                 <div className="account-profile-form is-grid">
                   <label className="account-field">
-                    Plot / Flat no
+                    Plot / Flat / House no
                     <input
                       type="text"
                       maxLength={40}

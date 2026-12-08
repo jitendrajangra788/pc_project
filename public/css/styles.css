@@ -14877,6 +14877,16 @@ dialog.map-picker::backdrop {
   gap: 10px;
 }
 
+.map-picker-field-hint {
+  display: block;
+  margin-top: 5px;
+  color: #8494a8;
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
 .map-picker-field {
   display: grid;
   gap: 6px;
