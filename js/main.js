@@ -86,6 +86,63 @@ let cmsBrandMeta = Object.create(null);
 /** Per-service brand/choice meta from cms-services-data (no hardcoded lists). */
 let cmsServiceMeta = Object.create(null);
 
+/** Fallback when CMS service brand fields were cleared — keeps Select brand alive. */
+const SERVICE_BRAND_DEFAULTS = {
+  "Laptop Services": {
+    brandLabel: "Choose your laptop brand",
+    brandGroups: ["laptop"],
+    choiceOptions: []
+  },
+  "Apple Services": {
+    brandLabel: "Choose your Apple device",
+    brandGroups: ["laptop"],
+    choiceOptions: ["MacBook Air", "MacBook Pro", "iMac", "Mac mini", "Other"]
+  },
+  "Computer Services": {
+    brandLabel: "Choose your PC brand",
+    brandGroups: ["desktop", "laptop"],
+    choiceOptions: []
+  },
+  "Printer Services": {
+    brandLabel: "Choose printer brand",
+    brandGroups: ["printer"],
+    choiceOptions: []
+  },
+  "CCTV Services": {
+    brandLabel: "Where do you need it?",
+    brandGroups: [],
+    choiceOptions: ["Home", "Shop", "Office", "Other"]
+  },
+  "Custom PC Build": {
+    brandLabel: "What's your budget?",
+    brandGroups: [],
+    choiceOptions: ["Under ₹40k", "₹40k–₹70k", "₹70k+", "Not sure"]
+  }
+};
+
+const FLOW_BRAND_HINTS = {
+  Dell: "Inspiron, Vostro, Latitude…",
+  HP: "Pavilion, EliteBook, 15s…",
+  Lenovo: "IdeaPad, ThinkPad, Legion…",
+  Apple: "Mac desktop or laptop",
+  Asus: "VivoBook, TUF, ROG…",
+  Acer: "Aspire, Swift, Nitro…",
+  "Custom PC": "Assembled desktop",
+  Canon: "Inkjet & laser",
+  Epson: "EcoTank & office",
+  Brother: "Home & office",
+  Other: "Tell us on call",
+  "MacBook Air": "Thin & light",
+  "MacBook Pro": "Pro performance",
+  iMac: "Desktop all-in-one",
+  "Mac mini": "Compact desktop",
+  Home: "House / flat",
+  Shop: "Retail / workshop",
+  Office: "Office / cabin"
+};
+
+const FALLBACK_LAPTOP_BRANDS = ["Dell", "HP", "Lenovo", "Apple", "Asus", "Acer"];
+
 const FLOW_ICONS = {
   screen:
     '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="6" y="10" width="36" height="24" rx="3" stroke="currentColor" stroke-width="2.4"/><path d="M16 38h16M24 34v4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M14 18h12M14 24h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
@@ -541,12 +598,14 @@ function applyCmsBrandsToFlows() {
   Object.keys(serviceFlows).forEach((key) => {
     const flow = serviceFlows[key];
     if (!flow) return;
-    const meta = cmsServiceMeta[key] || {};
+    const cms = cmsServiceMeta[key] || {};
+    const meta = resolveServiceBrandMeta(key, flow);
     const brands = resolveFlowBrands(meta);
     if (brands.length) flow.brands = brands;
+    else if (!flow.brands || !flow.brands.length) ensureFlowBrands(flow, key);
     if (meta.brandLabel) flow.brandLabel = meta.brandLabel;
-    if (meta.flowTitle) flow.title = meta.flowTitle;
-    if (meta.flowLead) flow.lead = meta.flowLead;
+    if (cms.flowTitle) flow.title = cms.flowTitle;
+    if (cms.flowLead) flow.lead = cms.flowLead;
   });
 }
 
@@ -1374,6 +1433,11 @@ function hydrateCmsServices() {
         flow.brandLabel = meta.brandLabel || flow.brandLabel || "Select option";
         const brands = resolveFlowBrands(meta);
         flow.brands = brands.length ? brands : (Array.isArray(flow.brands) ? flow.brands : []);
+      }
+      // CMS brand fields empty → restore seed defaults so Select brand still opens.
+      if (!flow.brands.length) {
+        const restored = ensureFlowBrands(flow, item.name);
+        if (restored.length) flow.brands = restored;
       }
       if (!countFlowPackageItems(flow)) return;
       registerServiceFlow(item.name, flow, aliases);
@@ -2253,17 +2317,41 @@ function flowHasBrands(flow) {
   return Boolean(flow && Array.isArray(flow.brands) && flow.brands.length);
 }
 
+function resolveServiceBrandMeta(serviceKey, flow) {
+  const key = serviceKey || flow?.title || "";
+  const cms = cmsServiceMeta[key] || cmsServiceMeta[flow?.title] || {};
+  const defaults = SERVICE_BRAND_DEFAULTS[key] || SERVICE_BRAND_DEFAULTS[flow?.title] || {};
+  const brandGroups =
+    (Array.isArray(cms.brandGroups) && cms.brandGroups.length && cms.brandGroups) ||
+    (Array.isArray(defaults.brandGroups) && defaults.brandGroups.length && defaults.brandGroups) ||
+    [];
+  const choiceOptions =
+    (Array.isArray(cms.choiceOptions) && cms.choiceOptions.length && cms.choiceOptions) ||
+    (Array.isArray(defaults.choiceOptions) && defaults.choiceOptions.length && defaults.choiceOptions) ||
+    [];
+  const brandLabel =
+    cms.brandLabel || flow?.brandLabel || defaults.brandLabel || "Select option";
+  return { brandGroups, choiceOptions, brandLabel };
+}
+
 /** Re-resolve service brands once CMS brand logos/groups are loaded. */
 function ensureFlowBrands(flow, serviceKey) {
   if (!flow) return [];
   if (Array.isArray(flow.brands) && flow.brands.length) return flow.brands;
-  const meta = cmsServiceMeta[serviceKey] || cmsServiceMeta[flow.title] || {};
-  let brands = resolveFlowBrands(meta);
-  if (!brands.length && Array.isArray(meta.brandGroups) && meta.brandGroups.length) {
-    brands = brandNamesForGroups(meta.brandGroups, Object.keys(cmsBrandMeta || {}));
+  const meta = resolveServiceBrandMeta(serviceKey, flow);
+  if (!flow.brandLabel || flow.brandLabel === "Select option") {
+    flow.brandLabel = meta.brandLabel;
   }
-  if (!brands.length && /brand/i.test(String(flow.brandLabel || meta.brandLabel || ""))) {
+  let brands = resolveFlowBrands(meta);
+  if (!brands.length && meta.brandGroups.length) {
+    brands = brandNamesForGroups(meta.brandGroups, FALLBACK_LAPTOP_BRANDS);
+  }
+  if (!brands.length && meta.choiceOptions.length) {
+    brands = meta.choiceOptions.slice();
+  }
+  if (!brands.length && /brand/i.test(String(meta.brandLabel || ""))) {
     brands = Object.keys(cmsBrandMeta || {}).filter(Boolean);
+    if (!brands.length) brands = FALLBACK_LAPTOP_BRANDS.slice();
   }
   if (brands.length) flow.brands = brands;
   return Array.isArray(flow.brands) ? flow.brands : [];
@@ -2282,7 +2370,9 @@ function brandsForIssueStep(flow, issue) {
   const flowBrands = ensureFlowBrands(flow, key);
   // Empty package brands = all brands (CMS desk rule).
   if (!packageBrands.length) {
-    return flowBrands.length ? flowBrands : Object.keys(cmsBrandMeta || {}).filter(Boolean);
+    if (flowBrands.length) return flowBrands;
+    const cmsNames = Object.keys(cmsBrandMeta || {}).filter(Boolean);
+    return cmsNames.length ? cmsNames : FALLBACK_LAPTOP_BRANDS.slice();
   }
   const matched = flowBrands.filter((brand) =>
     packageBrands.some((name) => String(name).toLowerCase() === String(brand).toLowerCase())
@@ -3313,13 +3403,6 @@ function renderServiceFlow() {
     const grid = document.createElement("div");
     grid.className = "flow-brand-grid";
     const brandsToShow = brandsForIssueStep(flow, issue);
-    if (!brandsToShow.length) {
-      // No brands configured — skip straight to cart.
-      serviceFlowState.brand = "";
-      serviceFlowState.step = "confirm";
-      renderServiceFlow();
-      return;
-    }
     brandsToShow.forEach((brand) => {
       const btn = document.createElement("button");
       btn.type = "button";
