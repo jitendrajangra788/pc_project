@@ -3375,7 +3375,11 @@ function renderServiceFlow() {
   } else if (serviceFlowState.step === "brands") {
     const issue = enrichFlowIssue(serviceFlowState.issue, serviceFlowState.category);
     const cat = serviceFlowState.category || {};
-    title.textContent = flow.brandLabel || "Choose your device";
+    ensureFlowBrands(flow, serviceFlowState.serviceKey);
+    title.textContent =
+      flow.brandLabel && flow.brandLabel !== "Select option"
+        ? flow.brandLabel
+        : "Choose your device";
     setFlowLead(
       lead,
       issue.name
