@@ -2465,26 +2465,58 @@ function formatHeaderWhen(value) {
   }
 }
 
+function ensureAccountShellId(wrap) {
+  if (!wrap) return "";
+  if (!wrap.dataset.accountShell) {
+    wrap.dataset.accountShell = "acc-" + Math.random().toString(36).slice(2, 9);
+  }
+  return wrap.dataset.accountShell;
+}
+
+function getHeaderAccountPanel(wrap) {
+  if (!wrap) return null;
+  const local = wrap.querySelector(".header-account-menu");
+  if (local) return local;
+  const id = wrap.dataset.accountShell;
+  if (!id) return null;
+  return document.querySelector('.header-account-menu[data-account-shell="' + id + '"]');
+}
+
 function clearHeaderAccountMenuPosition(panel) {
   if (!panel) return;
   panel.classList.remove("is-fixed-sheet");
   panel.style.position = "";
   panel.style.top = "";
   panel.style.right = "";
+  panel.style.bottom = "";
   panel.style.left = "";
   panel.style.width = "";
   panel.style.maxWidth = "";
+  panel.style.maxHeight = "";
   panel.style.zIndex = "";
 }
 
+function restoreHeaderAccountPanel(panel, wrap) {
+  if (!panel) return;
+  clearHeaderAccountMenuPosition(panel);
+  if (wrap && panel.parentElement !== wrap) {
+    wrap.appendChild(panel);
+  }
+}
+
 function placeHeaderAccountMenu(wrap) {
-  const panel = wrap?.querySelector(".header-account-menu");
+  const panel = getHeaderAccountPanel(wrap);
   if (!panel || panel.hidden) return;
+  const id = ensureAccountShellId(wrap);
+  panel.dataset.accountShell = id;
   if (window.innerWidth > 1080) {
-    clearHeaderAccountMenuPosition(panel);
+    restoreHeaderAccountPanel(panel, wrap);
     return;
   }
-  // Bottom sheet — same pattern big retail apps use on phones.
+  // Portal to body — header backdrop-filter otherwise traps position:fixed.
+  if (panel.parentElement !== document.body) {
+    document.body.appendChild(panel);
+  }
   panel.classList.add("is-fixed-sheet");
   panel.style.position = "fixed";
   panel.style.top = "auto";
@@ -2493,6 +2525,7 @@ function placeHeaderAccountMenu(wrap) {
   panel.style.right = "0";
   panel.style.width = "auto";
   panel.style.maxWidth = "none";
+  panel.style.maxHeight = "min(78dvh, 560px)";
   panel.style.zIndex = "140";
 }
 
@@ -2500,13 +2533,18 @@ function closeHeaderAccountMenus() {
   document.querySelectorAll(".header-account.is-open").forEach((wrap) => {
     wrap.classList.remove("is-open");
     const btn = wrap.querySelector(".login-btn");
-    const panel = wrap.querySelector(".header-account-menu");
+    const panel = getHeaderAccountPanel(wrap);
     if (btn) btn.setAttribute("aria-expanded", "false");
     if (panel) {
       panel.hidden = true;
       panel.classList.remove("is-visible");
-      clearHeaderAccountMenuPosition(panel);
+      restoreHeaderAccountPanel(panel, wrap);
     }
+  });
+  document.querySelectorAll(".header-account-menu.is-fixed-sheet").forEach((panel) => {
+    panel.hidden = true;
+    panel.classList.remove("is-visible");
+    clearHeaderAccountMenuPosition(panel);
   });
   document.body.classList.remove("account-menu-open");
 }
@@ -2519,11 +2557,13 @@ function ensureHeaderAccountShell(btn) {
     btn.parentNode.insertBefore(wrap, btn);
     wrap.appendChild(btn);
   }
-  let panel = wrap.querySelector(".header-account-menu");
+  ensureAccountShellId(wrap);
+  let panel = getHeaderAccountPanel(wrap);
   if (!panel) {
     panel = document.createElement("div");
     panel.className = "header-account-menu";
     panel.setAttribute("role", "menu");
+    panel.dataset.accountShell = wrap.dataset.accountShell;
     panel.hidden = true;
     wrap.appendChild(panel);
   }
@@ -2640,6 +2680,8 @@ function syncHeaderAccount() {
       panel.hidden = !wasOpen;
       panel.classList.toggle("is-visible", wasOpen);
       wrap.classList.toggle("is-open", wasOpen);
+      if (wasOpen) placeHeaderAccountMenu(wrap);
+      else restoreHeaderAccountPanel(panel, wrap);
     } else {
       wrap.classList.remove("is-open");
       btn.classList.remove("is-chip");
@@ -2654,6 +2696,8 @@ function syncHeaderAccount() {
       panel.hidden = true;
       panel.classList.remove("is-visible");
       panel.innerHTML = "";
+      restoreHeaderAccountPanel(panel, wrap);
+      document.body.classList.remove("account-menu-open");
     }
   });
   if (loggedIn) refreshHeaderOpenOrders();
@@ -2710,7 +2754,7 @@ function syncHeaderAccountUiOnly() {
   if (!customer?.phone) return;
   document.querySelectorAll(".header-account.is-logged-in").forEach((wrap) => {
     const btn = wrap.querySelector(".login-btn");
-    const panel = wrap.querySelector(".header-account-menu");
+    const panel = getHeaderAccountPanel(wrap);
     if (btn) {
       btn.classList.add("is-chip");
       btn.innerHTML = loggedInHeaderButtonHtml(customer);
@@ -2729,8 +2773,9 @@ function openHeaderAccountMenu(wrap) {
   closeMenu();
   if (typeof closeHeaderSearch === "function") closeHeaderSearch();
   const btn = wrap.querySelector(".login-btn");
-  const panel = wrap.querySelector(".header-account-menu");
+  let panel = getHeaderAccountPanel(wrap);
   closeHeaderAccountMenus();
+  panel = getHeaderAccountPanel(wrap) || panel;
   wrap.classList.add("is-open");
   document.body.classList.add("account-menu-open");
   if (btn) btn.setAttribute("aria-expanded", "true");

@@ -6987,24 +6987,27 @@ body.has-flow-page .wa-float {
 }
 
 .header-account-menu.is-fixed-sheet {
-  position: fixed;
-  top: auto;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  width: auto;
-  max-width: none;
-  max-height: min(82vh, 640px);
-  overflow-x: hidden;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
+  position: fixed !important;
+  top: auto !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  z-index: 140 !important;
+  display: flex;
+  flex-direction: column;
+  width: auto !important;
+  max-width: none !important;
+  max-height: min(78dvh, 560px) !important;
+  overflow: hidden;
   border-radius: 22px 22px 0 0;
   border: 0;
   border-top: 1px solid #e6edf6;
+  background: #fff;
   box-shadow: 0 -18px 48px rgba(10, 24, 48, 0.22);
-  transform: translateY(18px);
+  transform: translateY(24px);
   transform-origin: bottom center;
   padding-bottom: env(safe-area-inset-bottom, 0px);
+  pointer-events: auto;
 }
 
 .header-account-menu.is-fixed-sheet.is-visible {
@@ -7017,15 +7020,28 @@ body.has-flow-page .wa-float {
 
 .header-account-handle {
   display: none;
+  flex: 0 0 auto;
   width: 42px;
   height: 4px;
-  margin: 10px auto 2px;
+  margin: 10px auto 6px;
   border-radius: 999px;
   background: #d5dee9;
 }
 
 .header-account-menu.is-fixed-sheet .header-account-handle {
   display: block;
+}
+
+.header-account-menu.is-fixed-sheet .header-account-banner {
+  flex: 0 0 auto;
+}
+
+.header-account-menu.is-fixed-sheet .header-account-body {
+  flex: 1 1 auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 body.account-menu-open {
