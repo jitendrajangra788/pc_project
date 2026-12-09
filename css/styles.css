@@ -6988,10 +6988,42 @@ body.has-flow-page .wa-float {
 
 .header-account-menu.is-fixed-sheet {
   position: fixed;
+  left: 12px;
+  right: 12px;
+  width: auto;
+  max-width: none;
   max-height: min(70vh, 520px);
   overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  border-radius: 18px;
+  transform-origin: top center;
+}
+
+.header-account-menu.is-fixed-sheet::before {
+  display: none;
+}
+
+body.account-menu-open {
+  overflow: hidden;
+  touch-action: none;
+}
+
+body.account-menu-open::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: rgba(8, 16, 30, 0.42);
+}
+
+body.account-menu-open .site-header {
+  z-index: 130;
+}
+
+body.account-menu-open .book-bar,
+body.nav-open .book-bar {
+  display: none !important;
 }
 
 .header-account-menu[hidden] {
@@ -12291,8 +12323,21 @@ body.has-flow-page .wa-float {
     right: -6px;
   }
   .header-account-menu.is-fixed-sheet {
-    right: 8px;
-    transform-origin: top right;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+  }
+  /* Compact account chip so it matches the hamburger on iPhone */
+  .login-btn.is-chip .login-btn-status {
+    display: none;
+  }
+  .login-btn.is-chip {
+    padding: 0 8px 0 3px;
+    gap: 6px;
+  }
+  .login-btn-name {
+    max-width: 78px;
   }
   .footer .logo-mark { width: 48px; height: 48px; }
 
@@ -12397,13 +12442,13 @@ body.has-flow-page .wa-float {
     line-height: 1.2;
   }
   .hero-cat-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
   .hero-cat {
-    gap: 7px;
-    padding: 8px 6px 8px;
-    border-radius: 16px;
+    gap: 8px;
+    padding: 12px 10px 10px;
+    border-radius: 18px;
     background:
       linear-gradient(165deg, rgba(255, 255, 255, 0.9), rgba(246, 249, 255, 0.82));
     border: 1px solid rgba(255, 255, 255, 0.95);
@@ -12412,38 +12457,38 @@ body.has-flow-page .wa-float {
       inset 0 1px 0 rgba(255, 255, 255, 0.95);
   }
   .hero-cat-ico {
-    width: min(100%, 68px);
+    width: min(100%, 88px);
     max-width: 100%;
     aspect-ratio: 1 / 1;
     height: auto;
-    border-radius: 16px;
+    border-radius: 18px;
     background: #f3f6fa;
     border: 0;
     box-shadow: none;
   }
   .hero-cat-ico img {
-    width: 80%;
-    height: 80%;
+    width: 78%;
+    height: 78%;
     object-fit: contain;
   }
   .hero-cat-ico .icon {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
   }
   .hero-cat-label {
     display: -webkit-box;
     overflow: hidden;
-    min-height: 2.5em;
-    max-height: 2.5em;
-    padding: 0 2px;
-    font-size: 11px;
-    font-weight: 700;
+    min-height: 2.4em;
+    max-height: 2.4em;
+    padding: 0 4px;
+    font-size: 12.5px;
+    font-weight: 750;
     line-height: 1.25;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
-    overflow-wrap: normal;
-    word-break: keep-all;
-    hyphens: none;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    hyphens: auto;
   }
   .hero-cat-all {
     display: flex;
@@ -12638,11 +12683,12 @@ body.has-flow-page .wa-float {
   .book-bar {
     display: flex;
     position: fixed;
-    left: 85px;
-    right: 85px;
-    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    right: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     z-index: 60;
-    height: 54px;
+    width: min(220px, calc(100vw - 96px));
+    height: 52px;
     align-items: center;
     justify-content: center;
     gap: 10px;
@@ -12651,14 +12697,14 @@ body.has-flow-page .wa-float {
     background:
       linear-gradient(135deg, #798291 0%, #125bd4 50%, #798291 100%);
     color: white;
-    font-size: 15.5px;
+    font-size: 15px;
     font-weight: 800;
     letter-spacing: 0.01em;
     text-decoration: none;
     box-shadow:
       0 16px 34px rgba(18, 91, 212, 0.38),
       inset 0 1px 0 rgba(255, 255, 255, 0.28);
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(-50%, 0, 0);
     opacity: 1;
     pointer-events: auto;
     transition:
@@ -12669,7 +12715,7 @@ body.has-flow-page .wa-float {
   }
   .book-bar.is-scroll-hidden {
     /* Keep visible on phone; only hide when booking form is on screen */
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(-50%, 0, 0);
     opacity: 1;
     pointer-events: auto;
     visibility: visible;
@@ -12694,7 +12740,14 @@ body.has-flow-page .wa-float {
     height: 14px;
   }
 
-  body.has-book-bar { padding-bottom: 84px; }
+  /* Extra space so Book now does not cover section titles on iPhone */
+  body.has-book-bar {
+    padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+  }
+  .section:last-of-type,
+  .band {
+    scroll-margin-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

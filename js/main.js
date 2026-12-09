@@ -2487,20 +2487,16 @@ function placeHeaderAccountMenu(wrap) {
     clearHeaderAccountMenuPosition(panel);
     return;
   }
-  const btn = wrap.querySelector(".login-btn");
   const innerRect = headerInner.getBoundingClientRect();
-  const btnRect = btn?.getBoundingClientRect();
   const top = Math.max(8, Math.round(innerRect.bottom + 8));
-  const right = Math.max(
-    8,
-    Math.round(window.innerWidth - (btnRect?.right || innerRect.right))
-  );
+  // Full-width sheet under header — matches mobile nav on iPhone.
   panel.classList.add("is-fixed-sheet");
   panel.style.position = "fixed";
   panel.style.top = `${top}px`;
-  panel.style.right = `${right}px`;
-  panel.style.left = "auto";
-  panel.style.width = "min(300px, calc(100vw - 16px))";
+  panel.style.left = "12px";
+  panel.style.right = "12px";
+  panel.style.width = "auto";
+  panel.style.maxWidth = "none";
   panel.style.zIndex = "140";
 }
 
@@ -2516,6 +2512,7 @@ function closeHeaderAccountMenus() {
       clearHeaderAccountMenuPosition(panel);
     }
   });
+  document.body.classList.remove("account-menu-open");
 }
 
 function ensureHeaderAccountShell(btn) {
@@ -2720,6 +2717,7 @@ function openHeaderAccountMenu(wrap) {
   const panel = wrap.querySelector(".header-account-menu");
   closeHeaderAccountMenus();
   wrap.classList.add("is-open");
+  document.body.classList.add("account-menu-open");
   if (btn) btn.setAttribute("aria-expanded", "true");
   if (panel) {
     panel.hidden = false;
@@ -2752,7 +2750,10 @@ function wireHeaderAccountMenu() {
       else openHeaderAccountMenu(wrap);
       return;
     }
-    if (!event.target.closest(".header-account")) {
+    if (
+      !event.target.closest(".header-account") &&
+      !event.target.closest(".header-account-menu")
+    ) {
       closeHeaderAccountMenus();
     }
   });
