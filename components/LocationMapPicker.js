@@ -49,7 +49,8 @@ export default function LocationMapPicker({
 
   useEffect(() => {
     if (!open) return undefined;
-    plotEditedRef.current = Boolean(String(initialPlotNo || "").trim());
+    // Fresh open: allow auto-fill again even if a previous plot was saved.
+    plotEditedRef.current = false;
     setPlotNo(initialPlotNo || "");
     setStreet(initialStreet || "");
     setPincode("");
@@ -101,10 +102,8 @@ export default function LocationMapPicker({
       if (!response.ok) throw new Error(data.error || "Could not read address.");
       setStreet(data.streetAddress || data.label || "");
       setPincode(data.pincode || "");
-      // Auto-fill plot/flat from pin unless user typed their own number.
-      if (!opts.keepPlot && !plotEditedRef.current) {
-        setPlotNo(String(data.plotNo || "").slice(0, 40));
-      } else if (opts.forcePlot && data.plotNo) {
+      // Pin/search always refreshes plot unless user just typed in the field.
+      if (opts.forcePlot || (!opts.keepPlot && !plotEditedRef.current)) {
         plotEditedRef.current = false;
         setPlotNo(String(data.plotNo || "").slice(0, 40));
       }
@@ -215,7 +214,8 @@ export default function LocationMapPicker({
         if (cancelled) return;
         maps.event.trigger(map, "resize");
         if (hasPinnedStart) {
-          if (!initialStreet) syncRef.current?.(startLat, startLng, { forcePlot: true });
+          // Re-open with old pin: still refresh address so 2nd pick isn't stale.
+          syncRef.current?.(startLat, startLng, { forcePlot: true });
           return;
         }
         if (!navigator.geolocation) {
@@ -307,12 +307,13 @@ export default function LocationMapPicker({
   function pickHint(item) {
     setHints([]);
     setQuery(item.label || "");
-    if (item.plotNo) setPlotNo(item.plotNo);
-    if (item.streetAddress) setStreet(item.streetAddress);
-    else if (item.label) setStreet(item.label);
-    if (item.pincode) setPincode(item.pincode);
+    plotEditedRef.current = false;
+    setPlotNo(String(item.plotNo || "").slice(0, 40));
+    setStreet(String(item.streetAddress || item.label || "").slice(0, 200));
+    setPincode(String(item.pincode || ""));
     if (Number.isFinite(item.lat) && Number.isFinite(item.lng)) {
-      movePin(item.lat, item.lng, !item.streetAddress);
+      // Always reverse at new coords so Selected location updates fully.
+      movePin(item.lat, item.lng, true);
     }
   }
 

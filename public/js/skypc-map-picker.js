@@ -158,7 +158,8 @@
     let plotNo = String(opts.plotNo || "").slice(0, 40);
     let street = String(opts.streetAddress || opts.address || "").slice(0, 200);
     let pincode = String(opts.pincode || "");
-    let plotEdited = Boolean(plotNo.trim());
+    // Fresh open always allows auto-fill; only typing marks plotEdited.
+    let plotEdited = false;
     let coords = { lat: startLat, lng: startLng };
     let busy = false;
     let map = null;
@@ -286,8 +287,9 @@
         street = data.streetAddress || data.label || "";
         pincode = data.pincode || "";
         els.street.value = street;
-        // Auto-fill plot/flat from pin unless user typed their own number.
-        if (!keepPlot && !plotEdited) {
+        // Pin/search refreshes plot unless user typed in the field this session.
+        if (!keepPlot || !plotEdited) {
+          plotEdited = false;
           plotNo = String(data.plotNo || "").slice(0, 40);
           els.plot.value = plotNo;
         }
@@ -369,18 +371,16 @@
       if (!item) return;
       renderHints([]);
       els.query.value = item.label || "";
-      if (item.plotNo) {
-        plotNo = item.plotNo;
-        els.plot.value = plotNo;
-      }
-      if (item.streetAddress || item.label) {
-        street = item.streetAddress || item.label;
-        els.street.value = street;
-      }
-      if (item.pincode) pincode = item.pincode;
+      plotEdited = false;
+      plotNo = String(item.plotNo || "").slice(0, 40);
+      els.plot.value = plotNo;
+      street = String(item.streetAddress || item.label || "").slice(0, 200);
+      els.street.value = street;
+      pincode = String(item.pincode || "");
       syncFull();
       if (Number.isFinite(item.lat) && Number.isFinite(item.lng)) {
-        movePin(item.lat, item.lng, !item.streetAddress, true);
+        // Always reverse at new coords so Selected location updates on 2nd pick.
+        movePin(item.lat, item.lng, true, false);
       }
     });
 
@@ -503,7 +503,8 @@
         });
 
         if (hasSeedPin) {
-          if (!street) reverseAt(startLat, startLng, false);
+          // Re-open with previous pin still refreshes fields for a clean 2nd edit.
+          reverseAt(startLat, startLng, false);
           return;
         }
         if (!navigator.geolocation) {
