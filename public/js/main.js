@@ -2513,19 +2513,22 @@ function placeHeaderAccountMenu(wrap) {
     restoreHeaderAccountPanel(panel, wrap);
     return;
   }
-  // Portal to body — header backdrop-filter otherwise traps position:fixed.
+  // Same floating popup as the 3-line nav sheet (under header, not bottom).
   if (panel.parentElement !== document.body) {
     document.body.appendChild(panel);
   }
+  const headerEl = header || document.querySelector(".site-header");
+  const rect = headerEl ? headerEl.getBoundingClientRect() : { bottom: 72 };
+  const top = Math.max(8, Math.round(rect.bottom + 8));
   panel.classList.add("is-fixed-sheet");
   panel.style.position = "fixed";
-  panel.style.top = "auto";
-  panel.style.bottom = "0";
-  panel.style.left = "0";
-  panel.style.right = "0";
+  panel.style.top = `${top}px`;
+  panel.style.bottom = "auto";
+  panel.style.left = "12px";
+  panel.style.right = "12px";
   panel.style.width = "auto";
   panel.style.maxWidth = "none";
-  panel.style.maxHeight = "min(78dvh, 560px)";
+  panel.style.maxHeight = `calc(100dvh - ${top + 16}px)`;
   panel.style.zIndex = "140";
 }
 
@@ -2583,7 +2586,7 @@ function renderHeaderAccountMenu(panel, customer) {
   const phone = escapeFlowText(maskCustomerPhone(customer?.phone));
   const initial = escapeFlowText(customerInitial(customer));
   const chevron =
-    '<svg class="header-account-row-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+    '<svg class="header-account-row-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
   const openRow =
     openCount > 0
       ? '<a class="header-account-open-row" href="/account/orders" role="menuitem">' +
@@ -2598,7 +2601,7 @@ function renderHeaderAccountMenu(panel, customer) {
             "</strong>" +
             (latest?.service
               ? "<small>" + escapeFlowText(latest.service) + "</small>"
-              : "") +
+              : "<small>Tap to track</small>") +
           "</span>" +
           chevron +
         "</a>"
@@ -2614,18 +2617,22 @@ function renderHeaderAccountMenu(panel, customer) {
     "</div>" +
     '<div class="header-account-body">' +
       openRow +
-      '<div class="header-account-links is-stack">' +
-        '<a href="/account/orders" role="menuitem"><span>Your Orders</span>' +
-          chevron +
-        "</a>" +
-        '<a href="/book" role="menuitem"><span>Book a service</span>' +
-          chevron +
-        "</a>" +
-        '<a href="/account/profile" role="menuitem"><span>Your Profile</span>' +
-          chevron +
-        "</a>" +
+      '<div class="header-account-group">' +
+        '<div class="header-account-links is-stack">' +
+          '<a href="/account/orders" role="menuitem"><span>Your Orders</span>' +
+            chevron +
+          "</a>" +
+          '<a href="/book" role="menuitem"><span>Book a service</span>' +
+            chevron +
+          "</a>" +
+          '<a href="/account/profile" role="menuitem"><span>Your Profile</span>' +
+            chevron +
+          "</a>" +
+        "</div>" +
       "</div>" +
-      '<button type="button" class="header-account-logout" data-header-logout role="menuitem">Logout</button>' +
+      '<div class="header-account-group">' +
+        '<button type="button" class="header-account-logout" data-header-logout role="menuitem">Log Out</button>' +
+      "</div>" +
     "</div>";
 }
 
@@ -2791,32 +2798,45 @@ function openHeaderAccountMenu(wrap) {
   refreshHeaderOpenOrders();
 }
 
+let ignoreAccountMenuCloseUntil = 0;
+
 function wireHeaderAccountMenu() {
   if (headerAccountMenuWired || typeof document === "undefined") return;
   headerAccountMenuWired = true;
-  document.addEventListener("click", (event) => {
-    const logoutBtn = event.target.closest("[data-header-logout]");
-    if (logoutBtn) {
-      event.preventDefault();
-      closeHeaderAccountMenus();
-      logoutCustomerSession();
-      return;
-    }
-    const btn = event.target.closest("a.login-btn");
-    if (btn && btn.closest(".header-account.is-logged-in")) {
-      event.preventDefault();
-      const wrap = btn.closest(".header-account");
-      if (wrap.classList.contains("is-open")) closeHeaderAccountMenus();
-      else openHeaderAccountMenu(wrap);
-      return;
-    }
-    if (
-      !event.target.closest(".header-account") &&
-      !event.target.closest(".header-account-menu")
-    ) {
-      closeHeaderAccountMenus();
-    }
-  });
+  document.addEventListener(
+    "click",
+    (event) => {
+      const logoutBtn = event.target.closest("[data-header-logout]");
+      if (logoutBtn) {
+        event.preventDefault();
+        event.stopPropagation();
+        closeHeaderAccountMenus();
+        logoutCustomerSession();
+        return;
+      }
+      const btn = event.target.closest("a.login-btn");
+      if (btn && btn.closest(".header-account.is-logged-in")) {
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        const wrap = btn.closest(".header-account");
+        if (wrap.classList.contains("is-open")) closeHeaderAccountMenus();
+        else {
+          ignoreAccountMenuCloseUntil = Date.now() + 250;
+          openHeaderAccountMenu(wrap);
+        }
+        return;
+      }
+      if (Date.now() < ignoreAccountMenuCloseUntil) return;
+      if (
+        !event.target.closest(".header-account") &&
+        !event.target.closest(".header-account-menu")
+      ) {
+        closeHeaderAccountMenus();
+      }
+    },
+    true
+  );
   const syncOpenAccountMenus = () => {
     document
       .querySelectorAll(".header-account.is-open")

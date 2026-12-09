@@ -6988,30 +6988,30 @@ body.has-flow-page .wa-float {
 
 .header-account-menu.is-fixed-sheet {
   position: fixed !important;
-  top: auto !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  left: 0 !important;
+  left: 12px !important;
+  right: 12px !important;
+  bottom: auto !important;
   z-index: 140 !important;
   display: flex;
   flex-direction: column;
   width: auto !important;
   max-width: none !important;
-  max-height: min(78dvh, 560px) !important;
+  height: auto !important;
   overflow: hidden;
-  border-radius: 22px 22px 0 0;
-  border: 0;
-  border-top: 1px solid #e6edf6;
-  background: #fff;
-  box-shadow: 0 -18px 48px rgba(10, 24, 48, 0.22);
-  transform: translateY(24px);
-  transform-origin: bottom center;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-radius: 18px;
+  border: 1px solid #e6edf6;
+  background: #ffffff;
+  box-shadow:
+    0 22px 48px rgba(10, 24, 48, 0.22),
+    0 2px 0 rgba(255, 255, 255, 0.9) inset;
+  transform: translateY(8px) scale(0.98);
+  transform-origin: top right;
+  padding: 0;
   pointer-events: auto;
 }
 
 .header-account-menu.is-fixed-sheet.is-visible {
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
 }
 
 .header-account-menu.is-fixed-sheet::before {
@@ -7020,28 +7020,120 @@ body.has-flow-page .wa-float {
 
 .header-account-handle {
   display: none;
-  flex: 0 0 auto;
-  width: 42px;
-  height: 4px;
-  margin: 10px auto 6px;
-  border-radius: 999px;
-  background: #d5dee9;
 }
 
 .header-account-menu.is-fixed-sheet .header-account-handle {
-  display: block;
+  display: none;
 }
 
 .header-account-menu.is-fixed-sheet .header-account-banner {
   flex: 0 0 auto;
+  grid-template-columns: 40px 1fr;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 14px 12px;
+  border-radius: 0;
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, 0.22), transparent 55%),
+    linear-gradient(135deg, #1f6fe8 0%, #1254c4 58%, #0d3f96 100%);
+  color: #fff;
+  box-shadow: none;
+}
+
+.header-account-menu.is-fixed-sheet .header-account-avatar {
+  width: 40px;
+  height: 40px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 8px 14px rgba(8, 40, 100, 0.24);
+  font-size: 16px;
+}
+
+.header-account-menu.is-fixed-sheet .header-account-banner-copy strong {
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.header-account-menu.is-fixed-sheet .header-account-banner-copy > span {
+  margin-top: 3px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.9);
+  opacity: 1;
 }
 
 .header-account-menu.is-fixed-sheet .header-account-body {
   flex: 1 1 auto;
+  display: grid;
+  gap: 8px;
+  padding: 10px;
   overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
+}
+
+.header-account-group {
+  display: grid;
+  gap: 0;
+}
+
+.header-account-menu.is-fixed-sheet .header-account-open-row {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid #d7e5fb;
+  background: linear-gradient(135deg, #f4f8ff 0%, #eaf2ff 100%);
+  box-shadow: none;
+}
+
+.header-account-menu.is-fixed-sheet .header-account-links.is-stack {
+  border: 0;
+  border-radius: 14px;
+  background: #f8fafc;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.header-account-menu.is-fixed-sheet .header-account-links.is-stack a {
+  min-height: 48px;
+  padding: 0 14px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #122033;
+  border-bottom: 1px solid #eef2f7;
+  background: transparent;
+}
+
+.header-account-menu.is-fixed-sheet .header-account-links.is-stack a:last-child {
+  border-bottom: 0;
+}
+
+.header-account-menu.is-fixed-sheet .header-account-links.is-stack a:hover {
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
+  border-bottom-color: #eef2f7;
+}
+
+.header-account-menu.is-fixed-sheet .header-account-row-chevron {
+  color: #94a3b8;
+}
+
+.header-account-menu.is-fixed-sheet .header-account-logout {
+  min-height: 48px;
+  margin: 0;
+  border: 0;
+  border-radius: 14px;
+  background: #fff5f5;
+  color: #b91c1c;
+  font-size: 15px;
+  font-weight: 750;
+  box-shadow: none;
+}
+
+.header-account-menu.is-fixed-sheet .header-account-logout:hover {
+  background: #ffe8e8;
+  border-color: transparent;
+  color: #b91c1c;
 }
 
 body.account-menu-open {
@@ -7054,7 +7146,7 @@ body.account-menu-open::before {
   position: fixed;
   inset: 0;
   z-index: 110;
-  background: rgba(8, 16, 30, 0.45);
+  background: rgba(15, 23, 42, 0.4);
 }
 
 body.account-menu-open .site-header {
@@ -12442,20 +12534,6 @@ body.nav-open .book-bar {
     right: 0;
     width: auto;
     max-width: none;
-  }
-  .header-account-banner {
-    padding: 14px 16px 16px;
-    gap: 12px;
-  }
-  .header-account-banner-copy strong {
-    font-size: 16px;
-  }
-  .header-account-banner-copy > span {
-    font-size: 12.5px;
-  }
-  .header-account-body {
-    gap: 12px;
-    padding: 12px 14px 16px;
   }
   /* Avatar-only account button — Amazon/Flipkart style */
   .login-btn.is-chip,
