@@ -18,9 +18,11 @@ export const metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPackagesPage() {
+export default async function AdminPackagesPage({ searchParams }) {
   const session = await auth();
   if (!session?.user) redirect("/admin/login");
+  const params = await searchParams;
+  const openCreate = params?.create === "1" || params?.create === "true";
 
   await ensureSubServicesFromServices();
   await ensureCmsFlowCatalog();
@@ -43,7 +45,7 @@ export default async function AdminPackagesPage() {
           <Link className="cms-btn cms-btn-ghost" href="/admin/brands">
             Brands
           </Link>
-          <Link className="cms-btn cms-btn-primary" href="/admin/packages">
+          <Link className="cms-btn cms-btn-primary" href="/admin/packages?create=1">
             + Add
           </Link>
         </>
@@ -52,6 +54,7 @@ export default async function AdminPackagesPage() {
       <PackagesDesk
         initialSubServices={items.map(serializeSubService)}
         brands={brandRows.map(serializeBrand)}
+        openCreate={openCreate}
       />
     </CmsShell>
   );

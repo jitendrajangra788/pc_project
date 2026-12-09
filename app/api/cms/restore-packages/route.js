@@ -15,9 +15,17 @@ const CATEGORY_LABELS = {
 };
 
 /** One-shot: restore photo-tile packages + category labels (old good homepage UX). */
-export async function POST() {
+export async function POST(request) {
   try {
     const session = await requireAdmin();
+    const body = await request.json().catch(() => ({}));
+    // Destructive wipe — require explicit confirm token so this cannot be hit accidentally.
+    if (String(body?.confirm || "") !== "RESTORE_PACKAGES") {
+      return jsonError(
+        'Pass { "confirm": "RESTORE_PACKAGES" } to wipe and reseed all sub-services.',
+        400
+      );
+    }
 
     const cats = await prisma.category.findMany();
     for (const cat of cats) {

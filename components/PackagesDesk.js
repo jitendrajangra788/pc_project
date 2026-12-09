@@ -75,7 +75,7 @@ function toggleBrand(list, name) {
   return current.includes(name) ? current.filter((item) => item !== name) : [...current, name];
 }
 
-export default function PackagesDesk({ initialSubServices = [], brands = [] }) {
+export default function PackagesDesk({ initialSubServices = [], brands = [], openCreate = false }) {
   const router = useRouter();
   const [subs, setSubs] = useState(initialSubServices);
   const [editing, setEditing] = useState(null);
@@ -88,6 +88,15 @@ export default function PackagesDesk({ initialSubServices = [], brands = [] }) {
   useEffect(() => {
     setSubs(initialSubServices);
   }, [initialSubServices]);
+
+  useEffect(() => {
+    if (!openCreate) return;
+    const first = initialSubServices[0]?.id || "";
+    setEditing(blankPackage(first));
+    setIsNew(true);
+    setMessage("");
+    setError("");
+  }, [openCreate, initialSubServices]);
 
   useEffect(() => {
     document.body.classList.toggle("cms-drawer-lock", Boolean(editing));

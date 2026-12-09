@@ -8,17 +8,25 @@ import "../css/cms-admin.css";
 export default function AdminLoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const [email, setEmail] = useState("admin@skypc.in");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  function safeAdminCallback(raw) {
+    const value = String(raw || "").trim() || "/admin";
+    // Block protocol-relative //evil.com and non-admin absolute URLs.
+    if (!value.startsWith("/") || value.startsWith("//")) return "/admin";
+    if (!/^\/[A-Za-z0-9/_\-.?=&%]*$/.test(value)) return "/admin";
+    return value;
+  }
+
   async function onSubmit(event) {
     event.preventDefault();
     setLoading(true);
     setError("");
-    const callbackUrl = params.get("callbackUrl") || "/admin";
+    const callbackUrl = safeAdminCallback(params.get("callbackUrl"));
     const result = await signIn("credentials", {
       email: email.trim().toLowerCase(),
       password,
@@ -31,7 +39,7 @@ export default function AdminLoginForm() {
       return;
     }
     // Full navigation so the session cookie is picked up by middleware.
-    window.location.assign(callbackUrl.startsWith("/") ? callbackUrl : "/admin");
+    window.location.assign(callbackUrl);
   }
 
   return (

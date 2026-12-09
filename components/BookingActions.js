@@ -64,9 +64,11 @@ function Icon({ name }) {
 export default function BookingActions({ id, status, compact = false }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
   async function update(next) {
     setBusy(true);
+    setError("");
     await unlockNotifySound();
     const response = await fetch("/api/cms/bookings", {
       method: "PATCH",
@@ -74,7 +76,11 @@ export default function BookingActions({ id, status, compact = false }) {
       body: JSON.stringify({ id, status: next })
     });
     setBusy(false);
-    if (!response.ok) return;
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      setError(data?.error || "Could not update booking. Try again.");
+      return;
+    }
     playNotifySound(notifyLabelForStatus(next).kind);
     router.refresh();
   }
@@ -82,14 +88,20 @@ export default function BookingActions({ id, status, compact = false }) {
   async function remove() {
     if (!window.confirm("Delete this booking permanently?")) return;
     setBusy(true);
+    setError("");
     const response = await fetch(`/api/cms/bookings?id=${encodeURIComponent(id)}`, { method: "DELETE" });
     setBusy(false);
-    if (!response.ok) return;
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      setError(data?.error || "Could not delete booking. Try again.");
+      return;
+    }
     router.refresh();
   }
 
   return (
     <div className={`bk-actions ${compact ? "is-compact" : ""}`}>
+      {error ? <p className="bk-actions-error" role="alert">{error}</p> : null}
       {status === "NEW" ? (
         <button className="bk-btn bk-btn-done" type="button" disabled={busy} onClick={() => update("CONFIRMED")}>
           <Icon name="confirm" />
