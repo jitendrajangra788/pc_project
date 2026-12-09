@@ -14,9 +14,12 @@
   --btn-brand: linear-gradient(135deg, #7a8494 0%, #4f6f9a 28%, #125bd4 52%, #5c6b7c 78%, #7a8494 100%);
   --btn-brand-shadow: 0 12px 28px rgba(74, 96, 128, 0.28);
   --btn-brand-hover: linear-gradient(135deg, #6f7989 0%, #45658f 28%, #0e4ec0 52%, #556575 78%, #6f7989 100%);
-  --display: var(--font-outfit), Outfit, "Segoe UI", sans-serif;
-  --sans: var(--font-manrope), Manrope, "Segoe UI", sans-serif;
-  --serif: var(--font-fraunces), Fraunces, Georgia, serif;
+  --font-outfit: "Outfit";
+  --font-manrope: "Manrope";
+  --font-fraunces: "Fraunces";
+  --display: var(--font-outfit), "Segoe UI", sans-serif;
+  --sans: var(--font-manrope), "Segoe UI", sans-serif;
+  --serif: var(--font-fraunces), Georgia, serif;
   --shadow: 0 24px 60px rgba(7, 21, 48, 0.16);
   --max: 1120px;
   --panel: #ffffff;
