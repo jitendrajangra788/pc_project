@@ -6988,20 +6988,44 @@ body.has-flow-page .wa-float {
 
 .header-account-menu.is-fixed-sheet {
   position: fixed;
-  left: 12px;
-  right: 12px;
+  top: auto;
+  bottom: 0;
+  left: 0;
+  right: 0;
   width: auto;
   max-width: none;
-  max-height: min(70vh, 520px);
+  max-height: min(82vh, 640px);
   overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  border-radius: 18px;
-  transform-origin: top center;
+  border-radius: 22px 22px 0 0;
+  border: 0;
+  border-top: 1px solid #e6edf6;
+  box-shadow: 0 -18px 48px rgba(10, 24, 48, 0.22);
+  transform: translateY(18px);
+  transform-origin: bottom center;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.header-account-menu.is-fixed-sheet.is-visible {
+  transform: translateY(0);
 }
 
 .header-account-menu.is-fixed-sheet::before {
   display: none;
+}
+
+.header-account-handle {
+  display: none;
+  width: 42px;
+  height: 4px;
+  margin: 10px auto 2px;
+  border-radius: 999px;
+  background: #d5dee9;
+}
+
+.header-account-menu.is-fixed-sheet .header-account-handle {
+  display: block;
 }
 
 body.account-menu-open {
@@ -7014,7 +7038,7 @@ body.account-menu-open::before {
   position: fixed;
   inset: 0;
   z-index: 110;
-  background: rgba(8, 16, 30, 0.42);
+  background: rgba(8, 16, 30, 0.45);
 }
 
 body.account-menu-open .site-header {
@@ -7256,7 +7280,11 @@ body.nav-open .book-bar {
 
 .header-account-links.is-stack {
   grid-template-columns: 1fr;
-  gap: 2px;
+  gap: 0;
+  border: 1px solid #e8eef7;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
 }
 
 .header-account-hint {
@@ -7268,6 +7296,59 @@ body.nav-open .book-bar {
   font-size: 12px;
   font-weight: 650;
   line-height: 1.35;
+}
+
+.header-account-open-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid #d7e5fb;
+  background: linear-gradient(135deg, #f4f8ff 0%, #eaf2ff 100%);
+  text-decoration: none;
+  color: inherit;
+}
+
+.header-account-open-count {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #125bd4;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.header-account-open-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.header-account-open-copy strong {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #123a7a;
+  line-height: 1.2;
+}
+
+.header-account-open-copy small {
+  font-size: 12px;
+  color: #5c6c82;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-account-row-chevron {
+  flex: 0 0 auto;
+  color: #94a3b8;
 }
 
 .header-account-links a {
@@ -7285,13 +7366,23 @@ body.nav-open .book-bar {
 }
 
 .header-account-links.is-stack a {
-  place-items: center start;
-  min-height: 40px;
-  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 14px;
   border: 0;
+  border-bottom: 1px solid #eef2f7;
+  border-radius: 0;
   background: transparent;
-  font-size: 13.5px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 650;
+  color: #122033;
+}
+
+.header-account-links.is-stack a:last-child {
+  border-bottom: 0;
 }
 
 .header-account-links a:hover {
@@ -7302,17 +7393,19 @@ body.nav-open .book-bar {
 
 .header-account-links.is-stack a:hover {
   border-color: transparent;
-  background: #f3f7ff;
+  border-bottom-color: #eef2f7;
+  background: #f5f8fc;
 }
 
 .header-account-logout {
-  min-height: 36px;
-  border: 1px solid #e5eaf2;
-  border-radius: 10px;
+  min-height: 46px;
+  margin-top: 4px;
+  border: 1px solid #eceff4;
+  border-radius: 12px;
   background: #f8fafc;
-  color: var(--muted);
+  color: #b91c1c;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 750;
   cursor: pointer;
 }
@@ -11939,22 +12032,28 @@ body.nav-open .book-bar {
     z-index: 80;
   }
   .header-actions .theme-toggle {
-    width: 38px;
-    height: 38px;
-    min-width: 38px;
-    min-height: 38px;
+    display: none !important;
   }
   .menu-btn {
-    width: 38px;
-    height: 38px;
-    min-width: 38px;
-    min-height: 38px;
-    border-radius: 12px;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 50%;
   }
   .login-btn.is-chip,
   .login-btn:not(.is-logged-in) {
-    height: 38px;
-    min-height: 38px;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .login-btn.is-chip .login-btn-meta,
+  .login-btn.is-chip .login-btn-chevron,
+  .login-btn:not(.is-logged-in) .login-btn-meta {
+    display: none !important;
   }
 
   .nav,
@@ -12323,21 +12422,66 @@ body.nav-open .book-bar {
     right: -6px;
   }
   .header-account-menu.is-fixed-sheet {
-    left: 12px;
-    right: 12px;
+    left: 0;
+    right: 0;
     width: auto;
     max-width: none;
   }
-  /* Compact account chip so it matches the hamburger on iPhone */
-  .login-btn.is-chip .login-btn-status {
-    display: none;
+  .header-account-banner {
+    padding: 14px 16px 16px;
+    gap: 12px;
   }
-  .login-btn.is-chip {
-    padding: 0 8px 0 3px;
-    gap: 6px;
+  .header-account-banner-copy strong {
+    font-size: 16px;
   }
-  .login-btn-name {
-    max-width: 78px;
+  .header-account-banner-copy > span {
+    font-size: 12.5px;
+  }
+  .header-account-body {
+    gap: 12px;
+    padding: 12px 14px 16px;
+  }
+  /* Avatar-only account button — Amazon/Flipkart style */
+  .login-btn.is-chip,
+  .login-btn:not(.is-logged-in) {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    gap: 0;
+    border-radius: 50%;
+    justify-content: center;
+  }
+  .login-btn.is-chip .login-btn-meta,
+  .login-btn.is-chip .login-btn-chevron,
+  .login-btn:not(.is-logged-in) .login-btn-meta {
+    display: none !important;
+  }
+  .login-btn-avatar {
+    width: 40px;
+    height: 40px;
+    font-size: 15px;
+  }
+  .login-btn-dot {
+    left: auto;
+    right: 1px;
+    bottom: 1px;
+  }
+  .login-btn-badge {
+    top: -4px;
+    right: -4px;
+  }
+  .header-loc {
+    max-width: min(34vw, 128px);
+    min-height: 40px;
+  }
+  .menu-btn {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 50%;
   }
   .footer .logo-mark { width: 48px; height: 48px; }
 

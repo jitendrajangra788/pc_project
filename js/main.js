@@ -2480,21 +2480,17 @@ function clearHeaderAccountMenuPosition(panel) {
 function placeHeaderAccountMenu(wrap) {
   const panel = wrap?.querySelector(".header-account-menu");
   if (!panel || panel.hidden) return;
-  const headerInner =
-    (header && header.querySelector(".header-inner")) ||
-    wrap.closest(".header-inner");
-  if (!headerInner || window.innerWidth > 1080) {
+  if (window.innerWidth > 1080) {
     clearHeaderAccountMenuPosition(panel);
     return;
   }
-  const innerRect = headerInner.getBoundingClientRect();
-  const top = Math.max(8, Math.round(innerRect.bottom + 8));
-  // Full-width sheet under header — matches mobile nav on iPhone.
+  // Bottom sheet — same pattern big retail apps use on phones.
   panel.classList.add("is-fixed-sheet");
   panel.style.position = "fixed";
-  panel.style.top = `${top}px`;
-  panel.style.left = "12px";
-  panel.style.right = "12px";
+  panel.style.top = "auto";
+  panel.style.bottom = "0";
+  panel.style.left = "0";
+  panel.style.right = "0";
   panel.style.width = "auto";
   panel.style.maxWidth = "none";
   panel.style.zIndex = "140";
@@ -2546,16 +2542,29 @@ function renderHeaderAccountMenu(panel, customer) {
   const name = escapeFlowText(customer?.name || "SKYPC customer");
   const phone = escapeFlowText(maskCustomerPhone(customer?.phone));
   const initial = escapeFlowText(customerInitial(customer));
-  const openHint =
+  const chevron =
+    '<svg class="header-account-row-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  const openRow =
     openCount > 0
-      ? '<p class="header-account-hint">' +
-          escapeFlowText(String(openCount)) +
-          " open order" +
-          (openCount === 1 ? "" : "s") +
-          (latest?.service ? " · " + escapeFlowText(latest.service) : "") +
-        "</p>"
+      ? '<a class="header-account-open-row" href="/account/orders" role="menuitem">' +
+          '<span class="header-account-open-count">' +
+            escapeFlowText(String(openCount)) +
+          "</span>" +
+          '<span class="header-account-open-copy">' +
+            "<strong>" +
+              escapeFlowText(String(openCount)) +
+              " open order" +
+              (openCount === 1 ? "" : "s") +
+            "</strong>" +
+            (latest?.service
+              ? "<small>" + escapeFlowText(latest.service) + "</small>"
+              : "") +
+          "</span>" +
+          chevron +
+        "</a>"
       : "";
   panel.innerHTML =
+    '<div class="header-account-handle" aria-hidden="true"></div>' +
     '<div class="header-account-banner">' +
       '<div class="header-account-avatar" aria-hidden="true">' + initial + "</div>" +
       '<div class="header-account-banner-copy">' +
@@ -2564,11 +2573,17 @@ function renderHeaderAccountMenu(panel, customer) {
       "</div>" +
     "</div>" +
     '<div class="header-account-body">' +
-      openHint +
+      openRow +
       '<div class="header-account-links is-stack">' +
-        '<a href="/account/orders" role="menuitem">Your Orders</a>' +
-        '<a href="/book" role="menuitem">Book a service</a>' +
-        '<a href="/account/profile" role="menuitem">Your Profile</a>' +
+        '<a href="/account/orders" role="menuitem"><span>Your Orders</span>' +
+          chevron +
+        "</a>" +
+        '<a href="/book" role="menuitem"><span>Book a service</span>' +
+          chevron +
+        "</a>" +
+        '<a href="/account/profile" role="menuitem"><span>Your Profile</span>' +
+          chevron +
+        "</a>" +
       "</div>" +
       '<button type="button" class="header-account-logout" data-header-logout role="menuitem">Logout</button>' +
     "</div>";
