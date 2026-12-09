@@ -1075,7 +1075,7 @@ export default function CustomerAccount({ section = null }) {
       .then((theme) => {
         if (!alive) return;
         theme.wireThemeSystem();
-        document.querySelectorAll(".header-actions, .account-theme-slot").forEach((slot) => {
+        document.querySelectorAll(".header-actions").forEach((slot) => {
           theme.ensureThemeToggle(slot);
         });
       })
@@ -1106,7 +1106,6 @@ export default function CustomerAccount({ section = null }) {
               <Link className="account-back" href="/">
                 ← Home
               </Link>
-              <div className="account-theme-slot" />
               <div className="account-trust-mini" aria-hidden="true">
                 <span>Jaipur</span>
                 <span>·</span>

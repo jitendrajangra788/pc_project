@@ -2,7 +2,7 @@ import "../css/styles.css";
 import TrackingScripts, { TrackingNoscript } from "@/components/TrackingScripts";
 
 const THEME_BOOT_SCRIPT =
-  "(function(){try{var k='skypc-theme-v2';var p=localStorage.getItem(k)||'light';if(p!=='light'&&p!=='dark'&&p!=='auto')p='light';var d=window.matchMedia('(prefers-color-scheme: dark)').matches;var t=p==='dark'||(p==='auto'&&d)?'dark':'light';var r=document.documentElement;r.setAttribute('data-theme',t);r.setAttribute('data-theme-pref',p);r.style.colorScheme=t;}catch(e){}})();";
+  "(function(){try{var k='skypc-theme-v2';localStorage.setItem(k,'light');var r=document.documentElement;r.setAttribute('data-theme','light');r.setAttribute('data-theme-pref','light');r.style.colorScheme='light';}catch(e){}})();";
 
 const GOOGLE_FONTS_HREF =
   "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Manrope:wght@500;600;700;800&family=Outfit:wght@600;700&display=swap";

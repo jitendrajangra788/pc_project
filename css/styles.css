@@ -15211,10 +15211,16 @@ dialog.map-picker::backdrop {
   }
 }
 
-/* ——— Theme toggle (icon-only) ——— */
-.theme-toggle {
+/* ——— Theme toggle disabled (light-only site) ——— */
+.theme-toggle,
+[data-theme-toggle],
+.account-theme-slot {
+  display: none !important;
+}
+
+.theme-toggle-legacy {
   appearance: none;
-  display: inline-grid;
+  display: none;
   place-items: center;
   flex: 0 0 auto;
   width: 40px;
