@@ -33,7 +33,19 @@
 
 .cms * { box-sizing: border-box; }
 
-body.cms-nav-lock { overflow: hidden; }
+/* iOS: overflow alone still lets background scroll under the drawer. */
+html.cms-nav-lock,
+body.cms-nav-lock {
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+body.cms-nav-lock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  width: 100%;
+}
 
 .cms-scrim {
   display: none;
@@ -2398,14 +2410,27 @@ body.hb-dragging iframe {
     padding-top: env(safe-area-inset-top, 0px);
     overflow: hidden;
     overscroll-behavior: none;
+    touch-action: pan-y;
     transform: translateX(-105%);
     transition: transform 200ms ease;
     box-shadow: 20px 0 50px rgba(16, 24, 40, 0.18);
   }
 
+  /* Keep the black drawer scrollable — do not let gestures chain to the page behind. */
   .cms-nav {
-    overflow: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
   }
+
+  .cms-scrim {
+    touch-action: none;
+  }
+
   .cms.is-nav-open .cms-side { transform: translateX(0); }
   .cms-menu-btn,
   .cms-side-close { display: grid; }

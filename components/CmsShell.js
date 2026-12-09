@@ -317,8 +317,21 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
   }, [pathname]);
 
   useEffect(() => {
-    document.body.classList.toggle("cms-nav-lock", menuOpen);
-    return () => document.body.classList.remove("cms-nav-lock");
+    if (!menuOpen) {
+      document.documentElement.classList.remove("cms-nav-lock");
+      document.body.classList.remove("cms-nav-lock");
+      return undefined;
+    }
+    const scrollY = window.scrollY || window.pageYOffset || 0;
+    document.documentElement.classList.add("cms-nav-lock");
+    document.body.classList.add("cms-nav-lock");
+    document.body.style.top = `-${scrollY}px`;
+    return () => {
+      document.documentElement.classList.remove("cms-nav-lock");
+      document.body.classList.remove("cms-nav-lock");
+      document.body.style.top = "";
+      window.scrollTo(0, scrollY);
+    };
   }, [menuOpen]);
 
   useEffect(() => {
