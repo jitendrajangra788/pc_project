@@ -1,5 +1,7 @@
 "use client";
 
+import CmsRowActions from "@/components/CmsRowActions";
+
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 

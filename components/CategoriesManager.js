@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import CmsImageField from "@/components/CmsImageField";
+import CmsRowActions from "@/components/CmsRowActions";
 import CmsStatusRow from "@/components/CmsStatusRow";
 
 function blankCategory() {
