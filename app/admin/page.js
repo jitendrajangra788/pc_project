@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { prisma, publicDbError } from "@/lib/prisma";
 import CmsShell from "@/components/CmsShell";
 
 export const metadata = {
@@ -54,8 +54,31 @@ export default async function AdminDashboardPage() {
   const session = await auth();
   if (!session?.user) redirect("/admin/login");
 
-  const [services, bookingsNew, bookingsTotal, faqs, pages, media, blogs, home, recentBookings, recentChanges] =
-    await Promise.all([
+  let services = 0;
+  let bookingsNew = 0;
+  let bookingsTotal = 0;
+  let faqs = 0;
+  let pages = 0;
+  let media = 0;
+  let blogs = 0;
+  let home = null;
+  let recentBookings = [];
+  let recentChanges = [];
+  let dbError = "";
+
+  try {
+    [
+      services,
+      bookingsNew,
+      bookingsTotal,
+      faqs,
+      pages,
+      media,
+      blogs,
+      home,
+      recentBookings,
+      recentChanges
+    ] = await Promise.all([
       prisma.service.count({ where: { status: "PUBLISHED" } }),
       prisma.booking.count({ where: { status: "NEW" } }),
       prisma.booking.count(),
@@ -71,6 +94,9 @@ export default async function AdminDashboardPage() {
         include: { user: { select: { name: true, email: true } } }
       })
     ]);
+  } catch (error) {
+    dbError = publicDbError(error, "Database is temporarily unavailable. Please try again in a minute.");
+  }
 
   const firstName = (session.user.name || session.user.email || "Admin").split(/[\s@]/)[0];
 
@@ -90,6 +116,11 @@ export default async function AdminDashboardPage() {
         </>
       }
     >
+      {dbError ? (
+        <p className="cms-error" role="alert" style={{ marginBottom: 14 }}>
+          {dbError}
+        </p>
+      ) : null}
       <section className="cms-hero-panel" aria-label="Welcome">
         <div>
           <p className="cms-kicker" style={{ color: "rgba(255,255,255,0.72)" }}>
