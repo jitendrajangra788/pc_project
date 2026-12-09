@@ -310,9 +310,10 @@ export default function CustomerAccount({ section = null }) {
     ? searchParams.get("next")
     : null;
 
-  const cachedStart = typeof window !== "undefined" ? readStoredCustomer() : null;
-  // Guests see login immediately; cached sessions hydrate without a blocking boot screen.
-  const [boot, setBoot] = useState(false);
+  // Never read localStorage during render — server HTML must match the first client paint.
+  // Cache is applied in the boot effect after mount (avoids SiteChrome vs AccountLoading hydration errors).
+  const [boot, setBoot] = useState(true);
+  const [sessionChecked, setSessionChecked] = useState(false);
   const [mode, setMode] = useState(initialMode);
   const [signupStep, setSignupStep] = useState(1);
   const [bookingFilter, setBookingFilter] = useState("open");
@@ -320,42 +321,23 @@ export default function CustomerAccount({ section = null }) {
     section === "book" || section === "orders" || section === "profile"
       ? section
       : "orders";
-  const [customer, setCustomer] = useState(() =>
-    cachedStart?.phone ? cachedStart : null
-  );
-  const [bookings, setBookings] = useState(() =>
-    cachedStart?.phone ? readStoredBookings() : []
-  );
-  const [services, setServices] = useState(() =>
-    cachedStart?.phone && activePage === "book" ? readStoredServices() : []
-  );
-  const [loadingBooks, setLoadingBooks] = useState(
-    () => Boolean(cachedStart?.phone) && !readStoredBookings().length
-  );
-  const [loadingServices, setLoadingServices] = useState(
-    () =>
-      Boolean(cachedStart?.phone) &&
-      activePage === "book" &&
-      !readStoredServices().length
-  );
+  const [customer, setCustomer] = useState(null);
+  const [bookings, setBookings] = useState([]);
+  const [services, setServices] = useState([]);
+  const [loadingBooks, setLoadingBooks] = useState(false);
+  const [loadingServices, setLoadingServices] = useState(false);
   const [login, setLogin] = useState(emptyLogin);
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [signup, setSignup] = useState(emptySignup);
   const [forgot, setForgot] = useState(emptyForgot);
-  const [profile, setProfile] = useState(() => profileFromCustomer(cachedStart));
+  const [profile, setProfile] = useState(() => profileFromCustomer(null));
   const [savingProfile, setSavingProfile] = useState(false);
   const [mapPicker, setMapPicker] = useState({ open: false, target: "signup" });
   const [notice, setNotice] = useState("");
   const [statusToast, setStatusToast] = useState(null);
   const [reviewFor, setReviewFor] = useState(null);
   const [reviewForm, setReviewForm] = useState({ rating: 5, comment: "", busy: false, error: "" });
-  const [reviewedIds, setReviewedIds] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("skypc-reviewed-bookings") || "[]");
-    } catch {
-      return [];
-    }
-  });
+  const [reviewedIds, setReviewedIds] = useState([]);
   const statusMapRef = useRef({});
   const statusPrimedRef = useRef(false);
   const profileDirtyRef = useRef(false);
@@ -454,6 +436,13 @@ export default function CustomerAccount({ section = null }) {
     const needsAuthUi = !section;
     const needsServices = activePage === "book";
 
+    try {
+      const reviewed = JSON.parse(localStorage.getItem("skypc-reviewed-bookings") || "[]");
+      if (Array.isArray(reviewed)) setReviewedIds(reviewed);
+    } catch {
+      /* ignore */
+    }
+
     if (cached?.phone) {
       setCustomer(cached);
       if (!profileDirtyRef.current) setProfile(profileFromCustomer(cached));
@@ -466,9 +455,8 @@ export default function CustomerAccount({ section = null }) {
         else setLoadingServices(true);
       }
       setBoot(false);
+      setSessionChecked(true);
     } else {
-      // Login/signup must paint immediately — never wait on Neon/session APIs.
-      setBoot(false);
       setLoadingBooks(false);
       setLoadingServices(false);
     }
@@ -573,7 +561,10 @@ export default function CustomerAccount({ section = null }) {
         setLoadingBooks(false);
         setLoadingServices(false);
       } finally {
-        if (alive) setBoot(false);
+        if (alive) {
+          setSessionChecked(true);
+          setBoot(false);
+        }
       }
     })();
 
@@ -590,7 +581,7 @@ export default function CustomerAccount({ section = null }) {
     document.addEventListener("pointerdown", unlock, { once: true, passive: true });
     const timer = setInterval(() => {
       loadBookings({ silent: true });
-    }, 12000);
+    }, 30000);
     return () => {
       clearInterval(timer);
       document.removeEventListener("pointerdown", unlock);
@@ -665,7 +656,7 @@ export default function CustomerAccount({ section = null }) {
   }, [boot, customer?.phone, openCount, bookings.length]);
 
   useEffect(() => {
-    if (boot) return;
+    if (boot || !sessionChecked) return;
     if (!customer?.phone) {
       if (section) {
         router.replace(
@@ -695,7 +686,7 @@ export default function CustomerAccount({ section = null }) {
       }
       router.replace("/");
     }
-  }, [boot, customer?.phone, section, pathname, router, searchParams, nextPath]);
+  }, [boot, sessionChecked, customer?.phone, section, pathname, router, searchParams, nextPath]);
 
   useEffect(() => {
     if (!customer?.phone || activePage !== "book") return;
@@ -744,12 +735,16 @@ export default function CustomerAccount({ section = null }) {
       const response = await fetch("/api/customer/login", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
+        credentials: "same-origin",
+        cache: "no-store",
         body: JSON.stringify({ phone, password: login.password })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Login failed.");
       setCustomer(data.customer);
       storeCustomer(data.customer);
+      setSessionChecked(true);
+      setBoot(false);
       setNotice(data.message || "Logged in");
       setLogin(emptyLogin);
       router.push(nextPath || "/");
@@ -892,6 +887,8 @@ export default function CustomerAccount({ section = null }) {
     setSignup((prev) => ({ ...prev, busy: true, error: "", status: "" }));
     try {
       const response = await fetch("/api/customer/signup", {
+        credentials: "same-origin",
+        cache: "no-store",
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
@@ -908,6 +905,8 @@ export default function CustomerAccount({ section = null }) {
       if (!response.ok) throw new Error(data.error || "Signup failed.");
       setCustomer(data.customer);
       storeCustomer(data.customer);
+      setSessionChecked(true);
+      setBoot(false);
       setNotice(data.message || "Account created");
       setSignupStep(1);
       setSignup((prev) => ({ ...emptySignup, otpRequired: prev.otpRequired }));
@@ -970,6 +969,8 @@ export default function CustomerAccount({ section = null }) {
       const response = await fetch("/api/customer/reset-password", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
+        credentials: "same-origin",
+        cache: "no-store",
         body: JSON.stringify({
           phone,
           otp: forgot.otp,
@@ -980,6 +981,8 @@ export default function CustomerAccount({ section = null }) {
       if (!response.ok) throw new Error(data.error || "Could not reset password.");
       setCustomer(data.customer);
       storeCustomer(data.customer);
+      setSessionChecked(true);
+      setBoot(false);
       setNotice(data.message || "Password updated");
       setForgot(emptyForgot);
       await Promise.all([loadBookings(), loadServices()]);
@@ -1075,10 +1078,15 @@ export default function CustomerAccount({ section = null }) {
   }
 
   async function logout() {
-    await fetch("/api/customer/logout", { method: "POST" });
+    await fetch("/api/customer/logout", {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store"
+    });
     storeCustomer(null);
     setCustomer(null);
     setBookings([]);
+    setSessionChecked(true);
     setMode("login");
     setNotice("");
     router.push("/account");
@@ -1118,8 +1126,8 @@ export default function CustomerAccount({ section = null }) {
     };
   }, [customer?.phone, mode]);
 
-  if (boot) {
-    return <AccountLoading />;
+  if (boot || !sessionChecked) {
+    return <AccountLoading label={boot ? "Checking login…" : "Opening…"} />;
   }
 
   if (!customer?.phone) {
@@ -1653,33 +1661,38 @@ export default function CustomerAccount({ section = null }) {
         </header>
 
         {activePage === "orders" ? (
-          <section className="account-section account-orders-panel is-site">
-            <div className="account-filter-row is-underline" role="tablist" aria-label="Order filters">
-              <button
-                type="button"
-                className={bookingFilter === "open" ? "is-on" : ""}
-                onClick={() => setBookingFilter("open")}
-              >
-                Open <em>{openCount}</em>
-              </button>
-              <button
-                type="button"
-                className={bookingFilter === "all" ? "is-on" : ""}
-                onClick={() => setBookingFilter("all")}
-              >
-                All <em>{bookings.length}</em>
-              </button>
-              <button
-                type="button"
-                className={bookingFilter === "past" ? "is-on" : ""}
-                onClick={() => setBookingFilter("past")}
-              >
-                Past <em>{pastCount}</em>
-              </button>
+          <section className="account-section account-orders-panel is-site is-advanced">
+            <div className="account-orders-toolbar is-advanced">
+              <div className="account-filter-row is-segment" role="tablist" aria-label="Order filters">
+                <button
+                  type="button"
+                  className={bookingFilter === "open" ? "is-on" : ""}
+                  onClick={() => setBookingFilter("open")}
+                >
+                  Open <em>{openCount}</em>
+                </button>
+                <button
+                  type="button"
+                  className={bookingFilter === "all" ? "is-on" : ""}
+                  onClick={() => setBookingFilter("all")}
+                >
+                  All <em>{bookings.length}</em>
+                </button>
+                <button
+                  type="button"
+                  className={bookingFilter === "past" ? "is-on" : ""}
+                  onClick={() => setBookingFilter("past")}
+                >
+                  Past <em>{pastCount}</em>
+                </button>
+              </div>
+              <p className="account-orders-toolbar-hint">
+                Live booking status · call or WhatsApp anytime
+              </p>
             </div>
 
             {openCount > 0 && bookingFilter !== "open" ? (
-              <div className="account-check-strip">
+              <div className="account-check-strip is-advanced">
                 <div>
                   <strong>
                     {openCount} open order{openCount === 1 ? "" : "s"}
@@ -1713,7 +1726,7 @@ export default function CustomerAccount({ section = null }) {
             ) : null}
 
             {!loadingBooks && !filteredBookings.length ? (
-              <div className="account-empty account-orders-empty is-site">
+              <div className="account-empty account-orders-empty is-site is-advanced">
                 <strong>
                   {bookingFilter === "open"
                     ? "No open orders"
@@ -1732,7 +1745,7 @@ export default function CustomerAccount({ section = null }) {
               </div>
             ) : null}
 
-            <ul className="account-order-list is-site">
+            <ul className="account-order-list is-site is-advanced">
               {filteredBookings.map((item) => {
                 const timeline = orderTimeline(item.status);
                 const statusKey = String(item.status || "NEW").toUpperCase();
@@ -1744,52 +1757,44 @@ export default function CustomerAccount({ section = null }) {
                   ? "0%"
                   : `${Math.min(75, Math.round((Math.min(timeline.active, progressMax) / progressMax) * 75))}%`;
                 return (
-                  <li key={item.id} className={`account-order is-site${isOpen ? " is-open" : ""}${isDone ? " is-done" : ""}${timeline.cancelled ? " is-cancelled" : ""}`}>
+                  <li
+                    key={item.id}
+                    className={`account-order is-site is-advanced${isOpen ? " is-open" : ""}${isDone ? " is-done" : ""}${timeline.cancelled ? " is-cancelled" : ""}`}
+                  >
                     <div className="account-order-top">
                       <div className="account-order-identity">
                         <span className="account-order-thumb" aria-hidden="true">
                           {serviceThumb(item.service)}
                         </span>
-                        <div>
-                          <p className="account-order-id">Order #{shortOrderId(item.id)}</p>
-                          <strong>{item.service}</strong>
+                        <div className="account-order-copy">
+                          <div className="account-order-title-row">
+                            <strong>{item.service}</strong>
+                            <span className={`account-pill ${statusTone(item.status)}`}>
+                              {statusLabel(item.status)}
+                            </span>
+                          </div>
                           <p className="account-order-issue">
                             {item.issue || item.device || "Doorstep visit"}
                           </p>
+                          <p className="account-order-meta-line">
+                            <span>#{shortOrderId(item.id)}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{formatWhen(item.createdAt)}</span>
+                            {item.device ? (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span>{item.device}</span>
+                              </>
+                            ) : null}
+                          </p>
                         </div>
                       </div>
-                      <span className={`account-pill ${statusTone(item.status)}`}>
-                        {statusLabel(item.status)}
-                      </span>
                     </div>
 
                     <div
-                      className={`account-order-banner${timeline.cancelled ? " is-bad" : ""}${
-                        isDone ? " is-ok" : ""
-                      }`}
-                    >
-                      <strong>{timeline.banner}</strong>
-                      <span>{timeline.next}</span>
-                    </div>
-
-                    <div className="account-order-facts">
-                      <div>
-                        <span>When</span>
-                        <strong>{formatWhen(item.createdAt)}</strong>
-                      </div>
-                      <div>
-                        <span>Where</span>
-                        <strong>{item.area || "Jaipur"}</strong>
-                      </div>
-                      <div>
-                        <span>Device</span>
-                        <strong>{item.device || "—"}</strong>
-                      </div>
-                    </div>
-
-                    <div
-                      className={`account-timeline${timeline.cancelled ? " is-cancelled" : ""}`}
+                      className={`account-timeline is-compact${timeline.cancelled ? " is-cancelled" : ""}`}
                       style={{ "--timeline-fill": progressFill }}
+                      aria-label="Order progress"
                     >
                       {timeline.steps.map((step, index) => (
                         <div
@@ -1811,54 +1816,69 @@ export default function CustomerAccount({ section = null }) {
                       ))}
                     </div>
 
-                    <div className="account-order-actions">
-                      {isOpen ? (
-                        <>
-                          <a className="account-order-btn is-call" href="tel:+919024683436">
-                            Call
-                          </a>
-                          <a
-                            className="account-order-btn is-primary"
-                            href="https://wa.me/919024683436"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            WhatsApp
-                          </a>
-                          <Link className="account-order-btn" href={rebookHref(item)}>
-                            Book again
-                          </Link>
-                        </>
-                      ) : (
-                        <>
-                          {isDone && !alreadyReviewed ? (
-                            <button
-                              type="button"
-                              className="account-order-btn is-primary"
-                              onClick={() => {
-                                setReviewFor(item);
-                                setReviewForm({ rating: 5, comment: "", busy: false, error: "" });
-                              }}
+                    <div
+                      className={`account-order-next${timeline.cancelled ? " is-bad" : ""}${
+                        isDone ? " is-ok" : ""
+                      }`}
+                    >
+                      <strong>{timeline.banner}</strong>
+                      <span>{timeline.next}</span>
+                    </div>
+
+                    <div className="account-order-foot">
+                      <p className="account-order-place" title={item.area || "Jaipur"}>
+                        <span aria-hidden="true">📍</span>
+                        <span>{item.area || "Jaipur"}</span>
+                      </p>
+                      <div className="account-order-actions">
+                        {isOpen ? (
+                          <>
+                            <a className="account-order-btn is-call" href="tel:+919024683436">
+                              Call
+                            </a>
+                            <a
+                              className="account-order-btn is-wa"
+                              href="https://wa.me/919024683436"
+                              target="_blank"
+                              rel="noopener noreferrer"
                             >
-                              Write a review
-                            </button>
-                          ) : null}
-                          <Link
-                            className={`account-order-btn${isDone && !alreadyReviewed ? "" : " is-primary"}`}
-                            href={rebookHref(item)}
-                          >
-                            Book again
-                          </Link>
-                          <a
-                            className="account-order-btn"
-                            href="https://wa.me/919024683436"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            WhatsApp
-                          </a>
-                        </>
-                      )}
+                              WhatsApp
+                            </a>
+                            <Link className="account-order-btn" href={rebookHref(item)}>
+                              Book again
+                            </Link>
+                          </>
+                        ) : (
+                          <>
+                            {isDone && !alreadyReviewed ? (
+                              <button
+                                type="button"
+                                className="account-order-btn is-primary"
+                                onClick={() => {
+                                  setReviewFor(item);
+                                  setReviewForm({ rating: 5, comment: "", busy: false, error: "" });
+                                }}
+                              >
+                                Write a review
+                              </button>
+                            ) : null}
+                            <Link
+                              className={`account-order-btn${isDone && !alreadyReviewed ? "" : " is-primary"}`}
+                              href={rebookHref(item)}
+                            >
+                              Book again
+                            </Link>
+                            <a
+                              className="account-order-btn is-wa"
+                              href="https://wa.me/919024683436"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              WhatsApp
+                            </a>
+                          </>
+                        )}
+                      </div>
                     </div>
                   </li>
                 );

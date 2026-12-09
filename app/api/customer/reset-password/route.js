@@ -5,7 +5,7 @@ import {
   publicCustomer,
   validatePassword
 } from "@/lib/customer-auth";
-import { writeCustomerSessionCookie } from "@/lib/customer-session";
+import { jsonWithCustomerSession } from "@/lib/customer-session";
 import { isMsg91Configured, normalizeIndianMobile, verifyMsg91Otp } from "@/lib/msg91";
 import { getPrisma, isCmsDatabaseReady, publicDbError } from "@/lib/prisma";
 
@@ -55,12 +55,11 @@ export async function POST(request) {
     });
 
     const sessionCustomer = publicCustomer(customer);
-    await writeCustomerSessionCookie(sessionCustomer);
-    return Response.json({
+    return jsonWithCustomerSession({
       ok: true,
       customer: sessionCustomer,
       message: "Password updated. You are logged in."
-    });
+    }, sessionCustomer);
   } catch (error) {
     if (error?.name === "ZodError") {
       return jsonError("Enter phone, OTP and new password.", 400);

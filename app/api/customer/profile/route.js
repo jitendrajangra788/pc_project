@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { jsonError } from "@/lib/cms";
 import { publicCustomer, validateEmail, validatePincode } from "@/lib/customer-auth";
-import { readCustomerSession, writeCustomerSessionCookie } from "@/lib/customer-session";
+import { jsonWithCustomerSession, readCustomerSession } from "@/lib/customer-session";
 import { getPrisma, isCmsDatabaseReady, publicDbError } from "@/lib/prisma";
 
 const schema = z.object({
@@ -70,8 +70,7 @@ export async function PATCH(request) {
       }
     }
 
-    await writeCustomerSessionCookie(customer);
-    return Response.json({ ok: true, customer });
+    return jsonWithCustomerSession({ ok: true, customer }, customer);
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Invalid profile details.", 400);
     return jsonError(publicDbError(error, "Failed to update profile."), 503);

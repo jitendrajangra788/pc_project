@@ -2,14 +2,16 @@
 
 import { Suspense } from "react";
 import CustomerAccount from "@/components/CustomerAccount";
+import AccountLoading from "@/components/AccountLoading";
 
 /**
  * Eager account UI — avoids the "Opening login…" waterfall from a second dynamic chunk.
  * Suspense covers useSearchParams used inside CustomerAccount for production prerender.
+ * Fallback must match CustomerAccount's first paint (AccountLoading) to avoid hydration mismatch.
  */
 export default function CustomerAccountGate({ section = null }) {
   return (
-    <Suspense fallback={<main className="account-shell" style={{ minHeight: "40vh" }} />}>
+    <Suspense fallback={<AccountLoading label="Opening…" />}>
       <CustomerAccount section={section} />
     </Suspense>
   );

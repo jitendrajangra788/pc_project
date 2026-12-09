@@ -1844,23 +1844,28 @@ function renderFlowProgress(dialog, flow) {
   progress.hidden = false;
   if (track) track.hidden = false;
   dialog.classList.add("has-flow-progress");
+  progress.dataset.steps = String(steps.length);
   progress.replaceChildren();
   steps.forEach((item, index) => {
     if (index > 0) {
       const rail = document.createElement("li");
       rail.className = "flow-progress-rail";
       rail.setAttribute("aria-hidden", "true");
-      if (index <= activeIndex) rail.classList.add("is-done");
+      if (index < activeIndex || bookingDone) rail.classList.add("is-done");
+      else if (index === activeIndex) rail.classList.add("is-to-active");
       progress.append(rail);
     }
     const li = document.createElement("li");
     li.className = "flow-progress-step";
     if (index < activeIndex || bookingDone) li.classList.add("is-done");
-    if (index === activeIndex && !bookingDone) li.classList.add("is-active");
+    if (index === activeIndex && !bookingDone) {
+      li.classList.add("is-active");
+      li.setAttribute("aria-current", "step");
+    }
     li.innerHTML =
       '<span class="flow-progress-dot" aria-hidden="true">' +
         (index < activeIndex || bookingDone
-          ? '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true"><path d="M3.5 8.2 6.4 11l6-6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+          ? '<svg viewBox="0 0 16 16" width="11" height="11" fill="none" aria-hidden="true"><path d="M3.5 8.2 6.4 11l6-6.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
           : String(index + 1)) +
       "</span>" +
       "<em>" + item.label + "</em>";
@@ -3656,7 +3661,7 @@ function renderServiceFlow() {
       lead,
       customer?.phone
         ? "Review cart · next step is payment & confirm"
-        : "Login to continue · cart stays saved"
+        : "Review cart · continue opens login if needed"
     );
     body.replaceChildren();
     const card = document.createElement("div");
@@ -3690,9 +3695,19 @@ function renderServiceFlow() {
       )
       : (
         '<section class="flow-checkout-account">' +
-          '<p class="flow-checkout-kicker">Account</p>' +
-          "<h3>To book the service, please login or sign up</h3>" +
-          '<p class="flow-checkout-copy">Phone is your user id. Cart stays saved while you login.</p>' +
+          '<div class="flow-checkout-account-top">' +
+            '<span class="flow-checkout-account-badge" aria-hidden="true">' +
+              '<svg viewBox="0 0 24 24" width="18" height="18" fill="none">' +
+                '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" stroke="currentColor" stroke-width="1.8"/>' +
+                '<path d="M5 20.2c1.6-3.2 4-4.8 7-4.8s5.4 1.6 7 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+              "</svg>" +
+            "</span>" +
+            "<div>" +
+              '<p class="flow-checkout-kicker">Account</p>' +
+              "<h3>Login to continue booking</h3>" +
+            "</div>" +
+          "</div>" +
+          '<p class="flow-checkout-copy">Use your phone number · cart stays saved</p>' +
           '<button class="flow-checkout-login" type="button" data-flow-open-auth="book">Login</button>' +
           '<a class="flow-checkout-signup" href="/account?mode=signup">New here? Sign up</a>' +
         "</section>"
@@ -3802,7 +3817,8 @@ function renderServiceFlow() {
         '<div class="flow-checkout-main">' +
           '<p class="flow-checkout-tip">' +
             '<span class="flow-checkout-tip-ico" aria-hidden="true"></span>' +
-            "<strong>" + escapeFlowText(savingsLabel) + "</strong>" +
+            "<span><strong>" + escapeFlowText(savingsLabel) + "</strong>" +
+            "<em>Final amount after on-site check</em></span>" +
           "</p>" +
           accountHtml +
           locationHtml +
@@ -3872,7 +3888,7 @@ function renderServiceFlow() {
             "</div>" +
             '<button class="flow-checkout-pay-cta" type="button" data-flow-book-one' +
               (!lineItems.length ? " disabled" : "") + ">" +
-              (customer?.phone ? "Proceed to payment" : "Login to continue") +
+              "Continue to payment" +
             "</button>" +
           "</div>" +
           '<div class="flow-confirm-trust" aria-hidden="true">' +
@@ -4151,16 +4167,16 @@ function renderFlowPaymentStep(dialog, flow, title, lead, body) {
           "</div>" +
         "</section>" +
         '<section class="flow-pay-gateway">' +
-          '<p class="flow-checkout-kicker">Payment gateway</p>' +
-          "<h3>Choose how you want to pay</h3>" +
-          '<p class="flow-checkout-copy">No online charge now. Final amount after on-site check — like Urban Company home services.</p>' +
+          '<p class="flow-checkout-kicker">Payment</p>' +
+          "<h3>How do you want to pay?</h3>" +
+          '<p class="flow-checkout-copy">No online charge · pay after on-site check</p>' +
           '<div class="flow-pay-methods" role="listbox" aria-label="Payment methods">' +
             methodHtml +
           "</div>" +
           '<div class="flow-pay-secure" aria-hidden="true">' +
-            "<span>🔒 Secure booking</span>" +
+            "<span>✓ Secure</span>" +
             "<span>✓ No advance</span>" +
-            "<span>✓ Pay after service</span>" +
+            "<span>✓ Pay later</span>" +
           "</div>" +
         "</section>" +
       "</div>" +
@@ -5181,7 +5197,11 @@ export function bootSite() {
       else if (detail === null) setCustomerSession(null);
       syncHeaderAccount();
     });
+    let lastFocusHydrate = 0;
     window.addEventListener("focus", () => {
+      const now = Date.now();
+      if (now - lastFocusHydrate < 60_000) return;
+      lastFocusHydrate = now;
       hydrateCustomerSession({ force: true }).then(() => syncHeaderAccount());
     });
   }

@@ -12,21 +12,50 @@ export async function GET() {
       return Response.json({ items: [], customer: session });
     }
     const prisma = getPrisma();
-    const customer =
-      (session.id
-        ? await prisma.customer.findUnique({ where: { id: session.id } })
-        : null) ||
-      (await prisma.customer.findUnique({ where: { phone: session.phone } }));
+    const customer = session.id
+      ? await prisma.customer.findUnique({
+          where: { id: session.id },
+          select: {
+            id: true,
+            phone: true,
+            name: true,
+            address: true,
+            pincode: true
+          }
+        })
+      : await prisma.customer.findUnique({
+          where: { phone: session.phone },
+          select: {
+            id: true,
+            phone: true,
+            name: true,
+            address: true,
+            pincode: true
+          }
+        });
 
+    const customerId = customer?.id || session.id || null;
     const items = await prisma.booking.findMany({
-      where: {
-        OR: [
-          ...(customer?.id ? [{ customerId: customer.id }] : []),
-          ...(session.id ? [{ customerId: session.id }] : []),
-          { mobile: session.phone }
-        ]
-      },
-      orderBy: { createdAt: "desc" }
+      where: customerId
+        ? {
+            OR: [{ customerId }, { mobile: session.phone }]
+          }
+        : { mobile: session.phone },
+      orderBy: { createdAt: "desc" },
+      take: 40,
+      select: {
+        id: true,
+        service: true,
+        device: true,
+        plan: true,
+        status: true,
+        mobile: true,
+        name: true,
+        address: true,
+        createdAt: true,
+        updatedAt: true,
+        customerId: true
+      }
     });
     return Response.json({
       ok: true,

@@ -85,7 +85,7 @@ export default async function AdminDashboardPage() {
     ]);
     // Local networks that block Neon otherwise hang until Next kills the request.
     const timed = new Promise((_, reject) => {
-      setTimeout(() => reject(new Error("Database connection timed out")), 8000);
+      setTimeout(() => reject(new Error("Database connection timed out")), 4500);
     });
     [
       services,

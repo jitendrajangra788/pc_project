@@ -5,7 +5,7 @@ import {
   validatePassword,
   verifyCustomerPassword
 } from "@/lib/customer-auth";
-import { writeCustomerSessionCookie } from "@/lib/customer-session";
+import { jsonWithCustomerSession } from "@/lib/customer-session";
 import {
   assertPhoneVerifyToken,
   isMsg91Configured,
@@ -54,8 +54,7 @@ export async function POST(request) {
         data: { lastLogin: new Date() }
       });
       const sessionCustomer = publicCustomer(customer);
-      await writeCustomerSessionCookie(sessionCustomer);
-      return Response.json({
+      return jsonWithCustomerSession({
         ok: true,
         isNew: false,
         needsName: !sessionCustomer.name,
@@ -63,7 +62,7 @@ export async function POST(request) {
         message: sessionCustomer.name
           ? `Welcome back, ${sessionCustomer.name}`
           : "Welcome back"
-      });
+      }, sessionCustomer);
     }
 
     // Fallback: OTP login (for forgot-password style quick access / legacy)
@@ -104,8 +103,7 @@ export async function POST(request) {
         });
 
     const sessionCustomer = publicCustomer(customer);
-    await writeCustomerSessionCookie(sessionCustomer);
-    return Response.json({
+    return jsonWithCustomerSession({
       ok: true,
       isNew,
       needsName: !sessionCustomer.name,
@@ -116,7 +114,7 @@ export async function POST(request) {
         : sessionCustomer.name
           ? `Welcome back, ${sessionCustomer.name}`
           : "Welcome back"
-    });
+    }, sessionCustomer);
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Enter phone and password.", 400);
     if (error?.code === "MSG91_NOT_CONFIGURED") {

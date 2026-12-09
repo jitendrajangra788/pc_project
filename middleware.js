@@ -20,25 +20,57 @@ const { auth } = NextAuth(authConfig);
 
 /** Edge isolate memory — avoids hitting redirect-map API on every page view. */
 const REDIRECT_TTL_MS = 60_000;
-let redirectCache = { at: 0, map: null };
+const REDIRECT_FETCH_MS = 700;
+let redirectCache = { at: 0, map: null, inflight: null };
+
+async function refreshRedirectCache(req) {
+  const mapUrl = new URL("/api/public/redirect-map", req.nextUrl.origin);
+  const res = await fetch(mapUrl, {
+    headers: { accept: "application/json" },
+    next: { revalidate: 60 },
+    signal: AbortSignal.timeout(REDIRECT_FETCH_MS)
+  });
+  if (!res.ok) throw new Error(`redirect-map ${res.status}`);
+  const data = await res.json();
+  redirectCache = { at: Date.now(), map: data?.map || {}, inflight: null };
+  return redirectCache.map;
+}
 
 async function getRedirectHit(req, pathname) {
   const now = Date.now();
-  if (!redirectCache.map || now - redirectCache.at > REDIRECT_TTL_MS) {
-    try {
-      const mapUrl = new URL("/api/public/redirect-map", req.nextUrl.origin);
-      const res = await fetch(mapUrl, {
-        headers: { accept: "application/json" },
-        next: { revalidate: 60 }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        redirectCache = { at: now, map: data?.map || {} };
-      } else {
-        redirectCache = { at: now, map: redirectCache.map || {} };
+  const stale = redirectCache.map;
+  const freshEnough = stale && now - redirectCache.at <= REDIRECT_TTL_MS;
+
+  if (!freshEnough) {
+    // Never block page navigation on a slow Neon-backed redirect map.
+    if (stale) {
+      if (!redirectCache.inflight) {
+        redirectCache.inflight = refreshRedirectCache(req).catch(() => {
+          redirectCache.at = Date.now();
+          redirectCache.inflight = null;
+          return redirectCache.map || {};
+        });
       }
-    } catch {
-      redirectCache = { at: now, map: redirectCache.map || {} };
+    } else if (!redirectCache.inflight) {
+      redirectCache.inflight = refreshRedirectCache(req)
+        .catch(() => {
+          redirectCache = { at: Date.now(), map: {}, inflight: null };
+          return {};
+        });
+      try {
+        await redirectCache.inflight;
+      } catch {
+        // already handled
+      }
+    } else {
+      try {
+        await Promise.race([
+          redirectCache.inflight,
+          new Promise((resolve) => setTimeout(resolve, REDIRECT_FETCH_MS))
+        ]);
+      } catch {
+        // ignore
+      }
     }
   }
 

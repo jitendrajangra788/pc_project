@@ -8,7 +8,7 @@ import {
   validatePassword,
   validatePincode
 } from "@/lib/customer-auth";
-import { writeCustomerSessionCookie } from "@/lib/customer-session";
+import { jsonWithCustomerSession } from "@/lib/customer-session";
 import {
   assertPhoneVerifyToken,
   isMsg91Configured,
@@ -95,12 +95,15 @@ export async function POST(request) {
         });
 
     const sessionCustomer = publicCustomer(customer);
-    await writeCustomerSessionCookie(sessionCustomer);
-    return Response.json({
-      ok: true,
-      customer: sessionCustomer,
-      message: "Account created. You can login with phone & password anytime."
-    }, { status: 201 });
+    return jsonWithCustomerSession(
+      {
+        ok: true,
+        customer: sessionCustomer,
+        message: "Account created. You can login with phone & password anytime."
+      },
+      sessionCustomer,
+      { status: 201 }
+    );
   } catch (error) {
     if (error?.name === "ZodError") {
       return jsonError("Fill name, phone, email, address and password.", 400);
