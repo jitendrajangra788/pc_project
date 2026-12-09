@@ -1,5 +1,7 @@
 "use client";
 
+import CmsRowActions from "@/components/CmsRowActions";
+
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import CmsImageField from "@/components/CmsImageField";
@@ -136,12 +138,11 @@ export default function BannersManager({ initialItems = [] }) {
                     </td>
                     <td>
                       <div className="cms-table-actions">
-                        <button type="button" className="cms-btn cms-btn-ghost" style={{ minHeight: 34, padding: "0 10px" }} onClick={() => setEditing(item)}>
-                          Edit
-                        </button>
-                        <button type="button" className="cms-btn cms-btn-danger" style={{ minHeight: 34, padding: "0 10px" }} disabled={busy} onClick={() => remove(item.id)}>
-                          Delete
-                        </button>
+                        <CmsRowActions
+                          disabled={busy}
+                          onEdit={() => setEditing(item)}
+                          onDelete={() => remove(item.id)}
+                        />
                       </div>
                     </td>
                   </tr>

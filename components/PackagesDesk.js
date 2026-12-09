@@ -1,5 +1,7 @@
 "use client";
 
+import CmsRowActions from "@/components/CmsRowActions";
+
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import CmsImageField from "@/components/CmsImageField";
@@ -303,12 +305,11 @@ export default function PackagesDesk({ initialSubServices = [], brands = [] }) {
                     <td>{row.price || "—"}</td>
                     <td>
                       <div className="cms-table-actions">
-                        <button type="button" className="cms-btn cms-btn-ghost" style={{ minHeight: 34, padding: "0 10px" }} onClick={() => startEdit(row)}>
-                          Edit
-                        </button>
-                        <button type="button" className="cms-btn cms-btn-danger" style={{ minHeight: 34, padding: "0 10px" }} disabled={busy} onClick={() => removeRow(row)}>
-                          Delete
-                        </button>
+                        <CmsRowActions
+                          disabled={busy}
+                          onEdit={() => startEdit(row)}
+                          onDelete={() => removeRow(row)}
+                        />
                       </div>
                     </td>
                   </tr>

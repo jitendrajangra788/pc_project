@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 function Icon({ name }) {
   const common = {
     viewBox: "0 0 24 24",
@@ -48,57 +50,107 @@ function Icon({ name }) {
   return null;
 }
 
+function ActionButton({
+  as = "button",
+  href,
+  target,
+  rel,
+  className,
+  title,
+  disabled,
+  onClick,
+  children
+}) {
+  if (as === "link" && href) {
+    return (
+      <Link className={className} href={href} title={title} aria-label={title} onClick={onClick}>
+        {children}
+      </Link>
+    );
+  }
+  if (as === "a" && href) {
+    return (
+      <a
+        className={className}
+        href={href}
+        target={target}
+        rel={rel || (target === "_blank" ? "noreferrer" : undefined)}
+        title={title}
+        aria-label={title}
+        onClick={onClick}
+      >
+        {children}
+      </a>
+    );
+  }
+  return (
+    <button type="button" className={className} title={title} aria-label={title} disabled={disabled} onClick={onClick}>
+      {children}
+    </button>
+  );
+}
+
 /**
  * Compact square row actions: View / Edit / Delete (+ optional Confirm).
+ * Matches the admin ACTIONS column (eye / pencil / red trash).
  */
 export default function CmsRowActions({
   onView,
+  viewHref,
+  viewTarget,
   onEdit,
+  editHref,
   onDelete,
   onConfirm,
-  viewLabel = "Preview",
+  viewLabel = "View",
   editLabel = "Edit",
   deleteLabel = "Delete",
   confirmLabel = "Confirm",
   showConfirm = false,
-  disabled = false
+  disabled = false,
+  children
 }) {
+  const showView = Boolean(onView || viewHref);
+  const showEdit = Boolean(onEdit || editHref);
+
   return (
     <div className="cms-row-actions" role="group" aria-label="Row actions">
-      {onView ? (
-        <button type="button" className="cms-row-action" title={viewLabel} aria-label={viewLabel} disabled={disabled} onClick={onView}>
+      {showView ? (
+        <ActionButton
+          as={viewHref ? (viewTarget === "_blank" ? "a" : "link") : "button"}
+          href={viewHref}
+          target={viewTarget}
+          className="cms-row-action"
+          title={viewLabel}
+          disabled={disabled}
+          onClick={onView}
+        >
           <Icon name="view" />
-        </button>
+        </ActionButton>
       ) : null}
       {showConfirm && onConfirm ? (
-        <button
-          type="button"
-          className="cms-row-action is-confirm"
-          title={confirmLabel}
-          aria-label={confirmLabel}
-          disabled={disabled}
-          onClick={onConfirm}
-        >
+        <ActionButton className="cms-row-action is-confirm" title={confirmLabel} disabled={disabled} onClick={onConfirm}>
           <Icon name="confirm" />
-        </button>
+        </ActionButton>
       ) : null}
-      {onEdit ? (
-        <button type="button" className="cms-row-action" title={editLabel} aria-label={editLabel} disabled={disabled} onClick={onEdit}>
+      {showEdit ? (
+        <ActionButton
+          as={editHref ? "link" : "button"}
+          href={editHref}
+          className="cms-row-action"
+          title={editLabel}
+          disabled={disabled}
+          onClick={onEdit}
+        >
           <Icon name="edit" />
-        </button>
+        </ActionButton>
       ) : null}
       {onDelete ? (
-        <button
-          type="button"
-          className="cms-row-action is-danger"
-          title={deleteLabel}
-          aria-label={deleteLabel}
-          disabled={disabled}
-          onClick={onDelete}
-        >
+        <ActionButton className="cms-row-action is-danger" title={deleteLabel} disabled={disabled} onClick={onDelete}>
           <Icon name="delete" />
-        </button>
+        </ActionButton>
       ) : null}
+      {children}
     </div>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import CmsRowActions from "@/components/CmsRowActions";
+
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import MediaPicker from "@/components/MediaPicker";
@@ -355,12 +357,11 @@ export default function ServicesManager({ initialItems = [], categories = [] }) 
                   <span className={`cms-pill ${item.status === "PUBLISHED" ? "ok" : "warn"}`}>
                     {item.status}
                   </span>
-                  <button type="button" className="cms-btn cms-btn-ghost" style={{ minHeight: 34, padding: "0 10px" }} onClick={() => startEdit(item)}>
-                    Edit
-                  </button>
-                  <button type="button" className="cms-btn cms-btn-danger" style={{ minHeight: 34, padding: "0 10px" }} disabled={busy} onClick={() => remove(item.id)}>
-                    Delete
-                  </button>
+                  <CmsRowActions
+                    disabled={busy}
+                    onEdit={() => startEdit(item)}
+                    onDelete={() => remove(item.id)}
+                  />
                 </div>
               </li>
             ))}

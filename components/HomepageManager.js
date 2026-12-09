@@ -7,6 +7,7 @@ import CmsImageField from "@/components/CmsImageField";
 import CmsSeoFields from "@/components/CmsSeoFields";
 import SortableList from "@/components/builder/SortableList";
 import PanZoomCanvas from "@/components/builder/PanZoomCanvas";
+import CmsRowActions from "@/components/CmsRowActions";
 import { blankSection, HOME_SECTION_TYPES } from "@/lib/homepage-shared";
 
 function emptyPage() {
@@ -595,22 +596,11 @@ export default function HomepageManager({ initialPage }) {
                         <div className="cms-card-head">
                           <strong>Slide {index + 1}</strong>
                           <div className="cms-actions">
-                            <button
-                              type="button"
-                              className="cms-btn cms-btn-ghost"
-                              style={{ minHeight: 32, padding: "0 10px" }}
-                              onClick={() => setPreviewSlide(index)}
-                            >
-                              View
-                            </button>
-                            <button
-                              type="button"
-                              className="cms-btn cms-btn-danger"
-                              style={{ minHeight: 32, padding: "0 10px" }}
-                              onClick={() => removeListItem(selected.id, "slides", index)}
-                            >
-                              Delete
-                            </button>
+                            <CmsRowActions
+                              viewLabel="View slide"
+                              onView={() => setPreviewSlide(index)}
+                              onDelete={() => removeListItem(selected.id, "slides", index)}
+                            />
                           </div>
                         </div>
                         <label className="cms-field">
@@ -742,14 +732,7 @@ export default function HomepageManager({ initialPage }) {
                       <div className="hb-item">
                         <div className="cms-card-head">
                           <strong>Step {index + 1}</strong>
-                          <button
-                            type="button"
-                            className="cms-btn cms-btn-danger"
-                            style={{ minHeight: 32, padding: "0 10px" }}
-                            onClick={() => removeListItem(selected.id, "items", index)}
-                          >
-                            Delete
-                          </button>
+                          <CmsRowActions onDelete={() => removeListItem(selected.id, "items", index)} />
                         </div>
                         <label className="cms-field">
                           Title

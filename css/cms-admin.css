@@ -3090,8 +3090,14 @@ body.hb-dragging iframe {
   flex-wrap: nowrap;
 }
 
+a.cms-row-action {
+  text-decoration: none;
+  color: #111827;
+}
+
 .cms-row-action {
   appearance: none;
+  box-sizing: border-box;
   width: 36px;
   height: 36px;
   min-width: 36px;
@@ -3105,12 +3111,17 @@ body.hb-dragging iframe {
   background: #fff;
   color: #111827;
   cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
 }
 
 .cms-row-action:hover:not(:disabled) {
   background: #f9fafb;
   border-color: #d1d5db;
+}
+
+.cms-row-action:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 1px;
 }
 
 .cms-row-action:disabled {
@@ -3119,13 +3130,14 @@ body.hb-dragging iframe {
 }
 
 .cms-row-action.is-danger {
-  color: #dc2626;
+  color: #ef4444;
   border-color: #fecaca;
 }
 
 .cms-row-action.is-danger:hover:not(:disabled) {
   background: #fef2f2;
   border-color: #fca5a5;
+  color: #dc2626;
 }
 
 .cms-row-action.is-confirm {
@@ -3135,6 +3147,10 @@ body.hb-dragging iframe {
 
 .cms-row-action.is-confirm:hover:not(:disabled) {
   background: #ecfdf5;
+}
+
+.cms-table-actions .cms-row-actions {
+  justify-content: flex-end;
 }
 
 .cms-pill.ok {

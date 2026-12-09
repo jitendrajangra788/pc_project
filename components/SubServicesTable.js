@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import CmsRowActions from "@/components/CmsRowActions";
 
 export default function SubServicesTable({ initialItems = [] }) {
   const router = useRouter();
@@ -94,22 +95,11 @@ export default function SubServicesTable({ initialItems = [] }) {
                   <td>{item.sortOrder ?? 0}</td>
                   <td>
                     <div className="cms-table-actions">
-                      <Link
-                        className="cms-btn cms-btn-ghost"
-                        style={{ minHeight: 34, padding: "0 10px" }}
-                        href={`/admin/sub-services/${item.id}`}
-                      >
-                        Edit
-                      </Link>
-                      <button
-                        type="button"
-                        className="cms-btn cms-btn-danger"
-                        style={{ minHeight: 34, padding: "0 10px" }}
+                      <CmsRowActions
                         disabled={busy}
-                        onClick={() => remove(item.id)}
-                      >
-                        Delete
-                      </button>
+                        editHref={`/admin/sub-services/${item.id}`}
+                        onDelete={() => remove(item.id)}
+                      />
                     </div>
                   </td>
                 </tr>

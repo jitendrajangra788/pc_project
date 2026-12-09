@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+import CmsRowActions from "@/components/CmsRowActions";
 import CmsSeoFields from "@/components/CmsSeoFields";
 
 export default function PagesDesk({ initialItems = [] }) {
@@ -118,33 +118,17 @@ export default function PagesDesk({ initialItems = [] }) {
                     </td>
                     <td>
                       <div className="cms-table-actions">
-                        {item.slug === "home" ? (
-                          <Link className="cms-btn cms-btn-ghost" style={{ minHeight: 34, padding: "0 10px" }} href="/admin/homepage">
-                            Builder
-                          </Link>
-                        ) : (
-                          <a
-                            className="cms-btn cms-btn-ghost"
-                            style={{ minHeight: 34, padding: "0 10px" }}
-                            href={`/${item.slug}`}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            View
-                          </a>
-                        )}
-                        <button
-                          type="button"
-                          className="cms-btn cms-btn-ghost"
-                          style={{ minHeight: 34, padding: "0 10px" }}
-                          onClick={() => {
+                        <CmsRowActions
+                          viewHref={item.slug === "home" ? "/admin/homepage" : `/${item.slug}`}
+                          viewTarget={item.slug === "home" ? undefined : "_blank"}
+                          viewLabel={item.slug === "home" ? "Open builder" : "View page"}
+                          editLabel="Edit SEO"
+                          onEdit={() => {
                             setMessage("");
                             setError("");
                             setEditing({ ...item });
                           }}
-                        >
-                          SEO
-                        </button>
+                        />
                       </div>
                     </td>
                   </tr>

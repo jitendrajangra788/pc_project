@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ACCEPT_MEDIA, formatBytes, isVideoFile, uploadMediaFile } from "@/lib/media-client";
+import CmsRowActions from "@/components/CmsRowActions";
 import CmsUploadStatus from "@/components/CmsUploadStatus";
 
 export default function MediaLibrary({ initialAssets = [] }) {
@@ -190,29 +191,28 @@ export default function MediaLibrary({ initialAssets = [] }) {
                       {asset.alt || "No alt text"}
                     </p>
                   )}
-                  <div className="cms-actions" style={{ marginTop: 10 }}>
-                    <button type="button" className="cms-btn cms-btn-ghost" onClick={() => copyUrl(asset.url)}>
+                  <div className="cms-actions" style={{ marginTop: 10, alignItems: "center" }}>
+                    <button type="button" className="cms-btn cms-btn-ghost cms-btn-compact" onClick={() => copyUrl(asset.url)}>
                       Copy URL
                     </button>
-                    <button
-                      type="button"
-                      className="cms-btn cms-btn-ghost"
-                      onClick={() => {
+                    <CmsRowActions
+                      disabled={busy}
+                      editLabel="Edit alt"
+                      onEdit={() => {
                         setEditingId(asset.id);
                         setAltDraft(asset.alt || "");
                       }}
-                    >
-                      Edit alt
-                    </button>
+                      onDelete={
+                        String(asset.url || "").startsWith("/images/")
+                          ? undefined
+                          : () => remove(asset.id)
+                      }
+                    />
                     {String(asset.url || "").startsWith("/images/") ? (
-                      <span className="cms-muted" style={{ fontSize: 12, alignSelf: "center" }}>
+                      <span className="cms-muted" style={{ fontSize: 12 }}>
                         Site image
                       </span>
-                    ) : (
-                      <button type="button" className="cms-btn cms-btn-ghost" disabled={busy} onClick={() => remove(asset.id)}>
-                        Delete
-                      </button>
-                    )}
+                    ) : null}
                   </div>
                 </div>
               </article>
