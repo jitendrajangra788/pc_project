@@ -2724,8 +2724,12 @@ async function refreshHeaderOpenOrders() {
     const data = await response.json();
     if (token !== headerOrdersFetchToken) return;
     if (response.status === 401) {
-      setCustomerSession(null);
-      syncHeaderAccount();
+      // Cookie gone — confirm via /me before wiping a cached chip on a flaky 401.
+      const me = await hydrateCustomerSession({ force: true });
+      if (!me?.phone) {
+        setCustomerSession(null);
+        syncHeaderAccount();
+      }
       return;
     }
     if (!response.ok) return;
@@ -2846,21 +2850,28 @@ function wireHeaderAccountMenu() {
   window.addEventListener("resize", syncOpenAccountMenus);
 }
 
-async function hydrateCustomerSession() {
-  if (customerSessionLoaded) return getCustomerSession();
-  customerSessionLoaded = true;
+async function hydrateCustomerSession({ force = false } = {}) {
+  if (customerSessionLoaded && !force) return getCustomerSession();
   try {
-    const response = await fetch("/api/customer/me", { headers: { Accept: "application/json" } });
-    const data = await response.json();
-    if (response.ok && data.customer && data.customer.phone) {
-      setCustomerSession(data.customer);
-      return customerSession;
+    const response = await fetch("/api/customer/me", {
+      headers: { Accept: "application/json" },
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data) {
+      // Transient API/DB blip — keep local cache and allow a later retry.
+      return getCustomerSession();
     }
-    if (response.ok && !data.customer) {
+    customerSessionLoaded = true;
+    if (data.customer?.phone) {
+      setCustomerSession(data.customer);
+    } else {
+      // Explicit guest from server (cookie missing/expired).
       setCustomerSession(null);
     }
   } catch (error) {
-    // keep local cache
+    // keep local cache; leave customerSessionLoaded false so soft refresh can retry
   }
   return getCustomerSession();
 }
@@ -5084,7 +5095,11 @@ function softRefreshSite() {
   if (!loadCmsBrandsFromDom()) fetchCmsBrands();
   refreshSiteDomRefs();
   wireHeaderAccountMenu();
+  // Paint from local cache immediately, then re-check httpOnly cookie.
   syncHeaderAccount();
+  hydrateCustomerSession({ force: true }).then(() => {
+    syncHeaderAccount();
+  });
   import("./theme.js")
     .then((theme) => {
       theme.wireThemeSystem();
@@ -5153,9 +5168,23 @@ export function bootSite() {
   hydrateCmsCategories();
   if (!loadCmsBrandsFromDom()) fetchCmsBrands();
   wireHeaderAccountMenu();
+  // Show cached account chip ASAP, then confirm against the server cookie.
+  syncHeaderAccount();
   hydrateCustomerSession().then(() => {
     syncHeaderAccount();
   });
+  if (typeof window !== "undefined" && !window.__skypcCustomerSyncWired) {
+    window.__skypcCustomerSyncWired = true;
+    window.addEventListener("skypc:customer", (event) => {
+      const detail = event?.detail;
+      if (detail && detail.phone) setCustomerSession(detail);
+      else if (detail === null) setCustomerSession(null);
+      syncHeaderAccount();
+    });
+    window.addEventListener("focus", () => {
+      hydrateCustomerSession({ force: true }).then(() => syncHeaderAccount());
+    });
+  }
   import("./theme.js")
     .then((theme) => {
       theme.wireThemeSystem();

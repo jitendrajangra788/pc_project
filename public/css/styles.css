@@ -12157,11 +12157,22 @@ body.nav-open .book-bar {
     min-height: 40px;
     padding: 0;
     border-radius: 50%;
+    display: inline-grid;
+    place-items: center;
+    justify-content: center;
+    gap: 0;
   }
   .login-btn.is-chip .login-btn-meta,
   .login-btn.is-chip .login-btn-chevron,
+  .login-btn.is-chip .login-btn-dot,
   .login-btn:not(.is-logged-in) .login-btn-meta {
     display: none !important;
+  }
+  .login-btn:not(.is-logged-in) svg:first-child,
+  .login-btn.is-chip .login-btn-avatar {
+    margin: 0;
+    justify-self: center;
+    align-self: center;
   }
 
   .nav,

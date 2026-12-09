@@ -2,6 +2,11 @@ import dns from "dns";
 import fs from "fs";
 import { PrismaClient } from "@prisma/client";
 
+try {
+  dns.setServers(["1.1.1.1", "8.8.8.8"]);
+} catch {
+  // ignore
+}
 dns.setDefaultResultOrder("ipv4first");
 
 function loadEnvFile(file) {
@@ -19,7 +24,7 @@ function loadEnvFile(file) {
     ) {
       value = value.slice(1, -1);
     }
-    if (!(key in process.env)) process.env[key] = value;
+    process.env[key] = value;
   }
 }
 

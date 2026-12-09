@@ -8,6 +8,34 @@ const pairs = [
   ["css", "public/css"]
 ];
 
+/** Turbopack can drop CSS rules when a UTF-8 BOM sits before :root — strip on every sync. */
+const BOM = Buffer.from([0xef, 0xbb, 0xbf]);
+const STRIP_EXT = new Set([".css", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".json", ".html"]);
+
+function hasBom(buf) {
+  return buf.length >= 3 && buf[0] === BOM[0] && buf[1] === BOM[1] && buf[2] === BOM[2];
+}
+
+function stripBomTree(dir) {
+  if (!fs.existsSync(dir)) return 0;
+  let stripped = 0;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      stripped += stripBomTree(full);
+      continue;
+    }
+    if (!STRIP_EXT.has(path.extname(entry.name).toLowerCase())) continue;
+    const buf = fs.readFileSync(full);
+    if (!hasBom(buf)) continue;
+    fs.writeFileSync(full, buf.subarray(3));
+    stripped += 1;
+    console.log(`stripped UTF-8 BOM ${path.relative(root, full)}`);
+  }
+  return stripped;
+}
+
 function copyDir(src, dest) {
   fs.mkdirSync(dest, { recursive: true });
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
@@ -23,6 +51,7 @@ for (const [fromRel, toRel] of pairs) {
   const from = path.join(root, fromRel);
   const to = path.join(root, toRel);
   if (!fs.existsSync(from)) continue;
+  stripBomTree(from);
   fs.rmSync(to, { recursive: true, force: true });
   copyDir(from, to);
   console.log(`synced ${fromRel} -> ${toRel}`);

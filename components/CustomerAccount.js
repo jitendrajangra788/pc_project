@@ -136,19 +136,23 @@ function shortOrderId(id) {
 function storeCustomer(customer) {
   if (!customer?.phone) {
     localStorage.removeItem("skypc-customer");
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("skypc:customer", { detail: null }));
+    }
     return;
   }
-  localStorage.setItem(
-    "skypc-customer",
-    JSON.stringify({
-      id: customer.id || null,
-      phone: customer.phone,
-      name: customer.name || "",
-      email: customer.email || "",
-      address: customer.address || "",
-      pincode: customer.pincode || ""
-    })
-  );
+  const payload = {
+    id: customer.id || null,
+    phone: customer.phone,
+    name: customer.name || "",
+    email: customer.email || "",
+    address: customer.address || "",
+    pincode: customer.pincode || ""
+  };
+  localStorage.setItem("skypc-customer", JSON.stringify(payload));
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("skypc:customer", { detail: payload }));
+  }
 }
 
 function detectCurrentLocation() {
@@ -392,22 +396,34 @@ export default function CustomerAccount({ section = null }) {
     if (!silent) setLoadingBooks(true);
     try {
       const response = await fetch("/api/customer/bookings", {
-        headers: { Accept: "application/json" }
+        headers: { Accept: "application/json" },
+        credentials: "same-origin",
+        cache: "no-store"
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (response.status === 401) {
-        setCustomer(null);
-        setBookings([]);
+        // Confirm logout via /me — don't wipe UI on a flaky bookings 401.
+        const meRes = await fetch("/api/customer/me", {
+          headers: { Accept: "application/json" },
+          credentials: "same-origin",
+          cache: "no-store"
+        });
+        const meData = await meRes.json().catch(() => null);
+        if (meRes.ok && !meData?.customer?.phone) {
+          setCustomer(null);
+          setBookings([]);
+          storeCustomer(null);
+        }
         return;
       }
       if (!response.ok) throw new Error(data.error || "Could not load bookings");
-      setCustomer(data.customer || null);
+      if (data.customer?.phone) setCustomer(data.customer);
       applyBookingItems(Array.isArray(data.items) ? data.items : [], { announce: silent });
       // Silent poll must not wipe in-progress profile edits.
       if (!silent && !profileDirtyRef.current && data.customer) {
         setProfile(profileFromCustomer(data.customer));
       }
-      storeCustomer(data.customer);
+      if (data.customer?.phone) storeCustomer(data.customer);
     } catch (error) {
       if (!silent) setNotice(error.message || "Could not load bookings");
     } finally {
@@ -461,17 +477,36 @@ export default function CustomerAccount({ section = null }) {
       try {
         // Auth screen: only need a light session check. Defer OTP + heavy data.
         const mePack = await fetch("/api/customer/me", {
-          headers: { Accept: "application/json" }
-        }).then((res) => res.json().then((data) => ({ ok: res.ok, data })));
+          headers: { Accept: "application/json" },
+          credentials: "same-origin",
+          cache: "no-store"
+        }).then((res) => res.json().then((data) => ({ ok: res.ok, data })).catch(() => ({ ok: res.ok, data: null })));
         if (!alive) return;
 
-        if (!mePack?.data?.customer?.phone) {
+        // Only treat an explicit ok + null customer as logged out.
+        // API/DB errors must not wipe a still-valid cookie/local session.
+        if (mePack.ok && mePack.data && !mePack.data.customer?.phone) {
           storeCustomer(null);
           setCustomer(null);
           setBookings([]);
           setLoadingBooks(false);
           setLoadingServices(false);
           if (needsAuthUi) {
+            fetch("/api/otp/status", { headers: { Accept: "application/json" } })
+              .then((res) => res.json())
+              .then((otp) => {
+                if (!alive || !otp) return;
+                setSignup((prev) => ({ ...prev, otpRequired: Boolean(otp.configured) }));
+              })
+              .catch(() => {});
+          }
+          return;
+        }
+
+        if (!mePack.ok || !mePack.data?.customer?.phone) {
+          setLoadingBooks(false);
+          setLoadingServices(false);
+          if (needsAuthUi && !cached?.phone) {
             fetch("/api/otp/status", { headers: { Accept: "application/json" } })
               .then((res) => res.json())
               .then((otp) => {
@@ -490,8 +525,16 @@ export default function CustomerAccount({ section = null }) {
         storeCustomer(meCustomer);
 
         const [booksPack, catalog] = await Promise.all([
-          fetch("/api/customer/bookings", { headers: { Accept: "application/json" } }).then((res) =>
-            res.json().then((data) => ({ ok: res.ok, status: res.status, data }))
+          fetch("/api/customer/bookings", {
+            headers: { Accept: "application/json" },
+            credentials: "same-origin",
+            cache: "no-store"
+          }).then((res) =>
+            res.json().then((data) => ({ ok: res.ok, status: res.status, data })).catch(() => ({
+              ok: false,
+              status: res.status,
+              data: null
+            }))
           ),
           needsServices
             ? fetch("/api/catalog/services", { headers: { Accept: "application/json" } }).then((res) =>
