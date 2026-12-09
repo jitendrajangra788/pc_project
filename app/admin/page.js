@@ -67,18 +67,7 @@ export default async function AdminDashboardPage() {
   let dbError = "";
 
   try {
-    [
-      services,
-      bookingsNew,
-      bookingsTotal,
-      faqs,
-      pages,
-      media,
-      blogs,
-      home,
-      recentBookings,
-      recentChanges
-    ] = await Promise.all([
+    const load = Promise.all([
       prisma.service.count({ where: { status: "PUBLISHED" } }),
       prisma.booking.count({ where: { status: "NEW" } }),
       prisma.booking.count(),
@@ -94,6 +83,22 @@ export default async function AdminDashboardPage() {
         include: { user: { select: { name: true, email: true } } }
       })
     ]);
+    // Local networks that block Neon otherwise hang until Next kills the request.
+    const timed = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error("Database connection timed out")), 8000);
+    });
+    [
+      services,
+      bookingsNew,
+      bookingsTotal,
+      faqs,
+      pages,
+      media,
+      blogs,
+      home,
+      recentBookings,
+      recentChanges
+    ] = await Promise.race([load, timed]);
   } catch (error) {
     dbError = publicDbError(error, "Database is temporarily unavailable. Please try again in a minute.");
   }
