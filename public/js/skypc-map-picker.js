@@ -11,9 +11,23 @@
     return Number.isFinite(n) ? n : null;
   }
 
+  function stripLeadingPlot(street, plotNo) {
+    let area = String(street || "").trim();
+    const plot = String(plotNo || "").trim();
+    if (!area || !plot) return area.slice(0, 200);
+    const escaped = plot.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp("^" + escaped + "\\s*,\\s*", "i");
+    let guard = 0;
+    while (re.test(area) && guard < 5) {
+      area = area.replace(re, "").trim();
+      guard += 1;
+    }
+    return area.slice(0, 200);
+  }
+
   function formatFullAddress(plotNo, street) {
     const plot = String(plotNo || "").trim();
-    const area = String(street || "").trim();
+    const area = stripLeadingPlot(street, plot);
     if (plot && area) {
       if (area.toLowerCase().startsWith(plot.toLowerCase())) return area.slice(0, 200);
       return (plot + ", " + area).slice(0, 200);

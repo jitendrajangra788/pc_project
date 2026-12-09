@@ -4034,20 +4034,20 @@ function maybeAutoDetectFlowVisitLocation() {
           });
       },
       (error) => {
-        if (!accurate && error && error.code !== 1) {
-          ask(true);
+        if (accurate && error && error.code !== 1) {
+          ask(false);
           return;
         }
         flowVisitGeoBusy = false;
       },
       {
         enableHighAccuracy: accurate,
-        timeout: accurate ? 14000 : 9000,
-        maximumAge: accurate ? 0 : 60000
+        timeout: accurate ? 16000 : 12000,
+        maximumAge: 0
       }
     );
   };
-  ask(false);
+  ask(true);
 }
 
 function paymentMethodLabel(method) {
@@ -4433,6 +4433,11 @@ async function submitFlowCheckoutBooking() {
   };
   flowCheckoutBusy = true;
   renderServiceFlow();
+
+  // Unlock in the confirm tap gesture so the later booking chime can play.
+  import("./notify-sound.js")
+    .then((mod) => mod.unlockNotifySound?.())
+    .catch(() => {});
 
   let saved = null;
   let saveError = "";
@@ -5418,6 +5423,11 @@ bookForm.addEventListener("submit", (event) => {
     submitBtn.disabled = true;
     submitBtn.textContent = "Saving booking…";
   }
+
+  // Unlock audio in the same user-gesture as Book now (autoplay policy).
+  import("./notify-sound.js")
+    .then((mod) => mod.unlockNotifySound?.())
+    .catch(() => {});
 
   const entry = {
     id: Date.now(),
@@ -6743,10 +6753,17 @@ function syncBookingFullPreview() {
 function applyBookingMapPlace(place) {
   const plot = document.getElementById("bookingPlot");
   const area = document.getElementById("area");
-  const full = place.address || formatBookingFullAddress(place.plotNo, place.streetAddress);
-  if (plot) plot.value = String(place.plotNo || "").slice(0, 40);
+  const plotNo = String(place.plotNo || "").trim().slice(0, 40);
+  let street = String(place.streetAddress || "").trim();
+  // Never dump the full "plot, street" string into the street field (causes duplicates).
+  if (plotNo && street) {
+    const escaped = plotNo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    street = street.replace(new RegExp("^" + escaped + "\\s*,\\s*", "i"), "").trim();
+  }
+  const full = formatBookingFullAddress(plotNo, street) || String(place.address || "").trim();
+  if (plot) plot.value = plotNo;
   if (area) {
-    area.value = String(place.streetAddress || full || "").slice(0, area.maxLength || 200);
+    area.value = street.slice(0, area.maxLength || 200);
     area.dataset.manual = "0";
     area.dataset.jaipurOk = isJaipurLocationText(full) || isJaipurLocationText(area.value) ? "1" : "0";
     setError(area, "");
@@ -7285,8 +7302,9 @@ function useCurrentBookingLocation(button, options) {
       // 3 = TIMEOUT
       const code = error && error.code;
       const denied = code === 1;
-      if (!accurate && !denied) {
-        ask(true);
+      // High-accuracy first; fall back to network location if GPS is slow/unavailable.
+      if (accurate && !denied) {
+        ask(false);
         return;
       }
       clearBookingCoords();
@@ -7309,11 +7327,12 @@ function useCurrentBookingLocation(button, options) {
       );
     }, {
       enableHighAccuracy: accurate,
-      timeout: accurate ? 14000 : 9000,
-      maximumAge: accurate ? 0 : 30000
+      timeout: accurate ? 16000 : 12000,
+      maximumAge: 0
     });
   };
-  ask(false);
+  // High-accuracy GPS first so “Use GPS” gets the real current pin, not a stale network fix.
+  ask(true);
 }
 
 function applyPage() {

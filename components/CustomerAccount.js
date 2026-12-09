@@ -6,8 +6,23 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import AccountLoading from "@/components/AccountLoading";
 import SiteChrome from "@/components/SiteChrome";
-import { formatFullAddress } from "@/lib/geo-format";
+import { formatFullAddress, splitStoredAddress, stripLeadingPlot } from "@/lib/geo-format";
 import { notifyLabelForStatus, playNotifySound, unlockNotifySound } from "@/lib/notify-sound";
+
+function profileFromCustomer(customer) {
+  const split = splitStoredAddress(customer?.address || "");
+  const streetAddress = stripLeadingPlot(split.streetAddress, split.plotNo);
+  return {
+    name: customer?.name || "",
+    email: customer?.email || "",
+    plotNo: split.plotNo,
+    streetAddress,
+    address: formatFullAddress(split.plotNo, streetAddress) || customer?.address || "",
+    pincode: customer?.pincode || "",
+    lat: null,
+    lng: null
+  };
+}
 
 const LocationMapPicker = dynamic(() => import("@/components/LocationMapPicker"), {
   ssr: false,
@@ -161,7 +176,11 @@ function detectCurrentLocation() {
               throw new Error(data?.error || "Could not read current location.");
             }
             const plotNo = String(data?.plotNo || "").trim();
-            const streetAddress = String(data?.streetAddress || data?.label || "").trim() || "Jaipur";
+            const streetAddress =
+              stripLeadingPlot(
+                String(data?.streetAddress || data?.label || "").trim(),
+                plotNo
+              ) || "Jaipur";
             resolve({
               plotNo,
               streetAddress,
@@ -175,20 +194,21 @@ function detectCurrentLocation() {
           }
         },
         (error) => {
-          if (!accurate && error && error.code !== 1) {
-            ask(true);
+          // High-accuracy first; fall back to network location if GPS times out.
+          if (accurate && error && error.code !== 1) {
+            ask(false);
             return;
           }
           reject(new Error("Allow location permission, or pick on map."));
         },
         {
           enableHighAccuracy: accurate,
-          timeout: accurate ? 14000 : 9000,
-          maximumAge: accurate ? 0 : 60000
+          timeout: accurate ? 16000 : 12000,
+          maximumAge: 0
         }
       );
     };
-    ask(false);
+    ask(true);
   });
 }
 
@@ -318,16 +338,7 @@ export default function CustomerAccount({ section = null }) {
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [signup, setSignup] = useState(emptySignup);
   const [forgot, setForgot] = useState(emptyForgot);
-  const [profile, setProfile] = useState(() => ({
-    name: cachedStart?.name || "",
-    email: cachedStart?.email || "",
-    plotNo: "",
-    streetAddress: cachedStart?.address || "",
-    address: cachedStart?.address || "",
-    pincode: cachedStart?.pincode || "",
-    lat: null,
-    lng: null
-  }));
+  const [profile, setProfile] = useState(() => profileFromCustomer(cachedStart));
   const [savingProfile, setSavingProfile] = useState(false);
   const [mapPicker, setMapPicker] = useState({ open: false, target: "signup" });
   const [notice, setNotice] = useState("");
@@ -343,6 +354,7 @@ export default function CustomerAccount({ section = null }) {
   });
   const statusMapRef = useRef({});
   const statusPrimedRef = useRef(false);
+  const profileDirtyRef = useRef(false);
 
   const applyBookingItems = useCallback((items, { announce = false } = {}) => {
     const list = Array.isArray(items) ? items : [];
@@ -391,16 +403,10 @@ export default function CustomerAccount({ section = null }) {
       if (!response.ok) throw new Error(data.error || "Could not load bookings");
       setCustomer(data.customer || null);
       applyBookingItems(Array.isArray(data.items) ? data.items : [], { announce: silent });
-      setProfile({
-        name: data.customer?.name || "",
-        email: data.customer?.email || "",
-        plotNo: "",
-        streetAddress: data.customer?.address || "",
-        address: data.customer?.address || "",
-        pincode: data.customer?.pincode || "",
-        lat: null,
-        lng: null
-      });
+      // Silent poll must not wipe in-progress profile edits.
+      if (!silent && !profileDirtyRef.current && data.customer) {
+        setProfile(profileFromCustomer(data.customer));
+      }
       storeCustomer(data.customer);
     } catch (error) {
       if (!silent) setNotice(error.message || "Could not load bookings");
@@ -434,16 +440,7 @@ export default function CustomerAccount({ section = null }) {
 
     if (cached?.phone) {
       setCustomer(cached);
-      setProfile({
-        name: cached.name || "",
-        email: cached.email || "",
-        plotNo: "",
-        streetAddress: cached.address || "",
-        address: cached.address || "",
-        pincode: cached.pincode || "",
-        lat: null,
-        lng: null
-      });
+      if (!profileDirtyRef.current) setProfile(profileFromCustomer(cached));
       const cachedBooks = readStoredBookings();
       if (cachedBooks.length) setBookings(cachedBooks);
       else setLoadingBooks(true);
@@ -488,16 +485,8 @@ export default function CustomerAccount({ section = null }) {
 
         const meCustomer = mePack.data.customer;
         setCustomer(meCustomer);
-        setProfile({
-          name: meCustomer.name || "",
-          email: meCustomer.email || "",
-          plotNo: "",
-          streetAddress: meCustomer.address || "",
-          address: meCustomer.address || "",
-          pincode: meCustomer.pincode || "",
-          lat: null,
-          lng: null
-        });
+        profileDirtyRef.current = false;
+        setProfile(profileFromCustomer(meCustomer));
         storeCustomer(meCustomer);
 
         const [booksPack, catalog] = await Promise.all([
@@ -521,16 +510,9 @@ export default function CustomerAccount({ section = null }) {
           applyBookingItems(items, { announce: false });
           if (booksPack.data.customer?.phone) {
             setCustomer(booksPack.data.customer);
-            setProfile({
-              name: booksPack.data.customer.name || "",
-              email: booksPack.data.customer.email || "",
-              plotNo: "",
-              streetAddress: booksPack.data.customer.address || "",
-              address: booksPack.data.customer.address || "",
-              pincode: booksPack.data.customer.pincode || "",
-              lat: null,
-              lng: null
-            });
+            if (!profileDirtyRef.current) {
+              setProfile(profileFromCustomer(booksPack.data.customer));
+            }
             storeCustomer(booksPack.data.customer);
           }
         }
@@ -787,12 +769,15 @@ export default function CustomerAccount({ section = null }) {
   }
 
   function applyMapPick(place) {
-    const full = place.address || formatFullAddress(place.plotNo, place.streetAddress);
+    const plotNo = String(place.plotNo || "").trim().slice(0, 40);
+    const streetAddress = stripLeadingPlot(place.streetAddress || "", plotNo);
+    const full = formatFullAddress(plotNo, streetAddress) || String(place.address || "").trim();
     if (mapPicker.target === "profile") {
+      profileDirtyRef.current = true;
       setProfile((prev) => ({
         ...prev,
-        plotNo: place.plotNo || "",
-        streetAddress: place.streetAddress || full,
+        plotNo,
+        streetAddress,
         address: full,
         pincode: place.pincode || prev.pincode,
         lat: place.lat,
@@ -802,8 +787,8 @@ export default function CustomerAccount({ section = null }) {
     } else {
       setSignup((prev) => ({
         ...prev,
-        plotNo: place.plotNo || "",
-        streetAddress: place.streetAddress || full,
+        plotNo,
+        streetAddress,
         address: full,
         pincode: place.pincode || prev.pincode,
         lat: place.lat,
@@ -1010,11 +995,12 @@ export default function CustomerAccount({ section = null }) {
       return;
     }
     const email = profile.email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setNotice("Enter a valid email id");
       return;
     }
-    const fullAddress = formatFullAddress(profile.plotNo, profile.streetAddress || profile.address);
+    const streetOnly = stripLeadingPlot(profile.streetAddress || "", profile.plotNo);
+    const fullAddress = formatFullAddress(profile.plotNo, streetOnly);
     if (fullAddress.trim().length < 5) {
       setNotice("Open map to pin your location, or type address");
       return;
@@ -1035,6 +1021,8 @@ export default function CustomerAccount({ section = null }) {
       if (!response.ok) throw new Error(data.error || "Could not save profile");
       setCustomer(data.customer);
       storeCustomer(data.customer);
+      profileDirtyRef.current = false;
+      setProfile(profileFromCustomer(data.customer));
       setNotice("Profile updated");
     } catch (error) {
       setNotice(error.message || "Could not save profile");
@@ -1061,8 +1049,8 @@ export default function CustomerAccount({ section = null }) {
       initialPlotNo={mapPicker.target === "profile" ? profile.plotNo : signup.plotNo}
       initialStreet={
         mapPicker.target === "profile"
-          ? profile.streetAddress || profile.address
-          : signup.streetAddress || signup.address
+          ? stripLeadingPlot(profile.streetAddress || "", profile.plotNo)
+          : stripLeadingPlot(signup.streetAddress || "", signup.plotNo)
       }
       onClose={() => setMapPicker({ open: false, target: mapPicker.target || "signup" })}
       onConfirm={applyMapPick}
@@ -1308,10 +1296,12 @@ export default function CustomerAccount({ section = null }) {
                             onChange={(event) =>
                               setSignup((prev) => {
                                 const plotNo = event.target.value.slice(0, 40);
+                                const streetAddress = stripLeadingPlot(prev.streetAddress, plotNo);
                                 return {
                                   ...prev,
                                   plotNo,
-                                  address: formatFullAddress(plotNo, prev.streetAddress || prev.address),
+                                  streetAddress,
+                                  address: formatFullAddress(plotNo, streetAddress),
                                   error: "",
                                   status: ""
                                 };
@@ -1328,10 +1318,13 @@ export default function CustomerAccount({ section = null }) {
                             type="text"
                             maxLength={200}
                             placeholder={signup.locating ? "Detecting location…" : "Street, area · Jaipur"}
-                            value={signup.streetAddress || signup.address}
+                            value={signup.streetAddress}
                             onChange={(event) =>
                               setSignup((prev) => {
-                                const streetAddress = event.target.value.slice(0, 200);
+                                const streetAddress = stripLeadingPlot(
+                                  event.target.value.slice(0, 200),
+                                  prev.plotNo
+                                );
                                 return {
                                   ...prev,
                                   streetAddress,
@@ -1924,9 +1917,10 @@ export default function CustomerAccount({ section = null }) {
                       type="text"
                       maxLength={80}
                       value={profile.name}
-                      onChange={(event) =>
-                        setProfile((prev) => ({ ...prev, name: event.target.value.slice(0, 80) }))
-                      }
+                      onChange={(event) => {
+                        profileDirtyRef.current = true;
+                        setProfile((prev) => ({ ...prev, name: event.target.value.slice(0, 80) }));
+                      }}
                     />
                   </label>
                   <label className="account-field">
@@ -1941,12 +1935,13 @@ export default function CustomerAccount({ section = null }) {
                       maxLength={120}
                       placeholder="name@email.com"
                       value={profile.email}
-                      onChange={(event) =>
+                      onChange={(event) => {
+                        profileDirtyRef.current = true;
                         setProfile((prev) => ({
                           ...prev,
                           email: event.target.value.slice(0, 120)
-                        }))
-                      }
+                        }));
+                      }}
                     />
                   </label>
                 </div>
@@ -1965,16 +1960,19 @@ export default function CustomerAccount({ section = null }) {
                       maxLength={40}
                       placeholder="GH-2 / A-302 / Plot 14"
                       value={profile.plotNo}
-                      onChange={(event) =>
+                      onChange={(event) => {
+                        profileDirtyRef.current = true;
                         setProfile((prev) => {
                           const plotNo = event.target.value.slice(0, 40);
+                          const streetAddress = stripLeadingPlot(prev.streetAddress, plotNo);
                           return {
                             ...prev,
                             plotNo,
-                            address: formatFullAddress(plotNo, prev.streetAddress || prev.address)
+                            streetAddress,
+                            address: formatFullAddress(plotNo, streetAddress)
                           };
-                        })
-                      }
+                        });
+                      }}
                     />
                   </label>
                   <label className="account-field is-wide">
@@ -1983,17 +1981,21 @@ export default function CustomerAccount({ section = null }) {
                       type="text"
                       maxLength={200}
                       placeholder="Street, landmark · Jaipur"
-                      value={profile.streetAddress || profile.address}
-                      onChange={(event) =>
+                      value={profile.streetAddress}
+                      onChange={(event) => {
+                        profileDirtyRef.current = true;
                         setProfile((prev) => {
-                          const streetAddress = event.target.value.slice(0, 200);
+                          const streetAddress = stripLeadingPlot(
+                            event.target.value.slice(0, 200),
+                            prev.plotNo
+                          );
                           return {
                             ...prev,
                             streetAddress,
                             address: formatFullAddress(prev.plotNo, streetAddress)
                           };
-                        })
-                      }
+                        });
+                      }}
                     />
                   </label>
                   <div className="account-profile-map-row is-wide">

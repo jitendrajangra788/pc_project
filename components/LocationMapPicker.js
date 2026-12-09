@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { formatFullAddress } from "@/lib/geo-format";
+import { formatFullAddress, stripLeadingPlot } from "@/lib/geo-format";
 import { geoErrorMessage, locateUserPosition, parseCoord } from "@/lib/geo-locate";
 import { JAIPUR, loadGoogleMaps } from "@/lib/google-maps-loader";
 
@@ -29,7 +29,9 @@ export default function LocationMapPicker({
   const [query, setQuery] = useState("");
   const [hints, setHints] = useState([]);
   const [plotNo, setPlotNo] = useState(initialPlotNo || "");
-  const [street, setStreet] = useState(initialStreet || "");
+  const [street, setStreet] = useState(() =>
+    stripLeadingPlot(initialStreet || "", initialPlotNo || "")
+  );
   const [pincode, setPincode] = useState("");
   const seedLat = parseCoord(initialLat);
   const seedLng = parseCoord(initialLng);
@@ -51,8 +53,9 @@ export default function LocationMapPicker({
     if (!open) return undefined;
     // Fresh open: allow auto-fill again even if a previous plot was saved.
     plotEditedRef.current = false;
-    setPlotNo(initialPlotNo || "");
-    setStreet(initialStreet || "");
+    const nextPlot = initialPlotNo || "";
+    setPlotNo(nextPlot);
+    setStreet(stripLeadingPlot(initialStreet || "", nextPlot));
     setPincode("");
     setError("");
     setHints([]);
@@ -100,12 +103,17 @@ export default function LocationMapPicker({
       );
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not read address.");
-      setStreet(data.streetAddress || data.label || "");
+      const nextPlot =
+        opts.forcePlot || (!opts.keepPlot && !plotEditedRef.current)
+          ? String(data.plotNo || "").slice(0, 40)
+          : plotNo;
+      const nextStreet = stripLeadingPlot(data.streetAddress || data.label || "", nextPlot);
+      setStreet(nextStreet);
       setPincode(data.pincode || "");
       // Pin/search always refreshes plot unless user just typed in the field.
       if (opts.forcePlot || (!opts.keepPlot && !plotEditedRef.current)) {
         plotEditedRef.current = false;
-        setPlotNo(String(data.plotNo || "").slice(0, 40));
+        setPlotNo(nextPlot);
       }
       setCoords({ lat, lng });
     } catch (err) {
