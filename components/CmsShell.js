@@ -523,9 +523,16 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
             </div>
           </div>
           <div className="cms-bar-right">
-            <a className="cms-btn cms-btn-ghost cms-btn-compact" href="/" target="_blank" rel="noreferrer">
+            <a
+              className="cms-btn cms-btn-ghost cms-btn-compact"
+              href="/"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Preview site"
+              title="Preview site"
+            >
               <Icon name="site" />
-              Preview
+              <span className="cms-btn-label">Preview</span>
             </a>
             <div className="cms-bell-wrap">
               <button

@@ -197,9 +197,9 @@ export default async function AdminBookingsPage({ searchParams }) {
                         </a>
                       ) : null}
                       {row.area ? (
-                        <span className="bk-chip">
+                        <span className="bk-chip" title={row.area}>
                           <span className="bk-chip-label">Area</span>
-                          {row.area}
+                          <span className="bk-chip-text">{row.area}</span>
                         </span>
                       ) : null}
                       {maps ? (
