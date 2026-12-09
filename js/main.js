@@ -5140,7 +5140,8 @@ function softRefreshSite() {
   applyDesk();
   bindServiceRail();
   hydrateComingSoonPlace();
-  placeVisitor();
+  // Soft remounts can race the header DOM — ask location after paint.
+  window.setTimeout(() => placeVisitor(), 0);
   const year = document.getElementById("year");
   if (year) year.textContent = String(new Date().getFullYear());
   // Keep a single book bar
@@ -5746,7 +5747,8 @@ navLinks.forEach((link) => {
     const nameField = document.getElementById("custName") || document.getElementById("name");
     if (nameField && !nameField.value) nameField.value = requestedName;
   }
-  placeVisitor();
+  // Website open → ask browser location for the header pin.
+  window.setTimeout(() => placeVisitor(), 0);
   window.addEventListener("storage", applyDesk);
   // Prefetch account route so Login feels instant.
   const warmAccount = () => {
@@ -7054,7 +7056,7 @@ function wireBookingLocation() {
     setLocationCardState("idle", { label: "Pin your Jaipur address on the map" });
   }
   syncBookingFullPreview();
-  // Auto GPS when already allowed. If browser needs a tap, button stays ready.
+  // Book page open → request location (permission prompt if needed).
   readGeoPermission().then((state) => {
     if (state === "denied") {
       setLocationCardState("idle", { label: "Browser location is blocked" });
@@ -7208,6 +7210,8 @@ function readVisitorPlace(lat, lng, options) {
     });
 }
 
+let visitorGeoBusy = false;
+
 function placeVisitor(options) {
   const opts = options || {};
   // On /book the dedicated GPS card owns detection — don't race it.
@@ -7218,7 +7222,7 @@ function placeVisitor(options) {
     return;
   }
   const links = document.querySelectorAll("a.visitor-place");
-  if (!links.length || !navigator.geolocation) return;
+  if (!links.length) return;
 
   links.forEach((link) => {
     if (link.dataset.geoWired === "1") return;
@@ -7234,48 +7238,74 @@ function placeVisitor(options) {
     });
   });
 
-  if (!window.isSecureContext) return;
-
-  const hadCache = !opts.force && restoreHeaderPlaceFromCache();
-  if (!hadCache || opts.force) {
-    const spot = document.querySelector(".visitor-spot");
-    if (spot && (!hadCache || opts.force)) spot.textContent = "Detecting…";
+  if (!window.isSecureContext || !navigator.geolocation) {
+    restoreHeaderPlaceFromCache();
+    return;
   }
+  if (visitorGeoBusy && !opts.force) return;
 
-  const ask = (accurate) => {
+  // Paint cache first so the header isn't blank, then ask GPS on every site open.
+  const hadCache = !opts.force && restoreHeaderPlaceFromCache();
+  const spot = document.querySelector(".visitor-spot");
+  if (spot && (!hadCache || opts.force)) spot.textContent = "Detecting…";
+
+  visitorGeoBusy = true;
+  const finishBusy = () => {
+    visitorGeoBusy = false;
+  };
+
+  const ask = (accurate, permissionState) => {
+    const waitingOnPrompt = permissionState === "prompt" || permissionState === "unknown";
     navigator.geolocation.getCurrentPosition(
       (position) => {
         readVisitorPlace(position.coords.latitude, position.coords.longitude, {
           force: false
-        }).then((result) => {
-          if (result && result.ok && result.label) {
-            rememberHeaderPlace(result.label, result.lat, result.lng);
-          } else if (!hadCache) {
-            restoreHeaderPlaceFromCache();
-          }
-        });
+        })
+          .then((result) => {
+            if (result && result.ok && result.label) {
+              rememberHeaderPlace(result.label, result.lat, result.lng);
+            } else if (!hadCache) {
+              restoreHeaderPlaceFromCache();
+            }
+          })
+          .finally(finishBusy);
       },
       (error) => {
         // Permission denied — keep cache / Jaipur. Other errors → low-accuracy retry.
         if (accurate && error && error.code !== 1) {
-          ask(false);
+          ask(false, permissionState);
           return;
         }
+        finishBusy();
         if (!restoreHeaderPlaceFromCache()) {
-          const spot = document.querySelector(".visitor-spot");
-          if (spot && /^detect/i.test(String(spot.textContent || "").trim())) {
-            spot.textContent = "Jaipur";
+          const fallback = document.querySelector(".visitor-spot");
+          if (fallback && /^detect/i.test(String(fallback.textContent || "").trim())) {
+            fallback.textContent = "Jaipur";
           }
         }
       },
       {
         enableHighAccuracy: accurate,
-        timeout: accurate ? 10000 : 16000,
+        // Give the browser permission sheet time when the site first opens.
+        timeout: waitingOnPrompt ? (accurate ? 25000 : 20000) : accurate ? 12000 : 16000,
         maximumAge: accurate ? 0 : 120000
       }
     );
   };
-  ask(true);
+
+  readGeoPermission().then((state) => {
+    if (state === "denied") {
+      finishBusy();
+      if (!restoreHeaderPlaceFromCache()) {
+        const fallback = document.querySelector(".visitor-spot");
+        if (fallback && /^detect/i.test(String(fallback.textContent || "").trim())) {
+          fallback.textContent = "Jaipur";
+        }
+      }
+      return;
+    }
+    ask(true, state);
+  });
 }
 
 let bookingGeoBusy = false;
@@ -7316,17 +7346,18 @@ function useCurrentBookingLocation(button, options) {
     if (statusMsg != null) setLocationStatus(statusMsg, Boolean(isError));
   };
 
-  // Hard stop so UI never stays on Locating forever.
+  // Hard stop so UI never stays on Locating forever (allow time for permission sheet).
   const watchdog = setTimeout(() => {
     finish("idle", { label: "Taking too long — tap Detect again" }, "Tap Detect current location.", true);
-  }, 18000);
+  }, 32000);
 
   const done = (nextState, nextOpts, statusMsg, isError) => {
     clearTimeout(watchdog);
     finish(nextState, nextOpts, statusMsg, isError);
   };
 
-  const ask = (accurate) => {
+  const ask = (accurate, permissionState) => {
+    const waitingOnPrompt = permissionState === "prompt" || permissionState === "unknown";
     navigator.geolocation.getCurrentPosition((position) => {
       const lat = position.coords.latitude;
       const lng = position.coords.longitude;
@@ -7361,7 +7392,7 @@ function useCurrentBookingLocation(button, options) {
       const denied = code === 1;
       // High-accuracy first; fall back to network location if GPS is slow/unavailable.
       if (accurate && !denied) {
-        ask(false);
+        ask(false, permissionState);
         return;
       }
       clearBookingCoords();
@@ -7384,12 +7415,12 @@ function useCurrentBookingLocation(button, options) {
       );
     }, {
       enableHighAccuracy: accurate,
-      timeout: accurate ? 16000 : 12000,
+      timeout: waitingOnPrompt ? (accurate ? 28000 : 22000) : accurate ? 16000 : 12000,
       maximumAge: 0
     });
   };
-  // High-accuracy GPS first so “Use GPS” gets the real current pin, not a stale network fix.
-  ask(true);
+  // High-accuracy GPS first so site-open / “Use GPS” gets the real pin.
+  readGeoPermission().then((state) => ask(true, state));
 }
 
 function applyPage() {
