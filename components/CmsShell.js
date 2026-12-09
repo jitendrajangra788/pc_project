@@ -572,10 +572,10 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
                   </div>
                   <div className="cms-sound-tests" aria-label="Test notification sounds">
                     {[
-                      { kind: "book", status: "CONFIRMED", title: "Order confirmed", detail: "Test ring — order confirmed" },
+                      { kind: "book", status: "CONFIRMED", title: "Booking confirmed", detail: "Test ring — booking confirmed" },
                       { kind: "assigned", status: "ASSIGNED", title: "Technician assigned", detail: "Test ring — assigned" },
                       { kind: "done", status: "DONE", title: "Work done", detail: "Test ring — completed" },
-                      { kind: "cancel", status: "CANCELLED", title: "Order cancelled", detail: "Test ring — cancelled" }
+                      { kind: "cancel", status: "CANCELLED", title: "Booking cancelled", detail: "Test ring — cancelled" }
                     ].map((sample) => (
                       <button
                         key={sample.kind}

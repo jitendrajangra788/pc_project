@@ -112,7 +112,7 @@ function orderTimeline(status) {
       steps,
       active: 2,
       cancelled: false,
-      banner: "Order confirmed",
+      banner: "Booking confirmed",
       next: "SKYPC confirmed your booking. Technician assignment is next."
     };
   }

@@ -1,4 +1,4 @@
-/** Public-site notification ringtone (same patterns as lib/notify-sound). */
+/** Public-site notification ringtone (keep in sync with lib/notify-sound.js). */
 
 let sharedCtx = null;
 
@@ -42,6 +42,7 @@ function tone(ctx, { freq, start, duration, peak = 0.28, type = "sine" }) {
 }
 
 function patternFor(kind) {
+  // [freq, duration, gapAfter, peak?, type?]
   if (kind === "cancel") {
     return [
       [340, 0.22, 0.08, 0.32, "triangle"],
@@ -65,6 +66,7 @@ function patternFor(kind) {
       [990, 0.26, 0, 0.32, "sine"]
     ];
   }
+  // booking / info — clear 3-ring phone style
   return [
     [880, 0.2, 0.08, 0.36, "sine"],
     [1175, 0.22, 0.14, 0.38, "triangle"],
@@ -92,4 +94,14 @@ export function playNotifySound(kind = "book") {
   } catch {
     /* ignore */
   }
+}
+
+export function notifyLabelForStatus(status) {
+  const key = String(status || "").toUpperCase();
+  if (key === "CANCELLED") return { title: "Booking cancelled", kind: "cancel" };
+  if (key === "DONE") return { title: "Work done", kind: "done" };
+  if (key === "ASSIGNED") return { title: "Technician assigned", kind: "assigned" };
+  if (key === "CONFIRMED") return { title: "Booking confirmed", kind: "book" };
+  if (key === "NEW") return { title: "New booking", kind: "book" };
+  return { title: `Status: ${key || "update"}`, kind: "info" };
 }

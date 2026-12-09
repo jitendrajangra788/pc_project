@@ -7074,7 +7074,15 @@ function setVisitorPlace(label, href, options) {
   const area = document.getElementById("area");
   if (!area || !full || full === "Your location" || /^detect/i.test(full)) return;
   if (!opts.force && area.dataset.manual === "1") return;
-  area.value = full.slice(0, area.maxLength || 120);
+  // Keep street field plot-free so Plot + Area don't duplicate (admin/account parity).
+  const plotEl = document.getElementById("bookingPlot");
+  const plotNo = plotEl ? String(plotEl.value || "").trim() : "";
+  let streetOnly = full;
+  if (plotNo) {
+    const escaped = plotNo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    streetOnly = streetOnly.replace(new RegExp("^" + escaped + "\\s*,\\s*", "i"), "").trim() || streetOnly;
+  }
+  area.value = streetOnly.slice(0, area.maxLength || 120);
   if (opts.force) {
     area.dataset.manual = "0";
     area.dataset.jaipurOk = opts.jaipurOk ? "1" : "0";
