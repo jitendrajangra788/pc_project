@@ -6983,6 +6983,14 @@ body.has-flow-page .wa-float {
   pointer-events: auto;
 }
 
+.header-account-menu.is-fixed-sheet {
+  position: fixed;
+  max-height: min(70vh, 520px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 .header-account-menu[hidden] {
   display: none !important;
 }
@@ -11892,11 +11900,26 @@ body.has-flow-page .wa-float {
     margin-left: auto;
     z-index: 2;
   }
+  .header-actions:has(.header-account.is-open) {
+    z-index: 80;
+  }
   .header-actions .theme-toggle {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    min-height: 36px;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
+  }
+  .menu-btn {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
+    border-radius: 12px;
+  }
+  .login-btn.is-chip,
+  .login-btn:not(.is-logged-in) {
+    height: 38px;
+    min-height: 38px;
   }
 
   .nav,
@@ -12214,9 +12237,10 @@ body.has-flow-page .wa-float {
   }
   .header-actions .btn,
   .menu-btn {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
   }
   .login-btn {
     --login-size: 38px;
@@ -12226,6 +12250,7 @@ body.has-flow-page .wa-float {
   .login-btn:not(.is-logged-in) {
     height: 38px;
     min-width: 38px;
+    min-height: 38px;
     padding: 0 8px 0 3px;
     gap: 6px;
   }
@@ -12261,6 +12286,10 @@ body.has-flow-page .wa-float {
   .header-account-menu {
     width: min(288px, calc(100vw - 16px));
     right: -6px;
+  }
+  .header-account-menu.is-fixed-sheet {
+    right: 8px;
+    transform-origin: top right;
   }
   .footer .logo-mark { width: 48px; height: 48px; }
 
