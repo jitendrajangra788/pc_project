@@ -14,6 +14,7 @@ function profileFromCustomer(customer) {
   const streetAddress = stripLeadingPlot(split.streetAddress, split.plotNo);
   return {
     name: customer?.name || "",
+    phone: String(customer?.phone || "").replace(/\D/g, "").slice(-10),
     email: customer?.email || "",
     plotNo: split.plotNo,
     streetAddress,
@@ -1040,6 +1041,11 @@ export default function CustomerAccount({ section = null }) {
       setNotice("Enter your name");
       return;
     }
+    const phone = String(profile.phone || "").replace(/\D/g, "").slice(-10);
+    if (phone.length !== 10) {
+      setNotice("Enter a valid 10-digit phone number");
+      return;
+    }
     const email = profile.email.trim().toLowerCase();
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setNotice("Enter a valid email id");
@@ -1052,18 +1058,21 @@ export default function CustomerAccount({ section = null }) {
       return;
     }
     setSavingProfile(true);
+    setNotice("");
     try {
       const response = await fetch("/api/customer/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify({
           name: profile.name.trim(),
+          phone,
           email,
           address: fullAddress.trim(),
           pincode: profile.pincode.replace(/\D/g, "").slice(0, 6) || ""
         })
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Could not save profile");
       setCustomer(data.customer);
       storeCustomer(data.customer);
@@ -1988,7 +1997,21 @@ export default function CustomerAccount({ section = null }) {
                   </label>
                   <label className="account-field">
                     Phone
-                    <input type="text" value={`+91 ${maskPhone(customer.phone)}`} disabled readOnly />
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel-national"
+                      maxLength={10}
+                      placeholder="10-digit mobile"
+                      value={profile.phone}
+                      onChange={(event) => {
+                        profileDirtyRef.current = true;
+                        setProfile((prev) => ({
+                          ...prev,
+                          phone: event.target.value.replace(/\D/g, "").slice(0, 10)
+                        }));
+                      }}
+                    />
                   </label>
                   <label className="account-field is-wide">
                     Email

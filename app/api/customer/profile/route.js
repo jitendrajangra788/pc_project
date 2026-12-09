@@ -2,11 +2,13 @@ import { z } from "zod";
 import { jsonError } from "@/lib/cms";
 import { publicCustomer, validateEmail, validatePincode } from "@/lib/customer-auth";
 import { jsonWithCustomerSession, readCustomerSession } from "@/lib/customer-session";
+import { normalizeIndianMobile } from "@/lib/msg91";
 import { getPrisma, isCmsDatabaseReady, publicDbError } from "@/lib/prisma";
 
 const schema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
-  email: z.string().trim().email().max(120).optional().or(z.literal("")),
+  email: z.union([z.literal(""), z.string().trim().email().max(120)]).optional(),
+  phone: z.string().trim().max(15).optional(),
   address: z.string().trim().min(5).max(200).optional(),
   pincode: z.string().trim().max(10).optional()
 });
@@ -24,11 +26,16 @@ export async function PATCH(request) {
       body.pincode != null
         ? String(body.pincode).replace(/\D/g, "").slice(0, 6)
         : undefined;
+    const nextPhone =
+      body.phone != null ? normalizeIndianMobile(body.phone) : undefined;
 
     if (name != null && name.length < 2) return jsonError("Enter your name.", 400);
     if (email != null && email !== "") {
       const emailError = validateEmail(email);
       if (emailError) return jsonError(emailError, 400);
+    }
+    if (body.phone != null && !nextPhone) {
+      return jsonError("Enter a valid 10-digit phone number.", 400);
     }
     if (address != null && address.length < 5) return jsonError("Enter your address.", 400);
     if (pincode != null && pincode !== "") {
@@ -38,7 +45,7 @@ export async function PATCH(request) {
 
     let customer = {
       id: session.id,
-      phone: session.phone,
+      phone: nextPhone || session.phone,
       name: name ?? session.name ?? "",
       email: email ?? session.email ?? "",
       address: address || session.address || "",
@@ -48,25 +55,30 @@ export async function PATCH(request) {
     if (isCmsDatabaseReady()) {
       try {
         const prisma = getPrisma();
-        const saved = await prisma.customer.upsert({
-          where: { phone: session.phone },
-          update: {
+        const current = await prisma.customer.findUnique({
+          where: { phone: session.phone }
+        });
+        if (!current) return jsonError("Account not found. Please login again.", 404);
+
+        if (nextPhone && nextPhone !== current.phone) {
+          const taken = await prisma.customer.findUnique({ where: { phone: nextPhone } });
+          if (taken) return jsonError("This phone number is already registered.", 409);
+        }
+
+        const saved = await prisma.customer.update({
+          where: { id: current.id },
+          data: {
             ...(name != null ? { name } : {}),
             ...(email != null ? { email: email || null } : {}),
             ...(address != null ? { address } : {}),
-            ...(pincode != null ? { pincode: pincode || null } : {})
-          },
-          create: {
-            phone: session.phone,
-            name: name || session.name || null,
-            email: email || null,
-            address: address || null,
-            pincode: pincode || null
+            ...(pincode != null ? { pincode: pincode || null } : {}),
+            ...(nextPhone && nextPhone !== current.phone ? { phone: nextPhone } : {})
           }
         });
         customer = publicCustomer(saved);
       } catch (error) {
-        console.warn("customer profile update skipped", error?.message || error);
+        console.warn("customer profile update failed", error?.message || error);
+        return jsonError(publicDbError(error, "Failed to update profile."), 503);
       }
     }
 
