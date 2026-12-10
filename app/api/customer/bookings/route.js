@@ -12,35 +12,44 @@ export async function GET() {
       return Response.json({ items: [], customer: session });
     }
     const prisma = getPrisma();
-    const customer = session.id
-      ? await prisma.customer.findUnique({
-          where: { id: session.id },
-          select: {
-            id: true,
-            phone: true,
-            name: true,
-            address: true,
-            pincode: true
-          }
-        })
-      : await prisma.customer.findUnique({
-          where: { phone: session.phone },
-          select: {
-            id: true,
-            phone: true,
-            name: true,
-            address: true,
-            pincode: true
-          }
-        });
+    const customerSelect = {
+      id: true,
+      phone: true,
+      name: true,
+      email: true,
+      address: true,
+      pincode: true
+    };
+    let customer =
+      session.id && session.id !== "guest"
+        ? await prisma.customer.findUnique({
+            where: { id: session.id },
+            select: customerSelect
+          })
+        : null;
+    if (!customer) {
+      customer = await prisma.customer.findUnique({
+        where: { phone: session.phone },
+        select: customerSelect
+      });
+    }
 
-    const customerId = customer?.id || session.id || null;
+    const customerId = customer?.id || null;
+    const phone = String(session.phone || "").replace(/\D/g, "").slice(-10);
     const items = await prisma.booking.findMany({
-      where: customerId
-        ? {
-            OR: [{ customerId }, { mobile: session.phone }]
-          }
-        : { mobile: session.phone },
+      where: {
+        OR: [
+          ...(customerId ? [{ customerId }] : []),
+          ...(phone
+            ? [
+                { mobile: phone },
+                { mobile: { endsWith: phone } },
+                { mobile: `+91${phone}` },
+                { mobile: `91${phone}` }
+              ]
+            : [])
+        ]
+      },
       orderBy: { createdAt: "desc" },
       take: 40,
       select: {
@@ -51,7 +60,8 @@ export async function GET() {
         status: true,
         mobile: true,
         name: true,
-        address: true,
+        area: true,
+        issue: true,
         createdAt: true,
         updatedAt: true,
         customerId: true
@@ -63,6 +73,7 @@ export async function GET() {
         id: customer?.id || session.id,
         phone: customer?.phone || session.phone,
         name: customer?.name || session.name || "",
+        email: customer?.email || "",
         address: customer?.address || "",
         pincode: customer?.pincode || ""
       },

@@ -5960,8 +5960,14 @@ async function saveBooking(entry) {
   const response = await fetch("/api/bookings", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
+    credentials: "same-origin",
     body: JSON.stringify(payload)
   });
+  try {
+    sessionStorage.removeItem("skypc-bookings-cache");
+  } catch (error) {
+    /* ignore */
+  }
   let data = null;
   try {
     data = await response.json();

@@ -77,8 +77,9 @@ export async function POST(request) {
     const mobile = normalizeIndianMobile(body.mobile) || body.mobile.replace(/\D/g, "").slice(-10);
     const session = await readCustomerSession();
     let customerId = null;
-    if (session?.phone && session.phone === mobile && session.id) {
-      customerId = session.id;
+    const sessionId = session?.id && session.id !== "guest" ? session.id : null;
+    if (session?.phone && session.phone === mobile && sessionId) {
+      customerId = sessionId;
     } else if (mobile) {
       try {
         const customer = await prisma.customer.upsert({
