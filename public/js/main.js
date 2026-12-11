@@ -3294,6 +3294,18 @@ function renderServiceFlow() {
   const foot = dialog.querySelector("#flowFoot");
   const cartCount = dialog.querySelector("#flowCartCount");
   const cartSummary = dialog.querySelector("#flowCartSummary");
+  const activeEl = document.activeElement;
+  const keepModelFocus =
+    activeEl &&
+    activeEl.id === "flowModelInput" &&
+    serviceFlowState.step === "confirm";
+  const keepModelCursor =
+    keepModelFocus && typeof activeEl.selectionStart === "number"
+      ? activeEl.selectionStart
+      : null;
+  if (keepModelFocus) {
+    serviceFlowState.model = String(activeEl.value || "").slice(0, 80);
+  }
 
   const showBack = serviceFlowState.step === "auth" || (
     serviceFlowState.step !== "all" &&
@@ -3319,7 +3331,8 @@ function renderServiceFlow() {
   // Force reflow so step changes replay the enter animation.
   void body.offsetWidth;
   body.classList.add("is-animating");
-  body.scrollTop = 0;
+  // Don't jump the page while the user is typing the model number.
+  if (!keepModelFocus) body.scrollTop = 0;
   // Horizontal rail content must not leave the layout scrolled sideways on phones.
   const layout = dialog.querySelector(".flow-page-layout");
   if (layout) layout.scrollLeft = 0;
@@ -3997,6 +4010,22 @@ function renderServiceFlow() {
   dialog.classList.toggle("is-checkout", isConfirmStep || isPaymentStep);
   if (isConfirmStep) maybeAutoDetectFlowVisitLocation();
   syncServiceFlowUrl();
+
+  if (keepModelFocus) {
+    const modelInput = dialog.querySelector("#flowModelInput");
+    if (modelInput) {
+      modelInput.focus({ preventScroll: true });
+      const cursor =
+        keepModelCursor == null
+          ? String(modelInput.value || "").length
+          : Math.min(keepModelCursor, String(modelInput.value || "").length);
+      try {
+        modelInput.setSelectionRange(cursor, cursor);
+      } catch (error) {
+        /* ignore */
+      }
+    }
+  }
 }
 
 let flowVisitGeoBusy = false;
@@ -4032,17 +4061,18 @@ function maybeAutoDetectFlowVisitLocation() {
             if (!pack.ok || serviceFlowState.step !== "confirm") return;
             const data = pack.data || {};
             const street = String(data.streetAddress || data.label || "").trim();
-            const plotNo = String(data.plotNo || (visit && visit.plotNo) || "").trim();
+            // Fresh GPS must not keep a previous map plot/street glued on.
+            const plotNo = String(data.plotNo || "").trim();
+            const cleanStreet = stripBookingPlotFromStreet(street, plotNo);
             const address =
-              formatBookingFullAddress(plotNo, street) ||
-              street ||
-              (visit && (visit.address || visit.streetAddress)) ||
+              formatBookingFullAddress(plotNo, cleanStreet) ||
+              cleanStreet ||
               "Jaipur";
             serviceFlowState.visitLocation = {
               plotNo,
-              streetAddress: street || (visit && visit.streetAddress) || "",
+              streetAddress: cleanStreet,
               address,
-              pincode: String(data.pincode || (visit && visit.pincode) || "").replace(/\D/g, "").slice(0, 6),
+              pincode: String(data.pincode || "").replace(/\D/g, "").slice(0, 6),
               lat,
               lng
             };
@@ -4943,6 +4973,11 @@ function wireServiceFlowDialog() {
   serviceFlowDialog.addEventListener("input", (event) => {
     const target = event.target;
     if (!(target instanceof HTMLInputElement)) return;
+    if (target.id === "flowModelInput") {
+      // Persist while typing — geo/location re-renders must not wipe the field.
+      serviceFlowState.model = String(target.value || "").slice(0, 80);
+      return;
+    }
     if (target.id === "flowAuthPhone") {
       flowAuthUi.phone = target.value.replace(/\D/g, "").slice(0, 10);
       target.value = flowAuthUi.phone;
@@ -6773,12 +6808,29 @@ function setLocationStatus(message, isError) {
   status.classList.toggle("is-error", Boolean(isError));
 }
 
+function stripBookingPlotFromStreet(street, plotNo) {
+  if (window.SkypcMapPicker && typeof window.SkypcMapPicker.stripLeadingPlot === "function") {
+    return window.SkypcMapPicker.stripLeadingPlot(street, plotNo);
+  }
+  let area = String(street || "").trim();
+  const plot = String(plotNo || "").trim();
+  if (!area || !plot) return area.slice(0, 200);
+  const escaped = plot.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp("^" + escaped + "\\s*,\\s*", "i");
+  let guard = 0;
+  while (re.test(area) && guard < 5) {
+    area = area.replace(re, "").trim();
+    guard += 1;
+  }
+  return area.slice(0, 200);
+}
+
 function formatBookingFullAddress(plotNo, street) {
   if (window.SkypcMapPicker && typeof window.SkypcMapPicker.formatFullAddress === "function") {
     return window.SkypcMapPicker.formatFullAddress(plotNo, street);
   }
   const plot = String(plotNo || "").trim();
-  const area = String(street || "").trim();
+  const area = stripBookingPlotFromStreet(street, plot);
   if (plot && area) {
     if (area.toLowerCase().startsWith(plot.toLowerCase())) return area.slice(0, 200);
     return (plot + ", " + area).slice(0, 200);
@@ -6810,14 +6862,19 @@ function syncBookingFullPreview() {
 function applyBookingMapPlace(place) {
   const plot = document.getElementById("bookingPlot");
   const area = document.getElementById("area");
-  const plotNo = String(place.plotNo || "").trim().slice(0, 40);
-  let street = String(place.streetAddress || "").trim();
-  // Never dump the full "plot, street" string into the street field (causes duplicates).
-  if (plotNo && street) {
-    const escaped = plotNo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    street = street.replace(new RegExp("^" + escaped + "\\s*,\\s*", "i"), "").trim();
-  }
-  const full = formatBookingFullAddress(plotNo, street) || String(place.address || "").trim();
+  // Always replace both fields — keeping an old plot with a new street shows "both addresses".
+  const plotNo = String(place.plotNo != null ? place.plotNo : "").trim().slice(0, 40);
+  let street = String(
+    place.streetAddress != null && String(place.streetAddress).trim()
+      ? place.streetAddress
+      : place.address || ""
+  ).trim();
+  street = stripBookingPlotFromStreet(street, plotNo);
+  const full =
+    formatBookingFullAddress(plotNo, street) ||
+    String(place.address || "").trim() ||
+    street ||
+    plotNo;
   if (plot) plot.value = plotNo;
   if (area) {
     area.value = street.slice(0, area.maxLength || 200);
@@ -6841,8 +6898,8 @@ function applyBookingMapPlace(place) {
     sessionStorage.setItem(
       "skypc-visit-location",
       JSON.stringify({
-        plotNo: place.plotNo || "",
-        streetAddress: place.streetAddress || "",
+        plotNo,
+        streetAddress: street,
         address: full,
         pincode: place.pincode || "",
         lat: place.lat,
@@ -6964,16 +7021,21 @@ function setLocationCardState(state, options) {
 }
 
 function showLocationConfirm(label, lat, lng, href) {
+  // GPS preview must not keep a previous map plot glued onto the new street.
+  const plot = document.getElementById("bookingPlot");
   const area = document.getElementById("area");
-  if (area && label) {
-    area.value = String(label).slice(0, area.maxLength || 120);
+  const street = stripBookingPlotFromStreet(label, plot && plot.value);
+  if (area && street) {
+    area.value = String(street).slice(0, area.maxLength || 200);
     area.dataset.manual = "0";
     area.dataset.jaipurOk = "1";
     setError(area, "");
   }
   const confirmed = document.getElementById("locationConfirmed");
   if (confirmed) confirmed.value = "0";
-  setLocationCardState("ready", { label: label || "Jaipur", lat, lng, href });
+  const full = formatBookingFullAddress(plot && plot.value, street) || street || "Jaipur";
+  setLocationCardState("ready", { label: full, lat, lng, href });
+  syncBookingFullPreview();
 }
 
 function confirmDetectedLocation() {
@@ -6981,9 +7043,11 @@ function confirmDetectedLocation() {
   const plot = document.getElementById("bookingPlot");
   const address = document.getElementById("locationConfirmAddress");
   const confirmed = document.getElementById("locationConfirmed");
-  const street = ((area && area.value) || (address && address.textContent) || "").trim();
-  const full = formatBookingFullAddress(plot && plot.value, street) || street;
-  if (area && street) {
+  const plotNo = plot ? String(plot.value || "").trim() : "";
+  let street = ((area && area.value) || (address && address.textContent) || "").trim();
+  street = stripBookingPlotFromStreet(street, plotNo);
+  const full = formatBookingFullAddress(plotNo, street) || street;
+  if (area) {
     area.value = street.slice(0, area.maxLength || 200);
     area.dataset.manual = "0";
     area.dataset.jaipurOk = isJaipurLocationText(full) || area.dataset.jaipurOk === "1" ? "1" : "0";
@@ -7134,11 +7198,7 @@ function setVisitorPlace(label, href, options) {
   // Keep street field plot-free so Plot + Area don't duplicate (admin/account parity).
   const plotEl = document.getElementById("bookingPlot");
   const plotNo = plotEl ? String(plotEl.value || "").trim() : "";
-  let streetOnly = full;
-  if (plotNo) {
-    const escaped = plotNo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    streetOnly = streetOnly.replace(new RegExp("^" + escaped + "\\s*,\\s*", "i"), "").trim() || streetOnly;
-  }
+  const streetOnly = stripBookingPlotFromStreet(full, plotNo);
   area.value = streetOnly.slice(0, area.maxLength || 120);
   if (opts.force) {
     area.dataset.manual = "0";
@@ -7186,15 +7246,26 @@ function readVisitorPlace(lat, lng, options) {
         });
       }
       if (opts.force && jaipurOk) {
-        const plotEl = document.getElementById("bookingPlot");
-        if (plotEl && plotNo && !String(plotEl.value || "").trim()) {
-          plotEl.value = plotNo.slice(0, 40);
-        }
-        showLocationConfirm(label || "Jaipur", lat, lng, href);
-        syncBookingFullPreview();
-        setLocationStatus("Location found — confirm, or Change on map.", false);
+        // Replace previous map/GPS address completely (do not keep old plot).
+        applyBookingMapPlace({
+          plotNo: plotNo || "",
+          streetAddress: String((data && data.streetAddress) || label || "").trim(),
+          address: label || "Jaipur",
+          lat,
+          lng,
+          pincode: (data && data.pincode) || ""
+        });
+        setLocationStatus("", false);
       }
-      return { ok: jaipurOk, label, lat, lng, plotNo };
+      return {
+        ok: jaipurOk,
+        label,
+        lat,
+        lng,
+        plotNo: plotNo || "",
+        streetAddress: String((data && data.streetAddress) || label || "").trim(),
+        pincode: (data && data.pincode) || ""
+      };
     })
     .catch(() => {
       if (opts.force) {
@@ -7371,8 +7442,7 @@ function useCurrentBookingLocation(button, options) {
       readVisitorPlace(lat, lng, { force: true })
         .then((result) => {
           if (result && result.ok) {
-            // Fully automatic: fill address + lat/lng and confirm.
-            confirmDetectedLocation();
+            // applyBookingMapPlace already replaced + confirmed the address.
             clearTimeout(watchdog);
             finished = true;
             bookingGeoBusy = false;

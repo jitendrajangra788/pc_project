@@ -546,6 +546,7 @@
   global.SkypcMapPicker = {
     open: openMapPicker,
     close: closeActive,
-    formatFullAddress: formatFullAddress
+    formatFullAddress: formatFullAddress,
+    stripLeadingPlot: stripLeadingPlot
   };
 })(typeof window !== "undefined" ? window : globalThis);
