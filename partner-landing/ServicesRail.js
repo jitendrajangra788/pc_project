@@ -7,7 +7,7 @@ function ServiceCard({ item, clone = false }) {
   return (
     <a
       className="pl-service"
-      href={`${WEBSITE}/book`}
+      href={item.href || `${WEBSITE}/book`}
       {...(clone
         ? { "data-clone": "1", "aria-hidden": "true", tabIndex: -1 }
         : {})}
@@ -15,11 +15,12 @@ function ServiceCard({ item, clone = false }) {
       <span className="pl-service-media">
         <img
           src={item.image}
-          alt=""
+          alt={clone ? "" : item.title}
           loading="lazy"
           decoding="async"
           width={480}
           height={300}
+          sizes="240px"
         />
       </span>
       <strong>{item.title}</strong>

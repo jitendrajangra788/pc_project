@@ -3,6 +3,7 @@
 import { Suspense } from "react";
 import CustomerAccount from "@/components/CustomerAccount";
 import AccountLoading from "@/components/AccountLoading";
+import "../css/styles.css";
 
 /**
  * Eager account UI — avoids the "Opening login…" waterfall from a second dynamic chunk.

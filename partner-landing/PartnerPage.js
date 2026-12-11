@@ -1,9 +1,11 @@
 import {
+  localBusinessJsonLd,
   MAIL,
   PHONE,
   PLAY_STORE,
   PROVIDER_WA,
   reviews,
+  seo,
   services,
   WA,
   WEBSITE
@@ -15,6 +17,11 @@ import ServicesRail from "./ServicesRail";
 export default function PartnerPage() {
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }}
+      />
+
       <header className="pl-header">
         <div className="pl-wrap pl-header-row">
           <Logo />
@@ -43,23 +50,20 @@ export default function PartnerPage() {
               fetchPriority="high"
               decoding="async"
               width={1280}
-              height={853}
+              height={720}
+              sizes="100vw"
             />
             <div className="pl-hero-shade" />
           </div>
           <div className="pl-wrap pl-hero-copy">
             <div className="pl-hero-panel">
               <p className="pl-brand-mark">SKYPC</p>
-              <h1>
-                Doorstep tech service
-                <span>you can trust in Jaipur</span>
-              </h1>
-              <p className="pl-hero-lead">
-                Laptop, desktop, printer, CCTV and AMC - book online or talk to us now.
-              </p>
+              <h1>{seo.h1}</h1>
+              <p className="pl-hero-sub">{seo.h1Support}</p>
+              <p className="pl-hero-lead">{seo.heroLead}</p>
               <div className="pl-hero-actions">
-                <a className="pl-btn pl-btn-primary" href={WEBSITE}>
-                  Visit skypc.in
+                <a className="pl-btn pl-btn-primary" href={`${WEBSITE}/book`}>
+                  Book doorstep visit
                 </a>
                 <a className="pl-btn pl-btn-ghost" href={`tel:${PHONE}`}>
                   Call now
@@ -72,7 +76,7 @@ export default function PartnerPage() {
         <section className="pl-strip" aria-label="Highlights">
           <div className="pl-wrap pl-strip-row">
             <p>
-              <strong>Doorstep visits</strong>
+              <strong>Doorstep laptop repair</strong>
               <span>Across Jaipur</span>
             </p>
             <p>
@@ -90,8 +94,8 @@ export default function PartnerPage() {
           <div className="pl-wrap">
             <div className="pl-section-head pl-section-head-row">
               <div>
-                <h2>Services</h2>
-                <p>Workshop and on-site support for homes, shops and offices.</p>
+                <h2>{seo.h2Services}</h2>
+                <p>{seo.h2ServicesLead}</p>
               </div>
               <a className="pl-see-all" href={`${WEBSITE}/services`}>
                 See all
@@ -106,32 +110,31 @@ export default function PartnerPage() {
             <div className="pl-about-media">
               <img
                 src="/partner/cards/cat-laptop.jpg"
-                alt="Laptop repair work"
+                alt="Doorstep laptop repair in Jaipur"
                 loading="lazy"
                 decoding="async"
                 width={640}
                 height={480}
+                sizes="(max-width: 900px) 100vw, 420px"
               />
               <img
                 src="/partner/cards/genuine-parts.jpg"
-                alt="Service parts and tools"
+                alt="Computer AMC and genuine service parts"
                 loading="lazy"
                 decoding="async"
                 width={640}
-                height={480}
+                height={360}
+                sizes="(max-width: 900px) 100vw, 420px"
               />
             </div>
             <div className="pl-about-copy">
               <p className="pl-eyebrow">Who we are</p>
-              <h2>Jaipur&apos;s practical tech desk</h2>
-              <p>
-                SKYPC helps people and businesses keep devices working - with trained technicians,
-                transparent work and fast response.
-              </p>
+              <h2>{seo.h2About}</h2>
+              <p>{seo.h2AboutLead}</p>
               <ul className="pl-checks">
-                <li>On-site and workshop options</li>
-                <li>AMC plans for regular care</li>
-                <li>App booking + human support</li>
+                <li>On-site and workshop laptop / desktop repair</li>
+                <li>Computer AMC plans for regular care</li>
+                <li>App booking + human WhatsApp support</li>
               </ul>
               <a className="pl-btn pl-btn-primary pl-about-call" href={`tel:${PHONE}`}>
                 <span className="pl-call-full">Call {PHONE}</span>
@@ -145,8 +148,8 @@ export default function PartnerPage() {
           <div className="pl-wrap pl-provider">
             <div>
               <p className="pl-eyebrow light">For technicians</p>
-              <h2>Register as a provider</h2>
-              <p>Join SKYPC and take doorstep jobs from customers near you.</p>
+              <h2>{seo.h2Provider}</h2>
+              <p>Join SKYPC and take doorstep laptop, CCTV and AMC jobs near you.</p>
             </div>
             <div className="pl-provider-actions">
               <a className="pl-btn pl-btn-light" href={PROVIDER_WA} target="_blank" rel="noopener noreferrer">
@@ -162,8 +165,8 @@ export default function PartnerPage() {
         <section className="pl-section" id="reviews">
           <div className="pl-wrap">
             <div className="pl-section-head">
-              <h2>What customers say</h2>
-              <p>Feedback from people who booked SKYPC in Jaipur.</p>
+              <h2>{seo.h2Reviews}</h2>
+              <p>Feedback from people who booked SKYPC doorstep tech service.</p>
             </div>
             <ReviewsRail reviews={reviews} />
           </div>
@@ -174,7 +177,10 @@ export default function PartnerPage() {
         <div className="pl-wrap pl-footer-grid">
           <div>
             <Logo />
-            <p>Doorstep computer, laptop, printer, CCTV and AMC service in Jaipur.</p>
+            <p>
+              Doorstep laptop repair, computer service, printer repair, CCTV installation and computer
+              AMC in Jaipur.
+            </p>
           </div>
           <div>
             <strong>Explore</strong>
@@ -195,7 +201,6 @@ export default function PartnerPage() {
           <small>© 2026 SKYPC. All rights reserved.</small>
         </div>
       </footer>
-
     </>
   );
 }

@@ -1,5 +1,14 @@
+/* Partner route no longer loads site styles.css — reset browser defaults here. */
+html,
+body {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #0b1426;
+}
+
 .partner-body {
   margin: 0;
+  min-height: 100vh;
   color: #101828;
   background:
     radial-gradient(900px 420px at 12% -10%, rgba(31, 111, 232, 0.08), transparent 55%),
@@ -9,6 +18,13 @@
   text-rendering: optimizeLegibility;
   padding-bottom: env(safe-area-inset-bottom, 0);
   overflow-x: clip;
+}
+
+.pl-section,
+.pl-provider-band,
+.pl-footer {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 720px;
 }
 
 .partner-body * { box-sizing: border-box; }
@@ -237,9 +253,9 @@
 }
 
 .pl-brand-mark {
-  margin: 0 0 14px;
+  margin: 0 0 12px;
   font-family: Outfit, Manrope, sans-serif;
-  font-size: clamp(2.6rem, 6vw, 3.8rem);
+  font-size: clamp(2.4rem, 5.5vw, 3.6rem);
   font-weight: 700;
   letter-spacing: -0.05em;
   line-height: 0.95;
@@ -249,23 +265,25 @@
 .pl-hero h1 {
   margin: 0;
   font-family: Outfit, Manrope, sans-serif;
-  font-size: clamp(1.55rem, 3.2vw, 2.2rem);
+  font-size: clamp(1.35rem, 2.8vw, 1.85rem);
   font-weight: 700;
   letter-spacing: -0.03em;
-  line-height: 1.2;
+  line-height: 1.25;
   color: #fff;
 }
 
-.pl-hero h1 span {
-  display: block;
-  margin-top: 0.12em;
+.pl-hero-sub {
+  margin: 8px 0 0;
+  font-family: Outfit, Manrope, sans-serif;
+  font-size: clamp(1.02rem, 2.2vw, 1.2rem);
+  font-weight: 650;
+  line-height: 1.35;
   color: #d7e7ff;
-  white-space: nowrap;
 }
 
 .pl-hero-lead {
-  margin: 16px 0 0;
-  max-width: 34ch;
+  margin: 14px 0 0;
+  max-width: 38ch;
   color: rgba(255, 255, 255, 0.82);
   font-size: 1.02rem;
   line-height: 1.55;
@@ -877,8 +895,8 @@
     line-height: 1.28;
   }
 
-  .pl-hero h1 span {
-    white-space: normal;
+  .pl-hero-sub {
+    font-size: 0.98rem;
     color: #e8f1ff;
   }
 

@@ -1,11 +1,15 @@
-import "../css/styles.css";
+import { headers } from "next/headers";
 import TrackingScripts, { TrackingNoscript } from "@/components/TrackingScripts";
+import { isAdminLandingHost } from "@/lib/site";
 
 const THEME_BOOT_SCRIPT =
   "(function(){try{var k='skypc-theme-v2';localStorage.setItem(k,'light');var r=document.documentElement;r.setAttribute('data-theme','light');r.setAttribute('data-theme-pref','light');r.style.colorScheme='light';}catch(e){}})();";
 
 const GOOGLE_FONTS_HREF =
   "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Manrope:wght@500;600;700;800&family=Outfit:wght@600;700&display=swap";
+
+const PARTNER_FONTS_HREF =
+  "https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Outfit:wght@600;700&display=swap";
 
 export const viewport = {
   width: "device-width",
@@ -33,18 +37,33 @@ export const metadata = {
   }
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const headerList = await headers();
+  const host = String(headerList.get("x-forwarded-host") || headerList.get("host") || "")
+    .split(",")[0]
+    .trim()
+    .split(":")[0]
+    .toLowerCase();
+  const partnerHost = isAdminLandingHost(host);
+
   return (
     <html lang="en" suppressHydrationWarning data-theme-pref="light" data-theme="light">
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href={GOOGLE_FONTS_HREF} rel="stylesheet" />
-        <TrackingScripts />
+        <link href={partnerHost ? PARTNER_FONTS_HREF : GOOGLE_FONTS_HREF} rel="stylesheet" />
+        {partnerHost ? (
+          <>
+            <link rel="preload" as="image" href="/partner/cards/hero.jpg" fetchPriority="high" />
+            <link rel="dns-prefetch" href="https://wa.me" />
+          </>
+        ) : (
+          <TrackingScripts />
+        )}
       </head>
       <body>
-        <TrackingNoscript />
+        {partnerHost ? null : <TrackingNoscript />}
         {children}
       </body>
     </html>

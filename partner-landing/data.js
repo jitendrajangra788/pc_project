@@ -12,43 +12,51 @@ export const PROVIDER_WA =
 export const services = [
   {
     title: "Computer Services",
-    text: "Diagnosis, OS setup, virus cleanup, and RAM or SSD upgrades.",
-    image: "/partner/cards/cat-pc.jpg"
+    text: "Desktop repair, OS setup, virus cleanup, and RAM or SSD upgrades in Jaipur.",
+    image: "/partner/cards/cat-pc.jpg",
+    href: `${WEBSITE}/services`
   },
   {
     title: "Laptop Services",
-    text: "Laptop repair and doorstep service for homes and offices in Jaipur.",
-    image: "/partner/cards/cat-laptop.jpg"
+    text: "Doorstep laptop repair in Jaipur for screen, battery, slow PC and more.",
+    image: "/partner/cards/cat-laptop.jpg",
+    href: `${WEBSITE}/services`
   },
   {
     title: "Apple Services",
     text: "MacBook and iMac service in Jaipur. Not an Apple-authorised centre.",
-    image: "/partner/cards/cat-macbook.jpg"
+    image: "/partner/cards/cat-macbook.jpg",
+    href: `${WEBSITE}/services`
   },
   {
     title: "Printer Services",
-    text: "Printer setup and servicing for home and office.",
-    image: "/partner/cards/cat-printer.jpg"
+    text: "Printer setup, repair and servicing for home and office in Jaipur.",
+    image: "/partner/cards/cat-printer.jpg",
+    href: `${WEBSITE}/services`
   },
   {
     title: "CCTV Services",
-    text: "CCTV installation and support for homes, shops and offices.",
-    image: "/partner/cards/cat-cctv.jpg"
+    text: "CCTV installation and phone viewing setup for homes, shops and offices.",
+    image: "/partner/cards/cat-cctv.jpg",
+    href: `${WEBSITE}/services`
   },
   {
     title: "Wifi Services",
-    text: "Router setup, weak signal, and home or office network connection.",
-    image: "/partner/cards/hero.jpg"
+    text: "Router setup, weak Wi-Fi signal fix, and home or office network support.",
+    image: "/partner/cards/hero.jpg",
+    href: `${WEBSITE}/services`
   },
   {
     title: "AMC Services",
-    text: "Regular maintenance, repair and support through the year.",
-    image: "/partner/cards/genuine-parts.jpg"
+    text: "Computer AMC in Jaipur — yearly maintenance, repair and priority support.",
+    image: "/partner/cards/genuine-parts.jpg",
+    href: `${WEBSITE}/amc`
   },
   {
     title: "Data Recovery",
-    text: "Recover files from drives, SSDs and storage devices.",
-    image: "/partner/cards/cat-data.jpg"
+    text: "Recover files from hard drives, SSDs and storage devices in Jaipur.",
+    image: "/partner/cards/cat-data.jpg",
+    href: `${WEBSITE}/services`
   }
 ];
 
@@ -90,10 +98,105 @@ export const reviews = [
   }
 ];
 
+/** On-page + meta SEO for admin.skypc.in partner landing */
+export const seo = {
+  title: "Laptop Repair Jaipur | Doorstep Computer, CCTV, Printer & AMC | SKYPC",
+  description:
+    "Doorstep laptop repair Jaipur, computer repair, MacBook service, CCTV installation, printer repair, Wi-Fi setup and computer AMC. Call +91 90246 83436 or book on skypc.in.",
+  h1: "Doorstep laptop & computer repair in Jaipur",
+  h1Support: "CCTV installation, printer repair, Wi-Fi setup & computer AMC",
+  heroLead:
+    "Same-day doorstep laptop repair, desktop service, CCTV installation, printer repair and computer AMC across Jaipur. Book online or talk to us now.",
+  h2Services: "Laptop, computer, CCTV & printer services in Jaipur",
+  h2ServicesLead:
+    "Doorstep and workshop support for homes, shops and offices — laptop repair, CCTV installation, printer service and computer AMC.",
+  h2About: "Why Jaipur chooses SKYPC for laptop repair & CCTV",
+  h2AboutLead:
+    "SKYPC helps homes and businesses keep devices working — trained technicians, clear pricing, and fast response for laptop repair, computer service, printer repair, CCTV installation and computer AMC in Jaipur.",
+  h2Provider: "Register as a SKYPC service provider in Jaipur",
+  h2Reviews: "Laptop repair & AMC reviews from Jaipur customers"
+};
+
+const TITLE = seo.title;
+const DESCRIPTION = seo.description;
+
 export const metadata = {
   metadataBase: new URL("https://admin.skypc.in"),
-  title: "SKYPC | Tech repair & doorstep service in Jaipur",
-  description:
-    "SKYPC provides laptop, computer, printer, CCTV, Wi-Fi and AMC services in Jaipur. Book from the app or register as a provider.",
-  icons: { icon: "/images/logo.png" }
+  title: {
+    absolute: TITLE
+  },
+  description: DESCRIPTION,
+  keywords: [
+    "laptop repair Jaipur",
+    "doorstep laptop repair Jaipur",
+    "computer repair Jaipur",
+    "CCTV installation Jaipur",
+    "printer repair Jaipur",
+    "computer AMC Jaipur",
+    "MacBook repair Jaipur",
+    "Wi-Fi setup Jaipur",
+    "doorstep computer service",
+    "SKYPC"
+  ],
+  alternates: {
+    canonical: "https://admin.skypc.in/"
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large" }
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    url: "https://admin.skypc.in/",
+    siteName: "SKYPC",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [
+      {
+        url: "https://admin.skypc.in/partner/cards/hero.jpg",
+        width: 1280,
+        height: 720,
+        alt: "Doorstep laptop repair and CCTV service in Jaipur — SKYPC"
+      }
+    ]
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: ["https://admin.skypc.in/partner/cards/hero.jpg"]
+  },
+  icons: { icon: "/images/logo.png?v=4" }
+};
+
+export const localBusinessJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  name: "SKYPC",
+  url: "https://admin.skypc.in/",
+  image: "https://admin.skypc.in/partner/cards/hero.jpg",
+  telephone: PHONE,
+  email: MAIL,
+  description: DESCRIPTION,
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Jaipur",
+    addressRegion: "Rajasthan",
+    addressCountry: "IN"
+  },
+  areaServed: {
+    "@type": "City",
+    name: "Jaipur"
+  },
+  sameAs: [WEBSITE, PLAY_STORE],
+  makesOffer: services.map((item) => ({
+    "@type": "Offer",
+    itemOffered: {
+      "@type": "Service",
+      name: item.title,
+      description: item.text
+    }
+  }))
 };

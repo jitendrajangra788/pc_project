@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import MediaPicker from "@/components/MediaPicker";
 import CmsImageField from "@/components/CmsImageField";
@@ -29,6 +29,30 @@ function sectionLabel(type) {
   return HOME_SECTION_TYPES.find((row) => row.type === type)?.label || type;
 }
 
+function pageFingerprint(value) {
+  const source = value || emptyPage();
+  return JSON.stringify({
+    seoTitle: source.seoTitle || "",
+    seoDescription: source.seoDescription || "",
+    h1: source.h1 || "",
+    h2: source.h2 || "",
+    h3: source.h3 || "",
+    canonicalUrl: source.canonicalUrl || "",
+    noIndex: Boolean(source.noIndex),
+    schemaJson: source.schemaJson || "",
+    sections: [...(source.sections || [])]
+      .map((section) => ({
+        id: section.id,
+        type: section.type,
+        title: section.title || "",
+        visible: section.visible !== false,
+        sortOrder: section.sortOrder || 0,
+        content: section.content || {}
+      }))
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+  });
+}
+
 export default function HomepageManager({ initialPage }) {
   const router = useRouter();
   const [page, setPage] = useState(initialPage || emptyPage());
@@ -40,15 +64,34 @@ export default function HomepageManager({ initialPage }) {
   const [showSeo, setShowSeo] = useState(false);
   const [previewSlide, setPreviewSlide] = useState(0);
   const [picker, setPicker] = useState(null);
+  const [dirty, setDirty] = useState(false);
+  const savedFingerprint = useRef(pageFingerprint(initialPage || emptyPage()));
 
   useEffect(() => {
-    setPage(initialPage || emptyPage());
+    const next = initialPage || emptyPage();
+    setPage(next);
+    savedFingerprint.current = pageFingerprint(next);
+    setDirty(false);
     setSelectedId((prev) => {
-      const nextSections = initialPage?.sections || [];
+      const nextSections = next.sections || [];
       if (nextSections.some((row) => row.id === prev)) return prev;
       return nextSections[0]?.id || "";
     });
   }, [initialPage]);
+
+  useEffect(() => {
+    setDirty(pageFingerprint(page) !== savedFingerprint.current);
+  }, [page]);
+
+  useEffect(() => {
+    if (!dirty) return undefined;
+    function onBeforeUnload(event) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [dirty]);
 
   const sorted = useMemo(
     () => [...(page.sections || [])].sort((a, b) => a.sortOrder - b.sortOrder),
@@ -157,98 +200,143 @@ export default function HomepageManager({ initialPage }) {
     }));
   }
 
+  function markSaved(nextPage) {
+    savedFingerprint.current = pageFingerprint(nextPage);
+    setDirty(false);
+  }
+
   async function save() {
     setBusy(true);
     setError("");
     setMessage("");
-    const response = await fetch("/api/cms/homepage", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        seoTitle: page.seoTitle,
-        seoDescription: page.seoDescription,
-        h1: page.h1,
-        h2: page.h2,
-        h3: page.h3,
-        canonicalUrl: page.canonicalUrl,
-        noIndex: page.noIndex,
-        schemaJson: page.schemaJson,
-        sections: sorted,
-        asDraft: true
-      })
-    });
-    const data = await response.json();
-    setBusy(false);
-    if (!response.ok) {
-      setError(data.error || "Save failed");
-      return;
+    try {
+      const response = await fetch("/api/cms/homepage", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          seoTitle: page.seoTitle,
+          seoDescription: page.seoDescription,
+          h1: page.h1,
+          h2: page.h2,
+          h3: page.h3,
+          canonicalUrl: page.canonicalUrl,
+          noIndex: page.noIndex,
+          schemaJson: page.schemaJson,
+          sections: sorted,
+          asDraft: true
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(data.error || "Save failed");
+        return;
+      }
+      setPage(data.page);
+      markSaved(data.page);
+      const still = data.page.sections.find((row) => row.id === selectedId) || data.page.sections[0];
+      setSelectedId(still?.id || "");
+      setMessage(
+        data.page.status === "PUBLISHED"
+          ? "Draft saved. Live site already uses this published homepage — soft-refresh if the old image is cached."
+          : "Draft saved. Click Publish to show these changes on the live site."
+      );
+      router.refresh();
+    } catch (err) {
+      setError(err?.message || "Save failed — check your connection");
+    } finally {
+      setBusy(false);
     }
-    setPage(data.page);
-    const still = data.page.sections.find((row) => row.id === selectedId) || data.page.sections[0];
-    setSelectedId(still?.id || "");
-    setMessage(data.page.status === "PUBLISHED" ? "Saved (live status kept)." : "Draft saved.");
-    router.refresh();
   }
 
   async function publish() {
     setBusy(true);
     setError("");
     setMessage("");
-    const response = await fetch("/api/cms/homepage", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        seoTitle: page.seoTitle,
-        seoDescription: page.seoDescription,
-        h1: page.h1,
-        h2: page.h2,
-        h3: page.h3,
-        canonicalUrl: page.canonicalUrl,
-        noIndex: page.noIndex,
-        schemaJson: page.schemaJson,
-        sections: sorted,
-        publish: true
-      })
-    });
-    const data = await response.json();
-    setBusy(false);
-    if (!response.ok) {
-      setError(data.error || "Publish failed");
-      return;
+    try {
+      const response = await fetch("/api/cms/homepage", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          seoTitle: page.seoTitle,
+          seoDescription: page.seoDescription,
+          h1: page.h1,
+          h2: page.h2,
+          h3: page.h3,
+          canonicalUrl: page.canonicalUrl,
+          noIndex: page.noIndex,
+          schemaJson: page.schemaJson,
+          sections: sorted,
+          publish: true
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(data.error || "Publish failed");
+        return;
+      }
+      setPage(data.page);
+      markSaved(data.page);
+      const still = data.page.sections.find((row) => row.id === selectedId) || data.page.sections[0];
+      setSelectedId(still?.id || "");
+      setMessage("Published — image and slide changes are live. Open Live site and hard-refresh (Ctrl+F5) if needed.");
+      router.refresh();
+    } catch (err) {
+      setError(err?.message || "Publish failed — check your connection");
+    } finally {
+      setBusy(false);
     }
-    setPage(data.page);
-    const still = data.page.sections.find((row) => row.id === selectedId) || data.page.sections[0];
-    setSelectedId(still?.id || "");
-    setMessage("Published — new slides are live on the public homepage.");
-    router.refresh();
   }
 
+  const actionButtons = (
+    <div className="cms-actions">
+      <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setShowSeo((v) => !v)}>
+        SEO
+      </button>
+      <a className="cms-btn cms-btn-ghost" href="/?v=live" target="_blank" rel="noreferrer">
+        Live site
+      </a>
+      <button type="button" className="cms-btn cms-btn-ghost" disabled={busy || !dirty} onClick={save}>
+        Save draft
+      </button>
+      <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={publish}>
+        {busy ? "Saving…" : dirty ? "Publish changes" : "Publish"}
+      </button>
+    </div>
+  );
+
   return (
-    <div className="hb">
+    <div className={`hb${dirty ? " is-dirty" : ""}`}>
       <div className="hb-toolbar cms-card">
         <div>
           <p className="cms-kicker">Visual page builder</p>
           <h2 style={{ margin: "4px 0 0" }}>Homepage canvas</h2>
           <p className="cms-muted" style={{ margin: "8px 0 0" }}>
-            Scroll the preview, edit blocks, then publish ·{" "}
+            Edit in preview, then <strong>Publish</strong> for the live site ·{" "}
             <span className={`cms-pill ${page.status === "PUBLISHED" ? "ok" : "warn"}`}>{page.status}</span>
+            {dirty ? <span className="cms-pill warn" style={{ marginLeft: 6 }}>Unsaved</span> : null}
           </p>
         </div>
-        <div className="cms-actions">
-          <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setShowSeo((v) => !v)}>
-            SEO
-          </button>
-          <a className="cms-btn cms-btn-ghost" href="/" target="_blank" rel="noreferrer">
-            Live site
-          </a>
-          <button type="button" className="cms-btn cms-btn-ghost" disabled={busy} onClick={save}>
-            Save draft
-          </button>
-          <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={publish}>
-            Publish
-          </button>
-        </div>
+        {actionButtons}
       </div>
+
+      {dirty ? (
+        <div className="hb-unsaved cms-card" role="status">
+          <div>
+            <strong>Changes are only in this editor</strong>
+            <p className="cms-muted" style={{ margin: "4px 0 0" }}>
+              Preview updates instantly. Live site ke liye <strong>Publish changes</strong> dabao — bina publish ke image save nahi hoti.
+            </p>
+          </div>
+          <div className="cms-actions">
+            <button type="button" className="cms-btn cms-btn-ghost" disabled={busy} onClick={save}>
+              Save draft
+            </button>
+            <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={publish}>
+              Publish changes
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {message ? <p className="cms-success">{message}</p> : null}
       {error ? <p className="cms-error">{error}</p> : null}
@@ -585,7 +673,7 @@ export default function HomepageManager({ initialPage }) {
                     </button>
                   </div>
                   <p className="cms-muted" style={{ margin: "0 0 10px", fontSize: 12 }}>
-                    After editing, click <strong>Publish</strong> so the new slide appears on the public homepage.
+                    Image change dikhne ke baad zaroor <strong>Publish changes</strong> dabao — warna live site purani image dikhayegi.
                   </p>
                   <SortableList
                     items={selected.content?.slides || []}
@@ -636,7 +724,11 @@ export default function HomepageManager({ initialPage }) {
                           value={slide.image || ""}
                           hideUrl
                           hideEmpty={!slide.image}
-                          onChange={(url) => updateListItem(selected.id, "slides", index, { image: url })}
+                          onChange={(url) => {
+                            updateListItem(selected.id, "slides", index, { image: url });
+                            setMessage("Image updated in preview only. Click Publish changes to push it live.");
+                            setError("");
+                          }}
                           pickerTitle="Choose slide image"
                         />
                       </div>
@@ -805,7 +897,11 @@ export default function HomepageManager({ initialPage }) {
                       value={selected.content?.image || ""}
                       hideUrl
                       hideEmpty={!selected.content?.image}
-                      onChange={(url) => updateContent(selected.id, { image: url })}
+                      onChange={(url) => {
+                        updateContent(selected.id, { image: url });
+                        setMessage("Image updated in preview only. Click Publish changes to push it live.");
+                        setError("");
+                      }}
                       pickerTitle="Choose banner image"
                     />
                   ) : null}
@@ -817,10 +913,34 @@ export default function HomepageManager({ initialPage }) {
                   Delete section
                 </button>
               </div>
+              {dirty ? (
+                <div className="hb-inspector-save">
+                  <button type="button" className="cms-btn cms-btn-ghost" disabled={busy} onClick={save}>
+                    Save draft
+                  </button>
+                  <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={publish}>
+                    Publish changes
+                  </button>
+                </div>
+              ) : null}
             </>
           )}
         </aside>
       </div>
+
+      {dirty ? (
+        <div className="hb-sticky-publish" role="status">
+          <span>Unsaved homepage edits — live site will not change until you publish.</span>
+          <div className="cms-actions">
+            <button type="button" className="cms-btn cms-btn-ghost" disabled={busy} onClick={save}>
+              Save draft
+            </button>
+            <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={publish}>
+              Publish changes
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <MediaPicker
         open={!!picker}
@@ -830,9 +950,11 @@ export default function HomepageManager({ initialPage }) {
           if (!picker) return;
           if (picker.kind === "slide") {
             updateListItem(picker.sectionId, "slides", picker.index, { image: asset.url });
+            setMessage("Image updated in preview only. Click Publish changes to push it live.");
           }
           if (picker.kind === "banner") {
             updateContent(picker.sectionId, { image: asset.url });
+            setMessage("Image updated in preview only. Click Publish changes to push it live.");
           }
           setPicker(null);
         }}

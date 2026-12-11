@@ -98,12 +98,16 @@ function handlePartnerHost(req) {
     return NextResponse.redirect(home);
   }
 
+  // Static assets must not be rewritten to /partner/... (that broke /partner/cards/*.jpg).
   if (
     pathname.startsWith("/api/") ||
     pathname.startsWith("/_next") ||
     pathname === "/favicon.ico" ||
     pathname.startsWith("/images") ||
-    pathname.startsWith("/favicon")
+    pathname.startsWith("/partner/") ||
+    pathname.startsWith("/uploads") ||
+    pathname.startsWith("/favicon") ||
+    /\.[a-z0-9]{2,8}$/i.test(pathname)
   ) {
     return NextResponse.next();
   }
@@ -122,7 +126,7 @@ function handlePartnerHost(req) {
 async function handlePublicRedirects(req) {
   const { pathname, search } = req.nextUrl;
 
-  // Main domain: /partner → admin.skypc.in/
+  // Partner landing only on admin.skypc.in — never on skypc.in or *.vercel.app/partner
   if (pathname === "/partner" || pathname === "/partner/") {
     const toAdmin = new URL("/", ADMIN_LANDING_URL);
     toAdmin.search = search;

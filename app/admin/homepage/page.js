@@ -21,7 +21,7 @@ export default async function AdminHomepagePage() {
   return (
     <CmsShell
       title="Homepage Builder"
-      lead="Homepage editor: add sections, manage slides, reorder, hide/show, then publish to the live site."
+      lead="Image ya text badalne ke baad Preview me turant dikhega — live site par tabhi aayega jab aap Publish changes dabao."
       actions={
         <>
           <Link className="cms-btn cms-btn-ghost" href="/admin/media">

@@ -15,10 +15,11 @@ export default function useAutoRail(speed = 0.55) {
     let timeoutId = 0;
     const start = () => setLoopReady(true);
 
+    // Defer clone rail until after first paint so hero/LCP stays fast.
     if (typeof window.requestIdleCallback === "function") {
-      idleId = window.requestIdleCallback(start, { timeout: 900 });
+      idleId = window.requestIdleCallback(start, { timeout: 2200 });
     } else {
-      timeoutId = window.setTimeout(start, 320);
+      timeoutId = window.setTimeout(start, 1200);
     }
 
     return () => {

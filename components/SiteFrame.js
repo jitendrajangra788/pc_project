@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import "../css/styles.css";
 
 /**
  * Server-render the legacy HTML immediately (fast first paint),
