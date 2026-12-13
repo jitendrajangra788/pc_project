@@ -262,13 +262,17 @@ body {
   color: #fff;
 }
 
-.pl-hero h1 {
+.pl-title {
   margin: 0;
   font-family: Outfit, Manrope, sans-serif;
-  font-size: clamp(1.35rem, 2.8vw, 1.85rem);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.25;
+}
+
+.pl-title-hero,
+.pl-hero .pl-title {
+  font-size: clamp(1.35rem, 2.8vw, 1.85rem);
   color: #fff;
 }
 
@@ -370,13 +374,10 @@ body {
 
 .pl-see-all:hover { text-decoration: underline; text-underline-offset: 2px; }
 
-.pl-section-head h2,
-.pl-about-copy h2,
-.pl-provider h2 {
-  margin: 0;
-  font-family: Outfit, Manrope, sans-serif;
+.pl-section-head .pl-title,
+.pl-about-copy .pl-title,
+.pl-provider .pl-title {
   font-size: clamp(1.55rem, 2.9vw, 2.25rem);
-  letter-spacing: -0.03em;
 }
 
 .pl-section-head p,
@@ -415,7 +416,7 @@ body {
 
 .pl-services::-webkit-scrollbar { display: none; }
 
-.partner-body a.pl-service {
+.partner-body .pl-service {
   display: grid;
   grid-template-rows: auto auto 1fr auto;
   gap: 8px;
@@ -428,9 +429,10 @@ body {
   border: 1px solid #e4ecf6;
   box-shadow: 0 12px 28px rgba(11, 33, 68, 0.06);
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+  cursor: default;
 }
 
-.partner-body a.pl-service:hover {
+.partner-body .pl-service:hover {
   transform: translateY(-3px);
   border-color: #c9daf3;
   box-shadow: 0 18px 34px rgba(11, 33, 68, 0.1);
@@ -452,11 +454,11 @@ body {
   transition: transform 420ms ease;
 }
 
-.partner-body a.pl-service:hover .pl-service-media img {
+.partner-body .pl-service:hover .pl-service-media img {
   transform: scale(1.04);
 }
 
-.partner-body a.pl-service strong {
+.partner-body .pl-service strong {
   font-family: Outfit, Manrope, sans-serif;
   font-size: 1.05rem;
   letter-spacing: -0.02em;
@@ -486,7 +488,7 @@ body {
   font-weight: 800;
 }
 
-.partner-body a.pl-service:hover .pl-service-link {
+.partner-body .pl-service:hover .pl-service-link {
   gap: 10px;
 }
 
@@ -890,7 +892,8 @@ body {
     font-size: clamp(2rem, 9.5vw, 2.45rem);
   }
 
-  .pl-hero h1 {
+  .pl-title-hero,
+  .pl-hero .pl-title {
     font-size: clamp(1.2rem, 5.4vw, 1.45rem);
     line-height: 1.28;
   }
@@ -967,12 +970,12 @@ body {
     scroll-padding-inline: 10px;
   }
 
-  .partner-body a.pl-service {
+  .partner-body .pl-service {
     padding: 10px;
     border-radius: 16px;
   }
 
-  .partner-body a.pl-service strong { font-size: 0.95rem; }
+  .partner-body .pl-service strong { font-size: 0.95rem; }
 
   .pl-service-media {
     border-radius: 12px;
@@ -988,9 +991,9 @@ body {
 
   .pl-section { padding: 32px 0; }
   .pl-section-head { margin-bottom: 14px; gap: 6px; }
-  .pl-section-head h2,
-  .pl-about-copy h2,
-  .pl-provider h2 {
+  .pl-section-head .pl-title,
+  .pl-about-copy .pl-title,
+  .pl-provider .pl-title {
     font-size: clamp(1.32rem, 5.8vw, 1.6rem);
   }
 
@@ -1114,7 +1117,8 @@ body {
 
   .pl-brand-mark { font-size: 1.95rem; }
 
-  .pl-hero h1 {
+  .pl-title-hero,
+  .pl-hero .pl-title {
     font-size: 1.15rem;
   }
 

@@ -58,8 +58,8 @@ export default function PartnerPage() {
           <div className="pl-wrap pl-hero-copy">
             <div className="pl-hero-panel">
               <p className="pl-brand-mark">SKYPC</p>
-              <h1>{seo.h1}</h1>
-              <p className="pl-hero-sub">{seo.h1Support}</p>
+              <p className="pl-title pl-title-hero">{seo.heroTitle}</p>
+              <p className="pl-hero-sub">{seo.heroSupport}</p>
               <p className="pl-hero-lead">{seo.heroLead}</p>
               <div className="pl-hero-actions">
                 <a className="pl-btn pl-btn-primary" href={`${WEBSITE}/book`}>
@@ -76,7 +76,7 @@ export default function PartnerPage() {
         <section className="pl-strip" aria-label="Highlights">
           <div className="pl-wrap pl-strip-row">
             <p>
-              <strong>Doorstep laptop repair</strong>
+              <strong>Doorstep laptop solution</strong>
               <span>Across Jaipur</span>
             </p>
             <p>
@@ -94,12 +94,9 @@ export default function PartnerPage() {
           <div className="pl-wrap">
             <div className="pl-section-head pl-section-head-row">
               <div>
-                <h2>{seo.h2Services}</h2>
-                <p>{seo.h2ServicesLead}</p>
+                <p className="pl-title">{seo.servicesTitle}</p>
+                <p>{seo.servicesLead}</p>
               </div>
-              <a className="pl-see-all" href={`${WEBSITE}/services`}>
-                See all
-              </a>
             </div>
             <ServicesRail services={services} />
           </div>
@@ -110,7 +107,7 @@ export default function PartnerPage() {
             <div className="pl-about-media">
               <img
                 src="/partner/cards/cat-laptop.jpg"
-                alt="Doorstep laptop repair in Jaipur"
+                alt="Doorstep laptop solution in Jaipur"
                 loading="lazy"
                 decoding="async"
                 width={640}
@@ -129,10 +126,10 @@ export default function PartnerPage() {
             </div>
             <div className="pl-about-copy">
               <p className="pl-eyebrow">Who we are</p>
-              <h2>{seo.h2About}</h2>
-              <p>{seo.h2AboutLead}</p>
+              <p className="pl-title">{seo.aboutTitle}</p>
+              <p>{seo.aboutLead}</p>
               <ul className="pl-checks">
-                <li>On-site and workshop laptop / desktop repair</li>
+                <li>On-site and workshop laptop / desktop solution</li>
                 <li>Computer AMC plans for regular care</li>
                 <li>App booking + human WhatsApp support</li>
               </ul>
@@ -148,7 +145,7 @@ export default function PartnerPage() {
           <div className="pl-wrap pl-provider">
             <div>
               <p className="pl-eyebrow light">For technicians</p>
-              <h2>{seo.h2Provider}</h2>
+              <p className="pl-title">{seo.providerTitle}</p>
               <p>Join SKYPC and take doorstep laptop, CCTV and AMC jobs near you.</p>
             </div>
             <div className="pl-provider-actions">
@@ -165,7 +162,7 @@ export default function PartnerPage() {
         <section className="pl-section" id="reviews">
           <div className="pl-wrap">
             <div className="pl-section-head">
-              <h2>{seo.h2Reviews}</h2>
+              <p className="pl-title">{seo.reviewsTitle}</p>
               <p>Feedback from people who booked SKYPC doorstep tech service.</p>
             </div>
             <ReviewsRail reviews={reviews} />
@@ -178,7 +175,7 @@ export default function PartnerPage() {
           <div>
             <Logo />
             <p>
-              Doorstep laptop repair, computer service, printer repair, CCTV installation and computer
+              Doorstep laptop solution, computer service, printer solution, CCTV installation and computer
               AMC in Jaipur.
             </p>
           </div>
@@ -186,7 +183,7 @@ export default function PartnerPage() {
             <strong>Explore</strong>
             <a href={WEBSITE}>Website</a>
             <a href={`${WEBSITE}/book`}>Book a visit</a>
-            <a href={`${WEBSITE}/services`}>All services</a>
+            <a href={`tel:${PHONE}`}>Call us</a>
           </div>
           <div>
             <strong>Contact</strong>

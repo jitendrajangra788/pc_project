@@ -1,15 +1,13 @@
 "use client";
 
-import { WEBSITE } from "./data";
 import useAutoRail from "./useAutoRail";
 
 function ServiceCard({ item, clone = false }) {
   return (
-    <a
+    <article
       className="pl-service"
-      href={item.href || `${WEBSITE}/book`}
       {...(clone
-        ? { "data-clone": "1", "aria-hidden": "true", tabIndex: -1 }
+        ? { "data-clone": "1", "aria-hidden": "true" }
         : {})}
     >
       <span className="pl-service-media">
@@ -25,10 +23,8 @@ function ServiceCard({ item, clone = false }) {
       </span>
       <strong>{item.title}</strong>
       <span className="pl-service-text">{item.text}</span>
-      <span className="pl-service-link">
-        View details <span aria-hidden="true">→</span>
-      </span>
-    </a>
+      <span className="pl-service-link">View details</span>
+    </article>
   );
 }
 
