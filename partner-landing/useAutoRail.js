@@ -11,6 +11,15 @@ export default function useAutoRail(speed = 0.55) {
   const [loopReady, setLoopReady] = useState(false);
 
   useEffect(() => {
+    // Skip clone rails on phones — less DOM + no auto-scroll work.
+    if (
+      typeof window !== "undefined" &&
+      (window.matchMedia("(pointer: coarse)").matches ||
+        window.matchMedia("(max-width: 900px)").matches)
+    ) {
+      return undefined;
+    }
+
     let idleId = 0;
     let timeoutId = 0;
     const start = () => setLoopReady(true);
@@ -38,8 +47,14 @@ export default function useAutoRail(speed = 0.55) {
       return undefined;
     }
 
+    // Phones: manual swipe only — skip continuous rAF for battery + scroll smoothness.
     const coarse = window.matchMedia("(pointer: coarse)").matches;
-    const step = coarse ? Math.min(speed, 0.45) : speed;
+    const narrow = window.matchMedia("(max-width: 900px)").matches;
+    if (coarse || narrow) {
+      return undefined;
+    }
+
+    const step = speed;
 
     let loop = 0;
     let frame = 0;

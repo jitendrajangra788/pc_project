@@ -90,105 +90,47 @@ export const reviews = [
   }
 ];
 
-/** On-page + meta SEO for admin.skypc.in partner landing */
+/** On-page copy for admin.skypc.in partner landing (no H1/H2, no SEO meta). */
 export const seo = {
-  title: "Laptop Solution Jaipur | Doorstep Computer, CCTV, Printer & AMC | SKYPC",
-  description:
-    "Doorstep laptop solution Jaipur, computer solution, MacBook service, CCTV installation, printer solution, Wi-Fi setup and computer AMC. Call +91 90246 83436 or book on skypc.in.",
-  heroTitle: "Doorstep laptop & computer solution in Jaipur",
-  heroSupport: "CCTV installation, printer solution, Wi-Fi setup & computer AMC",
-  heroLead:
-    "Same-day doorstep laptop solution, desktop service, CCTV installation, printer solution and computer AMC across Jaipur. Book online or talk to us now.",
-  servicesTitle: "Laptop, computer, CCTV & printer services in Jaipur",
+  heroEyebrow: "Trusted tech help in Jaipur",
+  heroLead: "Same-day doorstep solution — laptop, desktop, CCTV, printer & AMC.",
+  heroChips: ["Laptop", "CCTV", "Printer", "Wi‑Fi", "AMC"],
   servicesLead:
     "Doorstep and workshop support for homes, shops and offices — laptop solution, CCTV installation, printer service and computer AMC.",
-  aboutTitle: "Why Jaipur chooses SKYPC for laptop solution & CCTV",
   aboutLead:
     "SKYPC helps homes and businesses keep devices working — trained technicians, clear pricing, and fast response for laptop solution, computer service, printer solution, CCTV installation and computer AMC in Jaipur.",
-  providerTitle: "Register as a SKYPC service provider in Jaipur",
-  reviewsTitle: "Laptop solution & AMC reviews from Jaipur customers"
+  providerLead: "Join SKYPC and take doorstep laptop, CCTV and AMC jobs near you.",
+  reviewsLead: "Feedback from people who booked SKYPC doorstep tech service."
 };
 
-const TITLE = seo.title;
-const DESCRIPTION = seo.description;
-
+/** Minimal head only — no description / keywords / OG / Twitter / JSON-LD. */
 export const metadata = {
   metadataBase: new URL("https://admin.skypc.in"),
   title: {
-    absolute: TITLE
+    absolute: "SKYPC"
   },
-  description: DESCRIPTION,
-  keywords: [
-    "laptop solution Jaipur",
-    "doorstep laptop solution Jaipur",
-    "computer solution Jaipur",
-    "CCTV installation Jaipur",
-    "printer solution Jaipur",
-    "computer AMC Jaipur",
-    "MacBook solution Jaipur",
-    "Wi-Fi setup Jaipur",
-    "doorstep computer service",
-    "SKYPC"
-  ],
+  description: null,
+  keywords: null,
   alternates: {
-    canonical: "https://admin.skypc.in/"
+    canonical: null
   },
   robots: {
-    index: true,
-    follow: true,
-    googleBot: { index: true, follow: true, "max-image-preview": "large" }
+    index: false,
+    follow: false,
+    googleBot: { index: false, follow: false }
   },
   openGraph: {
-    type: "website",
-    locale: "en_IN",
+    title: "SKYPC",
+    description: "",
     url: "https://admin.skypc.in/",
     siteName: "SKYPC",
-    title: TITLE,
-    description: DESCRIPTION,
-    images: [
-      {
-        url: "https://admin.skypc.in/partner/cards/hero.jpg",
-        width: 1280,
-        height: 720,
-        alt: "Doorstep laptop solution and CCTV service in Jaipur — SKYPC"
-      }
-    ]
+    images: []
   },
   twitter: {
-    card: "summary_large_image",
-    title: TITLE,
-    description: DESCRIPTION,
-    images: ["https://admin.skypc.in/partner/cards/hero.jpg"]
+    card: "summary",
+    title: "SKYPC",
+    description: "",
+    images: []
   },
   icons: { icon: "/images/logo.png?v=4" }
-};
-
-export const localBusinessJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "LocalBusiness",
-  name: "SKYPC",
-  url: "https://admin.skypc.in/",
-  image: "https://admin.skypc.in/partner/cards/hero.jpg",
-  telephone: PHONE,
-  email: MAIL,
-  description: DESCRIPTION,
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Jaipur",
-    addressRegion: "Rajasthan",
-    addressCountry: "IN"
-  },
-  areaServed: {
-    "@type": "City",
-    name: "Jaipur"
-  },
-  sameAs: [WEBSITE, PLAY_STORE],
-  makesOffer: services.map((item) => ({
-    "@type": "Offer",
-    itemOffered: {
-      "@type": "Service",
-      name: item.title,
-      description: item.text
-    }
-  }))
 };

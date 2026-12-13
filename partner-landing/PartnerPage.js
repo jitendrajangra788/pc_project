@@ -1,5 +1,4 @@
 import {
-  localBusinessJsonLd,
   MAIL,
   PHONE,
   PLAY_STORE,
@@ -17,11 +16,6 @@ import ServicesRail from "./ServicesRail";
 export default function PartnerPage() {
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }}
-      />
-
       <header className="pl-header">
         <div className="pl-wrap pl-header-row">
           <Logo />
@@ -57,10 +51,14 @@ export default function PartnerPage() {
           </div>
           <div className="pl-wrap pl-hero-copy">
             <div className="pl-hero-panel">
+              <p className="pl-hero-eyebrow">{seo.heroEyebrow}</p>
               <p className="pl-brand-mark">SKYPC</p>
-              <p className="pl-title pl-title-hero">{seo.heroTitle}</p>
-              <p className="pl-hero-sub">{seo.heroSupport}</p>
               <p className="pl-hero-lead">{seo.heroLead}</p>
+              <ul className="pl-hero-chips" aria-label="Services">
+                {seo.heroChips.map((chip) => (
+                  <li key={chip}>{chip}</li>
+                ))}
+              </ul>
               <div className="pl-hero-actions">
                 <a className="pl-btn pl-btn-primary" href={`${WEBSITE}/book`}>
                   Book doorstep visit
@@ -69,6 +67,7 @@ export default function PartnerPage() {
                   Call now
                 </a>
               </div>
+              <p className="pl-hero-trust">Clear price · Pay after service · WhatsApp support</p>
             </div>
           </div>
         </section>
@@ -76,7 +75,8 @@ export default function PartnerPage() {
         <section className="pl-strip" aria-label="Highlights">
           <div className="pl-wrap pl-strip-row">
             <p>
-              <strong>Doorstep laptop solution</strong>
+              <strong className="pl-strip-full">Doorstep laptop solution</strong>
+              <strong className="pl-strip-short" aria-hidden="true">Doorstep</strong>
               <span>Across Jaipur</span>
             </p>
             <p>
@@ -84,7 +84,8 @@ export default function PartnerPage() {
               <span>Pay after service</span>
             </p>
             <p>
-              <strong>Quick support</strong>
+              <strong className="pl-strip-full">Quick support</strong>
+              <strong className="pl-strip-short" aria-hidden="true">Support</strong>
               <span>Call or WhatsApp</span>
             </p>
           </div>
@@ -94,7 +95,6 @@ export default function PartnerPage() {
           <div className="pl-wrap">
             <div className="pl-section-head pl-section-head-row">
               <div>
-                <p className="pl-title">{seo.servicesTitle}</p>
                 <p>{seo.servicesLead}</p>
               </div>
             </div>
@@ -126,12 +126,11 @@ export default function PartnerPage() {
             </div>
             <div className="pl-about-copy">
               <p className="pl-eyebrow">Who we are</p>
-              <p className="pl-title">{seo.aboutTitle}</p>
               <p>{seo.aboutLead}</p>
               <ul className="pl-checks">
                 <li>On-site and workshop laptop / desktop solution</li>
                 <li>Computer AMC plans for regular care</li>
-                <li>App booking + human WhatsApp support</li>
+                <li>App booking + WhatsApp support</li>
               </ul>
               <a className="pl-btn pl-btn-primary pl-about-call" href={`tel:${PHONE}`}>
                 <span className="pl-call-full">Call {PHONE}</span>
@@ -145,8 +144,7 @@ export default function PartnerPage() {
           <div className="pl-wrap pl-provider">
             <div>
               <p className="pl-eyebrow light">For technicians</p>
-              <p className="pl-title">{seo.providerTitle}</p>
-              <p>Join SKYPC and take doorstep laptop, CCTV and AMC jobs near you.</p>
+              <p>{seo.providerLead}</p>
             </div>
             <div className="pl-provider-actions">
               <a className="pl-btn pl-btn-light" href={PROVIDER_WA} target="_blank" rel="noopener noreferrer">
@@ -162,8 +160,7 @@ export default function PartnerPage() {
         <section className="pl-section" id="reviews">
           <div className="pl-wrap">
             <div className="pl-section-head">
-              <p className="pl-title">{seo.reviewsTitle}</p>
-              <p>Feedback from people who booked SKYPC doorstep tech service.</p>
+              <p>{seo.reviewsLead}</p>
             </div>
             <ReviewsRail reviews={reviews} />
           </div>
