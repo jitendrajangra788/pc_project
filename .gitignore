@@ -10,6 +10,8 @@ prisma/*.db-journal
 prisma/prisma/
 public/uploads/*
 !public/uploads/.gitkeep
+!public/uploads/blog/
+!public/uploads/blog/**
 .vercel
 .env*
 .neon
