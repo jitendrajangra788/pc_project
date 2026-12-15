@@ -126,11 +126,20 @@ function handlePartnerHost(req) {
 async function handlePublicRedirects(req) {
   const { pathname, search } = req.nextUrl;
 
-  // Partner landing only on admin.skypc.in — never on skypc.in or *.vercel.app/partner
+  // On www/apex: send /partner → admin.skypc.in.
+  // On Vercel / localhost: keep /partner so we can preview the Next landing.
   if (pathname === "/partner" || pathname === "/partner/") {
-    const toAdmin = new URL("/", ADMIN_LANDING_URL);
-    toAdmin.search = search;
-    return NextResponse.redirect(toAdmin);
+    const host = getRequestHost(req);
+    const isPreviewHost =
+      host.endsWith(".vercel.app") ||
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host === "admin.localhost";
+    if (!isPreviewHost) {
+      const toAdmin = new URL("/", ADMIN_LANDING_URL);
+      toAdmin.search = search;
+      return NextResponse.redirect(toAdmin);
+    }
   }
 
   if (

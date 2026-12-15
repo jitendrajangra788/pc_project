@@ -1,4 +1,4 @@
-export default function Logo({ tagline = "Smart service. Reliable support." }) {
+export default function Logo({ tagline = "Buy laptops · Parts · Accessories" }) {
   return (
     <a className="pl-logo" href="/">
       <span className="pl-logo-badge" aria-hidden="true">

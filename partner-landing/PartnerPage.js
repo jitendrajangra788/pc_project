@@ -1,13 +1,12 @@
 import {
+  BUY_WA,
   MAIL,
   PHONE,
-  PLAY_STORE,
   PROVIDER_WA,
   reviews,
   seo,
   services,
-  WA,
-  WEBSITE
+  SHOP_URL
 } from "./data";
 import Logo from "./Logo";
 import ReviewsRail from "./ReviewsRail";
@@ -20,16 +19,21 @@ export default function PartnerPage() {
         <div className="pl-wrap pl-header-row">
           <Logo />
           <nav className="pl-nav" aria-label="Primary">
-            <a href="#services">Services</a>
+            <a href="#products">Products</a>
             <a href="#about">About</a>
-            <a href="#provider">Providers</a>
+            <a href="#partner">Partners</a>
           </nav>
           <div className="pl-header-actions">
             <a className="pl-link" href={`tel:${PHONE}`}>
               {PHONE}
             </a>
-            <a className="pl-btn pl-btn-light pl-btn-wa" href={WA} target="_blank" rel="noopener noreferrer">
-              WhatsApp
+            <a
+              className="pl-btn pl-btn-light pl-btn-wa"
+              href={BUY_WA}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              WhatsApp to buy
             </a>
           </div>
         </div>
@@ -54,20 +58,20 @@ export default function PartnerPage() {
               <p className="pl-hero-eyebrow">{seo.heroEyebrow}</p>
               <p className="pl-brand-mark">SKYPC</p>
               <p className="pl-hero-lead">{seo.heroLead}</p>
-              <ul className="pl-hero-chips" aria-label="Services">
+              <ul className="pl-hero-chips" aria-label="Product categories">
                 {seo.heroChips.map((chip) => (
                   <li key={chip}>{chip}</li>
                 ))}
               </ul>
               <div className="pl-hero-actions">
-                <a className="pl-btn pl-btn-primary" href={`${WEBSITE}/book`}>
-                  Book doorstep visit
+                <a className="pl-btn pl-btn-primary" href={SHOP_URL}>
+                  Shop products
                 </a>
                 <a className="pl-btn pl-btn-ghost" href={`tel:${PHONE}`}>
-                  Call now
+                  Call to buy
                 </a>
               </div>
-              <p className="pl-hero-trust">Clear price · Pay after service · WhatsApp support</p>
+              <p className="pl-hero-trust">Retail store · Genuine stock · Clear Jaipur pricing</p>
             </div>
           </div>
         </section>
@@ -75,30 +79,34 @@ export default function PartnerPage() {
         <section className="pl-strip" aria-label="Highlights">
           <div className="pl-wrap pl-strip-row">
             <p>
-              <strong className="pl-strip-full">Doorstep laptop solution</strong>
-              <strong className="pl-strip-short" aria-hidden="true">Doorstep</strong>
-              <span>Across Jaipur</span>
+              <strong className="pl-strip-full">Laptops &amp; desktops</strong>
+              <strong className="pl-strip-short" aria-hidden="true">
+                Laptops
+              </strong>
+              <span>In stock to buy</span>
             </p>
             <p>
               <strong>Clear pricing</strong>
-              <span>Pay after service</span>
+              <span>No hidden charges</span>
             </p>
             <p>
-              <strong className="pl-strip-full">Quick support</strong>
-              <strong className="pl-strip-short" aria-hidden="true">Support</strong>
-              <span>Call or WhatsApp</span>
+              <strong className="pl-strip-full">Parts &amp; accessories</strong>
+              <strong className="pl-strip-short" aria-hidden="true">
+                Parts
+              </strong>
+              <span>RAM, SSD &amp; more</span>
             </p>
           </div>
         </section>
 
-        <section className="pl-section" id="services">
+        <section className="pl-section" id="products">
           <div className="pl-wrap">
             <div className="pl-section-head pl-section-head-row">
               <div>
                 <p>{seo.servicesLead}</p>
               </div>
             </div>
-            <ServicesRail services={services} />
+            <ServicesRail services={services} shopUrl={SHOP_URL} />
           </div>
         </section>
 
@@ -107,7 +115,7 @@ export default function PartnerPage() {
             <div className="pl-about-media">
               <img
                 src="/partner/cards/cat-laptop.jpg"
-                alt="Doorstep laptop solution in Jaipur"
+                alt="Laptops and computers for sale in Jaipur"
                 loading="lazy"
                 decoding="async"
                 width={640}
@@ -116,7 +124,7 @@ export default function PartnerPage() {
               />
               <img
                 src="/partner/cards/genuine-parts.jpg"
-                alt="Computer AMC and genuine service parts"
+                alt="Computer parts and accessories for sale"
                 loading="lazy"
                 decoding="async"
                 width={640}
@@ -125,33 +133,41 @@ export default function PartnerPage() {
               />
             </div>
             <div className="pl-about-copy">
-              <p className="pl-eyebrow">Who we are</p>
+              <p className="pl-eyebrow">Retail store</p>
               <p>{seo.aboutLead}</p>
               <ul className="pl-checks">
-                <li>On-site and workshop laptop / desktop solution</li>
-                <li>Computer AMC plans for regular care</li>
-                <li>App booking + WhatsApp support</li>
+                <li>We sell laptops, desktops and custom PC builds</li>
+                <li>We sell genuine RAM, SSD, batteries and accessories</li>
+                <li>We sell CCTV kits, printers and networking gear</li>
               </ul>
-              <a className="pl-btn pl-btn-primary pl-about-call" href={`tel:${PHONE}`}>
-                <span className="pl-call-full">Call {PHONE}</span>
-                <span className="pl-call-short">Call now</span>
+              <p className="pl-hero-trust" style={{ marginTop: "0.75rem" }}>
+                This landing page promotes product sales only.
+              </p>
+              <a className="pl-btn pl-btn-primary pl-about-call" href={SHOP_URL}>
+                <span className="pl-call-full">Browse products</span>
+                <span className="pl-call-short">Shop now</span>
               </a>
             </div>
           </div>
         </section>
 
-        <section className="pl-provider-band" id="provider">
+        <section className="pl-provider-band" id="partner">
           <div className="pl-wrap pl-provider">
             <div>
-              <p className="pl-eyebrow light">For technicians</p>
+              <p className="pl-eyebrow light">For resellers</p>
               <p>{seo.providerLead}</p>
             </div>
             <div className="pl-provider-actions">
-              <a className="pl-btn pl-btn-light" href={PROVIDER_WA} target="_blank" rel="noopener noreferrer">
-                Register on WhatsApp
+              <a
+                className="pl-btn pl-btn-light"
+                href={PROVIDER_WA}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Partner on WhatsApp
               </a>
-              <a className="pl-btn pl-btn-ghost" href={PLAY_STORE} target="_blank" rel="noopener noreferrer">
-                Customer app
+              <a className="pl-btn pl-btn-ghost" href={SHOP_URL}>
+                View catalogue
               </a>
             </div>
           </div>
@@ -172,27 +188,26 @@ export default function PartnerPage() {
           <div>
             <Logo />
             <p>
-              Doorstep laptop solution, computer service, printer solution, CCTV installation and computer
-              AMC in Jaipur.
+              SKYPC retail store in Jaipur — laptops, computer parts, CCTV kits, printers and
+              accessories for sale.
             </p>
           </div>
           <div>
-            <strong>Explore</strong>
-            <a href={WEBSITE}>Website</a>
-            <a href={`${WEBSITE}/book`}>Book a visit</a>
-            <a href={`tel:${PHONE}`}>Call us</a>
+            <strong>Shop</strong>
+            <a href={SHOP_URL}>All products</a>
+            <a href={`tel:${PHONE}`}>Call to buy</a>
+            <a href={BUY_WA} target="_blank" rel="noopener noreferrer">
+              WhatsApp to buy
+            </a>
           </div>
           <div>
             <strong>Contact</strong>
             <a href={`mailto:${MAIL}`}>{MAIL}</a>
             <a href={`tel:${PHONE}`}>{PHONE}</a>
-            <a href={WA} target="_blank" rel="noopener noreferrer">
-              WhatsApp
-            </a>
           </div>
         </div>
         <div className="pl-wrap pl-footer-base">
-          <small>© 2026 SKYPC. All rights reserved.</small>
+          <small>© 2026 SKYPC. All rights reserved. Product sales only.</small>
         </div>
       </footer>
     </>
