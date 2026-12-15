@@ -1,6 +1,6 @@
 export const PLAY_STORE =
   "https://play.google.com/store/apps/details?id=com.skypc.skypcUser&hl=en_IN";
-export const WEBSITE = "https://skypc.in";
+export const WEBSITE = "https://www.skypc.in";
 export const PHONE = "+919024683436";
 export const MAIL = "info.skypc@gmail.com";
 export const WA = `https://wa.me/${PHONE.replace("+", "")}`;

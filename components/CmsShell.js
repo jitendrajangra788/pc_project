@@ -583,6 +583,8 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
                         className="cms-sound-test-btn"
                         onClick={async () => {
                           await unlockNotifySound();
+                          // Small delay so AudioContext is fully running after unlock.
+                          await new Promise((r) => window.setTimeout(r, 40));
                           playNotifySound(sample.kind);
                           const flash = {
                             id: `test-${sample.kind}-${Date.now()}`,
