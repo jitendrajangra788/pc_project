@@ -285,14 +285,18 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
   const { data: session } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [toast, setToast] = useState(null);
   const seenRef = useRef({});
   const primedRef = useRef(false);
+  const accountWrapRef = useRef(null);
   const userName = session?.user?.name || "Admin";
   const userEmail = session?.user?.email || "";
+  const userRole = session?.user?.role || "Admin";
   const bookingAlerts = Number(alerts?.bookings || 0);
+  const userInitials = initials(userName, userEmail);
 
   const initialOpen = useMemo(() => {
     const open = {};
@@ -314,7 +318,34 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
 
   useEffect(() => {
     setMenuOpen(false);
+    setAccountOpen(false);
+    setBellOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!accountOpen && !bellOpen) return undefined;
+    function onDocPointer(event) {
+      const target = event.target;
+      if (accountOpen && accountWrapRef.current && !accountWrapRef.current.contains(target)) {
+        setAccountOpen(false);
+      }
+      if (bellOpen && !target.closest?.(".cms-bell-wrap")) {
+        setBellOpen(false);
+      }
+    }
+    function onKey(event) {
+      if (event.key === "Escape") {
+        setAccountOpen(false);
+        setBellOpen(false);
+      }
+    }
+    document.addEventListener("pointerdown", onDocPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDocPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [accountOpen, bellOpen]);
 
   useEffect(() => {
     if (!menuOpen) {
@@ -556,6 +587,7 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
                 aria-label="Notifications"
                 aria-expanded={bellOpen}
                 onClick={() => {
+                  setAccountOpen(false);
                   setBellOpen((open) => !open);
                   setUnreadCount(0);
                 }}
@@ -621,9 +653,81 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
                 </div>
               ) : null}
             </div>
-            <span className="cms-avatar cms-avatar-sm" aria-hidden="true" suppressHydrationWarning>
-              {initials(userName, userEmail)}
-            </span>
+            <div className={`cms-account-wrap${accountOpen ? " is-open" : ""}`} ref={accountWrapRef}>
+              <button
+                type="button"
+                className="cms-account-trigger"
+                aria-label="Admin account menu"
+                aria-haspopup="menu"
+                aria-expanded={accountOpen}
+                onClick={() => {
+                  setBellOpen(false);
+                  setAccountOpen((open) => !open);
+                }}
+              >
+                <span className="cms-avatar cms-avatar-sm" aria-hidden="true" suppressHydrationWarning>
+                  {userInitials}
+                </span>
+                <span className="cms-account-trigger-meta" suppressHydrationWarning>
+                  <strong suppressHydrationWarning>{userName}</strong>
+                  <small>Admin</small>
+                </span>
+                <span className="cms-account-chevron" aria-hidden="true">
+                  <Icon name="chevron" />
+                </span>
+              </button>
+              {accountOpen ? (
+                <div className="cms-account-menu" role="menu" aria-label="Admin account">
+                  <div className="cms-account-menu-head">
+                    <span className="cms-avatar" aria-hidden="true" suppressHydrationWarning>
+                      {userInitials}
+                    </span>
+                    <span className="cms-user-meta" suppressHydrationWarning>
+                      <strong suppressHydrationWarning>{userName}</strong>
+                      <small suppressHydrationWarning>{userEmail || "Signed in"}</small>
+                      <em suppressHydrationWarning>{userRole}</em>
+                    </span>
+                  </div>
+                  <div className="cms-account-menu-links">
+                    <Link
+                      role="menuitem"
+                      href="/admin/settings"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      <Icon name="settings" />
+                      <span>Settings</span>
+                    </Link>
+                    <Link
+                      role="menuitem"
+                      href="/admin/bookings"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      <Icon name="bookings" />
+                      <span>Bookings</span>
+                    </Link>
+                    <a
+                      role="menuitem"
+                      href="/"
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      <Icon name="site" />
+                      <span>Open live site</span>
+                    </a>
+                  </div>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="cms-account-logout"
+                    onClick={() => signOut({ callbackUrl: "/admin/login" })}
+                  >
+                    <Icon name="logout" />
+                    <span>Log out</span>
+                  </button>
+                </div>
+              ) : null}
+            </div>
           </div>
         </header>
 
