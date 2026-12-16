@@ -42,18 +42,16 @@ function offlineLoginResponse(phone, name) {
   const sessionCustomer = publicCustomer({
     id: "offline",
     phone,
-    name: name || ""
+    name: name || "Customer"
   });
   return jsonWithCustomerSession(
     {
       ok: true,
       offline: true,
       isNew: false,
-      needsName: !sessionCustomer.name,
+      needsName: false,
       customer: sessionCustomer,
-      message: sessionCustomer.name
-        ? `Welcome back, ${sessionCustomer.name}`
-        : "Welcome back"
+      message: "Welcome back"
     },
     sessionCustomer
   );

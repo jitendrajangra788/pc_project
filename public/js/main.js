@@ -3046,17 +3046,12 @@ function requireCustomerThen(action) {
   openFlowAuthLayer(action || "book");
 }
 
-function openFlowAuthLayer(action, options = {}) {
+function openFlowAuthLayer(action) {
   pendingFlowAction = action || "book";
-  const keepNamePhase = options.keepNamePhase && flowAuthUi.phase === "name";
   resetFlowAuthUi({
-    phase: keepNamePhase ? "name" : "login",
     phone: flowAuthUi.phone || getCustomerSession()?.phone || "",
-    name: keepNamePhase ? flowAuthUi.name || "" : ""
+    name: ""
   });
-  if (keepNamePhase) {
-    flowAuthUi.status = options.status || "Logged in · add your name to continue";
-  }
   const dialog = ensureServiceFlowDialog();
   dialog.classList.add("has-auth-layer");
   syncServiceFlowUrl();
@@ -3064,6 +3059,8 @@ function openFlowAuthLayer(action, options = {}) {
     renderFlowAuthLayer();
     const layer = dialog.querySelector("#flowAuthLayer");
     if (layer) layer.hidden = false;
+    const phoneInput = dialog.querySelector("#flowAuthPhone");
+    if (phoneInput) setTimeout(() => phoneInput.focus(), 40);
     syncServiceFlowUrl();
   });
 }
@@ -3082,45 +3079,15 @@ function renderFlowAuthLayer() {
   const panel = dialog.querySelector("#flowAuthPanel");
   if (!panel) return;
   const action = pendingFlowAction || "book";
-  const needsName = flowAuthUi.phase === "name";
-  const actionCopy = needsName
-    ? "Add your name to confirm the visit call"
-    : action === "book"
-      ? "Login to continue booking"
-      : "Login to save this service";
+  const actionCopy = action === "book"
+    ? "Login to continue booking"
+    : "Login to save this service";
   const phoneValue = escapeFlowText(flowAuthUi.phone || "");
   const passwordValue = escapeFlowText(flowAuthUi.password || "");
-  const nameValue = escapeFlowText(flowAuthUi.name || "");
   const cartCount = serviceFlowState.cart.length;
   const cartNote = cartCount
     ? cartCount + (cartCount === 1 ? " service" : " services") + " waiting in your cart"
     : "";
-  const fieldsHtml = needsName
-    ? (
-      '<label class="flow-model-field" for="flowAuthName">' +
-        '<span class="flow-model-label">Your name</span>' +
-        '<input id="flowAuthName" type="text" autocomplete="name" maxlength="60" ' +
-          'placeholder="Full name" value="' + nameValue + '" aria-label="Your name">' +
-      "</label>"
-    )
-    : (
-      '<label class="flow-model-field" for="flowAuthPhone">' +
-        '<span class="flow-model-label">Phone number <em>User id</em></span>' +
-        '<div class="flow-auth-phone-row">' +
-          '<span class="flow-auth-cc">+91</span>' +
-          '<input id="flowAuthPhone" type="tel" inputmode="numeric" maxlength="10" ' +
-            'placeholder="" value="' + phoneValue + '" autocomplete="tel" aria-label="10-digit mobile number">' +
-        "</div>" +
-      "</label>" +
-      '<label class="flow-model-field" for="flowAuthPassword">' +
-        '<span class="flow-model-label">Password</span>' +
-        '<div class="flow-auth-pass-row">' +
-          '<input id="flowAuthPassword" type="password" autocomplete="current-password" ' +
-            'placeholder="" value="' + passwordValue + '" aria-label="Password">' +
-          '<button class="flow-auth-eye" type="button" data-flow-auth-eye aria-label="Show password">Show</button>' +
-        "</div>" +
-      "</label>"
-    );
   panel.innerHTML =
     '<div class="flow-auth flow-auth-pop">' +
       '<div class="flow-auth-brand">' +
@@ -3131,38 +3098,44 @@ function renderFlowAuthLayer() {
         "</div>" +
       "</div>" +
       '<div class="flow-auth-hero">' +
-        '<p class="flow-auth-kicker">' + (needsName ? "Almost done" : "Secure login") + "</p>" +
-        '<strong id="flowAuthTitle">' + (needsName ? "Confirm your name" : "Welcome back") + "</strong>" +
+        '<p class="flow-auth-kicker">Secure login</p>' +
+        '<strong id="flowAuthTitle">Welcome back</strong>' +
         "<p>" + escapeFlowText(actionCopy) + "</p>" +
         (cartNote
           ? '<span class="flow-auth-cart-note">' + escapeFlowText(cartNote) + "</span>"
           : "") +
       "</div>" +
-      '<div class="flow-auth-fields">' + fieldsHtml + "</div>" +
+      '<div class="flow-auth-fields">' +
+        '<label class="flow-model-field" for="flowAuthPhone">' +
+          '<span class="flow-model-label">Phone number <em>User id</em></span>' +
+          '<div class="flow-auth-phone-row">' +
+            '<span class="flow-auth-cc">+91</span>' +
+            '<input id="flowAuthPhone" type="tel" inputmode="numeric" maxlength="10" ' +
+              'placeholder="" value="' + phoneValue + '" autocomplete="tel" aria-label="10-digit mobile number">' +
+          "</div>" +
+        "</label>" +
+        '<label class="flow-model-field" for="flowAuthPassword">' +
+          '<span class="flow-model-label">Password</span>' +
+          '<div class="flow-auth-pass-row">' +
+            '<input id="flowAuthPassword" type="password" autocomplete="current-password" ' +
+              'placeholder="" value="' + passwordValue + '" aria-label="Password">' +
+            '<button class="flow-auth-eye" type="button" data-flow-auth-eye aria-label="Show password">Show</button>' +
+          "</div>" +
+        "</label>" +
+      "</div>" +
       (flowAuthUi.status ? '<p class="flow-auth-status">' + escapeFlowText(flowAuthUi.status) + "</p>" : "") +
       (flowAuthUi.error ? '<p class="flow-auth-error">' + escapeFlowText(flowAuthUi.error) + "</p>" : "") +
       '<button class="flow-auth-submit" type="button" data-flow-auth-submit ' +
         (flowAuthUi.busy ? "disabled " : "") + ">" +
-        (flowAuthUi.busy
-          ? "Please wait…"
-          : needsName
-            ? "Save & continue"
-            : "Login & continue") +
+        (flowAuthUi.busy ? "Please wait…" : "Login & continue") +
       "</button>" +
-      (needsName
-        ? '<p class="flow-auth-trust">We call this name when confirming your visit</p>'
-        : (
-          '<div class="flow-auth-secondary">' +
-            '<a class="flow-auth-change" href="/account?mode=signup">Create account</a>' +
-            '<span aria-hidden="true">·</span>' +
-            '<a class="flow-auth-change" href="/account?mode=forgot">Forgot password?</a>' +
-          "</div>" +
-          '<p class="flow-auth-trust">Phone is your user id · bookings stay linked</p>'
-        )) +
+      '<div class="flow-auth-secondary">' +
+        '<a class="flow-auth-change" href="/account?mode=signup">Create account</a>' +
+        '<span aria-hidden="true">·</span>' +
+        '<a class="flow-auth-change" href="/account?mode=forgot">Forgot password?</a>' +
+      "</div>" +
+      '<p class="flow-auth-trust">Phone is your user id · bookings stay linked</p>' +
     "</div>";
-  const focusId = needsName ? "#flowAuthName" : "#flowAuthPhone";
-  const focusEl = panel.querySelector(focusId);
-  if (focusEl) setTimeout(() => focusEl.focus(), 40);
 }
 
 async function sendFlowAuthOtp(resend) {
@@ -3211,54 +3184,7 @@ function finishPendingFlowAction() {
   addFlowItemToCart();
 }
 
-async function submitFlowAuthName() {
-  const name = String(flowAuthUi.name || "").trim().slice(0, 60);
-  if (name.length < 2) {
-    flowAuthUi.error = "Enter your name (at least 2 letters).";
-    renderFlowAuthLayer();
-    return;
-  }
-  const customer = getCustomerSession();
-  if (!customer?.phone) {
-    flowAuthUi.phase = "login";
-    flowAuthUi.error = "Please login again.";
-    renderFlowAuthLayer();
-    return;
-  }
-  flowAuthUi.busy = true;
-  flowAuthUi.error = "";
-  renderFlowAuthLayer();
-  try {
-    const response = await fetch("/api/customer/profile", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      credentials: "same-origin",
-      body: JSON.stringify({ name })
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(String(data.error || data.message || "Could not save name."));
-    setCustomerSession({
-      ...(data.customer || customer),
-      phone: customer.phone,
-      name
-    });
-    syncHeaderAccount();
-    flowAuthUi.busy = false;
-    finishPendingFlowAction();
-  } catch (error) {
-    // Still continue booking with local name if profile API is down.
-    setCustomerSession({ ...customer, name });
-    syncHeaderAccount();
-    flowAuthUi.busy = false;
-    finishPendingFlowAction();
-  }
-}
-
 async function submitFlowAuthLogin() {
-  if (flowAuthUi.phase === "name") {
-    submitFlowAuthName();
-    return;
-  }
   const phone = String(flowAuthUi.phone || "").replace(/\D/g, "").slice(-10);
   const password = String(flowAuthUi.password || "");
   if (!/^[6-9]\d{9}$/.test(phone)) {
@@ -3287,20 +3213,13 @@ async function submitFlowAuthLogin() {
       throw new Error(String(data.error || data.message || "Login failed."));
     }
     const customer = data.customer || { phone, name: "" };
+    // Offline / incomplete profiles: keep booking moving without a name popup.
+    if (!String(customer.name || "").trim()) {
+      customer.name = "Customer";
+    }
     setCustomerSession(customer);
     syncHeaderAccount();
     customerSessionLoaded = true;
-    const needsName =
-      Boolean(data.needsName) || String(customer.name || "").trim().length < 2;
-    if (needsName) {
-      flowAuthUi.busy = false;
-      flowAuthUi.phase = "name";
-      flowAuthUi.name = String(customer.name || "").trim();
-      flowAuthUi.error = "";
-      flowAuthUi.status = "Logged in · add your name to continue";
-      renderFlowAuthLayer();
-      return;
-    }
     flowAuthUi.busy = false;
     finishPendingFlowAction();
   } catch (error) {
@@ -4838,18 +4757,10 @@ function validateFlowCheckoutReady() {
     openFlowAuthLayer("book");
     return null;
   }
-  const name = String(customer.name || serviceFlowState.guestName || "").trim();
-  if (name.length < 2) {
-    flowAuthUi.phase = "name";
-    flowAuthUi.phone = customer.phone;
-    flowAuthUi.name = "";
-    flowAuthUi.error = "";
-    flowAuthUi.busy = false;
-    openFlowAuthLayer("book", {
-      keepNamePhase: true,
-      status: "Logged in · add your name to continue"
-    });
-    return null;
+  const name =
+    String(customer.name || serviceFlowState.guestName || "").trim() || "Customer";
+  if (customer && !String(customer.name || "").trim()) {
+    setCustomerSession({ ...customer, name });
   }
   const mobile = String(customer.phone).replace(/\D/g, "").slice(-10);
   let visit = serviceFlowState.visitLocation || null;
@@ -5584,10 +5495,8 @@ function wireServiceFlowDialog() {
     if (target.closest("[data-flow-auth-submit]")) {
       const phoneInput = serviceFlowDialog.querySelector("#flowAuthPhone");
       const passwordInput = serviceFlowDialog.querySelector("#flowAuthPassword");
-      const nameInput = serviceFlowDialog.querySelector("#flowAuthName");
       if (phoneInput) flowAuthUi.phone = phoneInput.value;
       if (passwordInput) flowAuthUi.password = passwordInput.value;
-      if (nameInput) flowAuthUi.name = nameInput.value;
       submitFlowAuthLogin();
       return;
     }
@@ -5610,10 +5519,6 @@ function wireServiceFlowDialog() {
     }
     if (target.id === "flowAuthPassword") {
       flowAuthUi.password = target.value.slice(0, 72);
-      return;
-    }
-    if (target.id === "flowAuthName") {
-      flowAuthUi.name = target.value.slice(0, 60);
       return;
     }
     if (target.id === "flowGuestName") {
@@ -5643,16 +5548,10 @@ function wireServiceFlowDialog() {
     }
     if (event.key === "Enter" && authLayer && !authLayer.hidden) {
       const target = event.target;
-      if (
-        target &&
-        (target.id === "flowAuthPhone" ||
-          target.id === "flowAuthPassword" ||
-          target.id === "flowAuthName")
-      ) {
+      if (target && (target.id === "flowAuthPhone" || target.id === "flowAuthPassword")) {
         event.preventDefault();
         if (target.id === "flowAuthPhone") flowAuthUi.phone = target.value;
         if (target.id === "flowAuthPassword") flowAuthUi.password = target.value;
-        if (target.id === "flowAuthName") flowAuthUi.name = target.value;
         submitFlowAuthLogin();
       }
     }
