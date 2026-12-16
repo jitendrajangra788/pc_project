@@ -1219,25 +1219,129 @@ function resolveServiceFlowKey(rawKey) {
   return direct;
 }
 
+function isGeneralFlowTile(item) {
+  const name = aliasKey(item && (item.name || item.id || ""));
+  return name === "general" || name === "general-help" || name === "help";
+}
+
+function stripGeneralFlowItems(flow) {
+  if (!flow || !Array.isArray(flow.sections)) return flow;
+  flow.sections = flow.sections
+    .map((section) => ({
+      ...section,
+      items: (section.items || []).filter((item) => !isGeneralFlowTile(item))
+    }))
+    .filter((section) => (section.items || []).length);
+  return flow;
+}
+
+/** Seed tiles when CMS/Neon is empty — never invent a lone "General" card. */
+const DEFAULT_SERVICE_FLOW_TILES = {
+  "Laptop Services": [
+    ["screen", "Screen"],
+    ["battery", "Battery"],
+    ["heating", "Heating"],
+    ["keyboard", "Keyboard"],
+    ["charging", "Charging"],
+    ["performance", "Slow PC"]
+  ],
+  "Apple Services": [
+    ["screen", "Screen"],
+    ["battery", "Battery"],
+    ["heating", "Heating"],
+    ["keyboard", "Keyboard"],
+    ["ports", "Ports"],
+    ["software", "Software"]
+  ],
+  "Computer Services": [
+    ["performance", "Slow PC"],
+    ["software", "Software"],
+    ["heating", "Heating"],
+    ["ports", "Ports"],
+    ["audio", "Audio"],
+    ["other", "Other"]
+  ],
+  "CCTV Services": [
+    ["install", "New install"],
+    ["viewing", "Phone viewing"],
+    ["repair", "Repair"],
+    ["wiring", "Wiring"],
+    ["add", "Add camera"],
+    ["cctv-amc", "AMC check"]
+  ],
+  "Custom PC Build": [
+    ["gaming", "Gaming PC"],
+    ["office", "Office PC"],
+    ["edit", "Editing PC"],
+    ["upgrade", "Upgrade"],
+    ["assemble", "Assemble"],
+    ["advice", "Advice"]
+  ],
+  "Printer Services": [
+    ["setup", "Setup"],
+    ["print", "Print quality"],
+    ["jam", "Paper jam"],
+    ["ink", "Ink / toner"],
+    ["error", "Error"],
+    ["amc", "Service"]
+  ],
+  "Wifi Services": [
+    ["wifi", "Slow Wi-Fi"],
+    ["router-setup", "Router setup"],
+    ["extend", "Extend"],
+    ["devices", "Devices"],
+    ["secure", "Security"],
+    ["wifi-repair", "Repair"]
+  ],
+  "AMC Services": [
+    ["amc", "Home AMC"],
+    ["office-amc", "Office AMC"],
+    ["laptop", "Laptop AMC"],
+    ["print", "Printer AMC"],
+    ["cctv-amc", "CCTV AMC"],
+    ["other", "Custom"]
+  ]
+};
+
+function defaultFlowTilesFor(serviceKey) {
+  const rows = DEFAULT_SERVICE_FLOW_TILES[serviceKey] || [
+    ["screen", "Screen"],
+    ["battery", "Battery"],
+    ["heating", "Heating"],
+    ["keyboard", "Keyboard"],
+    ["performance", "Slow PC"],
+    ["other", "Other"]
+  ];
+  return rows.map(([id, name]) =>
+    flowItem(id, name, id, [
+      {
+        id: "book",
+        name: name + " service",
+        price: FLOW_CAT_PRICE[id] || "₹499"
+      }
+    ])
+  );
+}
+
 function ensureServiceFlow(rawKey) {
   const key = resolveServiceFlowKey(rawKey) || String(rawKey || "").trim();
   if (!key) return "";
-  if (serviceFlows[key]) return key;
-  serviceFlows[key] = {
+  if (serviceFlows[key]) {
+    stripGeneralFlowItems(serviceFlows[key]);
+    if (countFlowPackageItems(serviceFlows[key])) return key;
+  }
+  const defaults = SERVICE_BRAND_DEFAULTS[key] || {};
+  serviceFlows[key] = stripGeneralFlowItems({
     title: key,
-    brandLabel: "Select option",
+    brandLabel: defaults.brandLabel || "Select option",
     brands: [],
     sections: [{
-      title: "Popular issues",
-      items: [{
-        id: "general",
-        name: "General",
-        icon: "other",
-        image: FLOW_IMAGES.other,
-        issues: [{ id: "help", name: "Need help with this service" }]
-      }]
+      title: "Popular packages",
+      items: defaultFlowTilesFor(key)
     }]
-  };
+  });
+  const restored = ensureFlowBrands(serviceFlows[key], key);
+  if (restored.length) serviceFlows[key].brands = restored;
   rememberFlowAlias(key, key);
   return key;
 }
@@ -1346,6 +1450,7 @@ function mergeCmsSubServicesIntoFlow(baseFlow, subServices, serviceName) {
 
   subServices.forEach((sub) => {
     if (!sub || !sub.name) return;
+    if (isGeneralFlowTile(sub)) return;
     const iconId = flowIconFromSubName(sub.name);
     const matchIndex =
       indexByKey[aliasKey(iconId)] != null
@@ -1384,8 +1489,8 @@ function mergeCmsSubServicesIntoFlow(baseFlow, subServices, serviceName) {
     }
   });
 
-  flow.sections[0].items = items;
-  return flow;
+  flow.sections[0].items = items.filter((item) => !isGeneralFlowTile(item));
+  return stripGeneralFlowItems(flow);
 }
 
 function hydrateCmsServices() {
@@ -1440,10 +1545,15 @@ function hydrateCmsServices() {
         const restored = ensureFlowBrands(flow, item.name);
         if (restored.length) flow.brands = restored;
       }
+      stripGeneralFlowItems(flow);
+      if (!countFlowPackageItems(flow)) {
+        flow.sections = [{ title: "Popular packages", items: defaultFlowTilesFor(item.name) }];
+      }
       if (!countFlowPackageItems(flow)) return;
       registerServiceFlow(item.name, flow, aliases);
     });
     applyCmsBrandsToFlows();
+    Object.keys(serviceFlows).forEach((key) => stripGeneralFlowItems(serviceFlows[key]));
   } catch (error) {
     console.warn("cms services hydrate failed", error);
   }
@@ -3471,7 +3581,9 @@ function renderServiceFlow() {
       }
       const grid = document.createElement("div");
       grid.className = "flow-grid flow-grid-page";
-      (section.items || []).forEach((cat) => grid.append(renderFlowTile(cat)));
+      (section.items || [])
+        .filter((cat) => !isGeneralFlowTile(cat))
+        .forEach((cat) => grid.append(renderFlowTile(cat)));
       block.append(grid);
       body.append(block);
     });
