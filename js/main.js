@@ -5824,8 +5824,9 @@ export function bootSite() {
       if (open) {
         closeHeaderAccountMenus();
         if (typeof closeHeaderSearch === "function") closeHeaderSearch();
-        placeMobileNav();
+        // Lock first so sticky header does not jump off-screen with body top offset.
         lockNavScroll();
+        placeMobileNav();
       } else {
         unlockNavScroll();
         nav.style.top = "";

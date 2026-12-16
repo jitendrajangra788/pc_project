@@ -13645,8 +13645,16 @@ body.nav-open .book-bar {
     touch-action: none;
   }
 
-  body.nav-open .site-header {
+  /* Keep header visible while body is scroll-locked (position:fixed + negative top). */
+  body.nav-open .site-header,
+  body.nav-scroll-lock .site-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
     z-index: 130;
+    padding-top: max(10px, env(safe-area-inset-top, 0px));
   }
 
   body.nav-open .menu-btn {
