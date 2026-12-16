@@ -1,4 +1,5 @@
 import https from "node:https";
+import sharp from "sharp";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -44,11 +45,36 @@ function fetchWpMedia(relPath) {
   });
 }
 
+async function optimizeImage(body, contentType, maxWidth) {
+  if (!Buffer.isBuffer(body) || body.length < 40_000) {
+    return { body, contentType };
+  }
+  if (!/^image\/(jpeg|jpg|png|webp|gif)/i.test(String(contentType || ""))) {
+    return { body, contentType };
+  }
+  try {
+    const width = Math.min(Math.max(Number(maxWidth) || 960, 320), 1600);
+    const pipeline = sharp(body, { failOn: "none" })
+      .rotate()
+      .resize({ width, withoutEnlargement: true });
+
+    // Prefer WebP for large photos — big PSI win vs multi‑MB PNGs.
+    const out = await pipeline.webp({ quality: 72, effort: 4 }).toBuffer();
+    if (out.length && out.length < body.length) {
+      return { body: out, contentType: "image/webp" };
+    }
+  } catch (error) {
+    console.error("wp-media optimize failed", error?.message || error);
+  }
+  return { body, contentType };
+}
+
 /**
  * Proxy old WordPress media so blog images work on www (Next.js).
+ * Large images are resized/compressed for PageSpeed.
  * /api/wp-media/uploads/2026/06/photo.webp
  */
-export async function GET(_request, context) {
+export async function GET(request, context) {
   const parts = context?.params?.path;
   const segments = Array.isArray(parts) ? parts : parts ? [parts] : [];
   if (!segments.length) {
@@ -59,6 +85,7 @@ export async function GET(_request, context) {
   }
 
   const rel = segments.map((s) => encodeURIComponent(String(s))).join("/");
+  const maxWidth = request?.nextUrl?.searchParams?.get("w") || "960";
 
   try {
     const upstream = await fetchWpMedia(rel);
@@ -68,11 +95,13 @@ export async function GET(_request, context) {
         { status: upstream.status === 404 ? 404 : 502 }
       );
     }
-    return new NextResponse(upstream.body, {
+    const optimized = await optimizeImage(upstream.body, upstream.contentType, maxWidth);
+    return new NextResponse(optimized.body, {
       status: 200,
       headers: {
-        "Content-Type": upstream.contentType,
-        "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"
+        "Content-Type": optimized.contentType,
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "X-Content-Type-Options": "nosniff"
       }
     });
   } catch (error) {

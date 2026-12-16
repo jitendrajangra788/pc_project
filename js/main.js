@@ -6423,11 +6423,19 @@ function initHeroSlider() {
       const on = i === index;
       slide.classList.toggle("is-active", on);
       slide.setAttribute("aria-hidden", on ? "false" : "true");
+      // Keep focusable CTAs out of the a11y tree when the slide is hidden (PSI agentic).
+      if (on) slide.removeAttribute("inert");
+      else slide.setAttribute("inert", "");
+      slide.querySelectorAll("a, button").forEach((el) => {
+        if (on) el.removeAttribute("tabindex");
+        else el.setAttribute("tabindex", "-1");
+      });
     });
     dots.forEach((dot, i) => {
       const on = i === index;
       dot.classList.toggle("is-active", on);
       dot.setAttribute("aria-selected", on ? "true" : "false");
+      dot.setAttribute("tabindex", on ? "0" : "-1");
     });
   };
 
