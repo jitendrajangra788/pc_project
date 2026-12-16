@@ -2353,7 +2353,9 @@ function applyServiceFlowFromPath(pathname, options) {
   renderServiceFlow();
   flowUrlSilent = false;
   if (!serviceFlowDialog.open) showDialog(serviceFlowDialog);
-  // Do not force login modal — guest name/phone on checkout is enough.
+  if (parsed.openAuth && !getCustomerSession()?.phone) {
+    openFlowAuthLayer("book");
+  }
   const label = flowTitleFromState(serviceFlowState);
   if (label) document.title = label + " | SKYPC";
   return true;
@@ -3036,16 +3038,11 @@ async function ensureFlowAuthOtpStatus() {
 
 function requireCustomerThen(action) {
   readFlowModelInput();
-  // Booking continues as guest — login is optional (Neon/login can be down).
-  if (action === "book") {
-    continueFlowBooking();
+  if (getCustomerSession()?.phone) {
+    if (action === "add") addFlowItemToCart();
+    else continueFlowBooking();
     return;
   }
-  if (action === "add") {
-    addFlowItemToCart();
-    return;
-  }
-  if (getCustomerSession()?.phone) return;
   openFlowAuthLayer(action || "book");
 }
 
@@ -3773,7 +3770,7 @@ function renderServiceFlow() {
       lead,
       customer?.phone
         ? "Review cart · next step is payment & confirm"
-        : "Review cart · enter details to continue"
+        : "Review cart · login to continue booking"
     );
     body.replaceChildren();
     const card = document.createElement("div");
@@ -3786,20 +3783,16 @@ function renderServiceFlow() {
     const savingsLabel = totals.visitFee
       ? "Pay after service · no advance on this order"
       : "Add a package to see estimate";
-    const guestNameVal = escapeFlowText(customer?.name || serviceFlowState.guestName || "");
-    const guestPhoneVal = escapeFlowText(
-      String(customer?.phone || serviceFlowState.guestPhone || "").replace(/\D/g, "").slice(-10)
-    );
     const accountHtml = customer?.phone
       ? (
         '<section class="flow-checkout-account is-user">' +
-          '<p class="flow-checkout-kicker">Contact</p>' +
+          '<p class="flow-checkout-kicker">Account</p>' +
           '<div class="flow-checkout-user">' +
             '<div class="flow-account-avatar" aria-hidden="true">' +
               escapeFlowText((customer.name || "U").slice(0, 1).toUpperCase()) +
             "</div>" +
             '<div class="flow-checkout-user-copy">' +
-              "<strong>" + escapeFlowText(customer.name || "Customer") + "</strong>" +
+              "<strong>" + escapeFlowText(customer.name || "Logged in") + "</strong>" +
               "<span>+91 " + escapeFlowText(maskCustomerPhone(customer.phone)) + "</span>" +
             "</div>" +
             '<div class="flow-checkout-user-actions">' +
@@ -3810,30 +3803,22 @@ function renderServiceFlow() {
         "</section>"
       )
       : (
-        '<section class="flow-checkout-account is-guest">' +
-          '<p class="flow-checkout-kicker">Your details</p>' +
-          "<h3>Book without login</h3>" +
-          '<p class="flow-checkout-copy">We will call this number to confirm your visit</p>' +
-          '<div class="flow-guest-fields">' +
-            '<label class="flow-guest-field" for="flowGuestName">' +
-              "<span>Name</span>" +
-              '<input id="flowGuestName" name="guestName" type="text" autocomplete="name" ' +
-                'placeholder="Your name" maxlength="60" value="' + guestNameVal + '">' +
-            "</label>" +
-            '<label class="flow-guest-field" for="flowGuestPhone">' +
-              "<span>Mobile</span>" +
-              '<div class="flow-auth-phone-row">' +
-                '<span class="flow-auth-cc">+91</span>' +
-                '<input id="flowGuestPhone" name="guestPhone" type="tel" inputmode="numeric" ' +
-                  'autocomplete="tel-national" maxlength="10" placeholder="10-digit mobile" value="' +
-                  guestPhoneVal + '">' +
-              "</div>" +
-            "</label>" +
+        '<section class="flow-checkout-account">' +
+          '<div class="flow-checkout-account-top">' +
+            '<span class="flow-checkout-account-badge" aria-hidden="true">' +
+              '<svg viewBox="0 0 24 24" width="18" height="18" fill="none">' +
+                '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" stroke="currentColor" stroke-width="1.8"/>' +
+                '<path d="M5 20.2c1.6-3.2 4-4.8 7-4.8s5.4 1.6 7 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+              "</svg>" +
+            "</span>" +
+            "<div>" +
+              '<p class="flow-checkout-kicker">Account</p>' +
+              "<h3>Login to continue booking</h3>" +
+            "</div>" +
           "</div>" +
-          '<p class="flow-checkout-optional-login">' +
-            'Have an account? <button type="button" data-flow-open-auth="book">Login</button>' +
-            ' · <a href="/account?mode=signup">Sign up</a>' +
-          "</p>" +
+          '<p class="flow-checkout-copy">Use your phone number · cart stays saved</p>' +
+          '<button class="flow-checkout-login" type="button" data-flow-open-auth="book">Login</button>' +
+          '<a class="flow-checkout-signup" href="/account?mode=signup">New here? Sign up</a>' +
         "</section>"
       );
 
@@ -3914,15 +3899,27 @@ function renderServiceFlow() {
       );
     }).join("");
 
-    const couponsHtml =
-      '<button class="flow-checkout-coupons" type="button" data-flow-coupons>' +
-        '<span class="flow-checkout-coupons-ico" aria-hidden="true">%</span>' +
-        "<span>" +
-          "<strong>Coupons and offers</strong>" +
-          "<em>No active coupon · pay after service</em>" +
-        "</span>" +
-        '<span class="flow-checkout-coupons-chev" aria-hidden="true">›</span>' +
-      "</button>";
+    const couponsHtml = customer?.phone
+      ? (
+        '<button class="flow-checkout-coupons" type="button" data-flow-coupons>' +
+          '<span class="flow-checkout-coupons-ico" aria-hidden="true">%</span>' +
+          "<span>" +
+            "<strong>Coupons and offers</strong>" +
+            "<em>No active coupon · pay after service</em>" +
+          "</span>" +
+          '<span class="flow-checkout-coupons-chev" aria-hidden="true">›</span>' +
+        "</button>"
+      )
+      : (
+        '<button class="flow-checkout-coupons" type="button" data-flow-open-auth="book">' +
+          '<span class="flow-checkout-coupons-ico" aria-hidden="true">%</span>' +
+          "<span>" +
+            "<strong>Coupons and offers</strong>" +
+            "<em>Login / Sign up to view offers</em>" +
+          "</span>" +
+          '<span class="flow-checkout-coupons-chev" aria-hidden="true">›</span>' +
+        "</button>"
+      );
 
     card.innerHTML =
       '<div class="flow-checkout-grid">' +
@@ -4743,7 +4740,6 @@ function ensureCartHasPendingSelection() {
 
 function validateFlowCheckoutReady() {
   readFlowModelInput();
-  syncCheckoutGuestFields();
   ensureCartHasPendingSelection();
   const items = serviceFlowState.cart.slice();
   if (!items.length) {
@@ -4751,30 +4747,18 @@ function validateFlowCheckoutReady() {
     return null;
   }
   const customer = getCustomerSession();
-  const name = String(customer?.name || serviceFlowState.guestName || "").trim();
-  const mobile = String(customer?.phone || serviceFlowState.guestPhone || "")
-    .replace(/\D/g, "")
-    .slice(-10);
+  if (!customer?.phone) {
+    openFlowAuthLayer("book");
+    return null;
+  }
+  const name = String(customer.name || serviceFlowState.guestName || "").trim();
   if (name.length < 2) {
-    showFlowToast("Enter your name to continue");
-    const nameInput = serviceFlowDialog?.querySelector("#flowGuestName");
-    if (nameInput) {
-      nameInput.focus();
-      nameInput.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
+    showFlowToast("Complete your name in account, then book");
     return null;
   }
-  if (!/^[6-9]\d{9}$/.test(mobile)) {
-    showFlowToast("Enter a valid 10-digit mobile number");
-    const phoneInput = serviceFlowDialog?.querySelector("#flowGuestPhone");
-    if (phoneInput) {
-      phoneInput.focus();
-      phoneInput.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-    return null;
-  }
+  const mobile = String(customer.phone).replace(/\D/g, "").slice(-10);
   let visit = serviceFlowState.visitLocation || null;
-  if (!visit && customer?.address) {
+  if (!visit && customer.address) {
     visit = {
       plotNo: "",
       streetAddress: customer.address,
@@ -4805,7 +4789,7 @@ function validateFlowCheckoutReady() {
   }
   return {
     items,
-    customer: customer || { name, phone: mobile },
+    customer,
     name,
     mobile,
     visit,
