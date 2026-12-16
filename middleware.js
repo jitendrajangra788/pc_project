@@ -188,10 +188,32 @@ export default async function middleware(req) {
   const partner = handlePartnerHost(req);
   if (partner) return partner;
 
+  const { pathname, search } = req.nextUrl;
+
+  // Uppercase public paths → lowercase (SEO: avoid duplicate URLs).
+  if (
+    pathname !== pathname.toLowerCase() &&
+    !pathname.startsWith("/admin") &&
+    !pathname.startsWith("/api/") &&
+    !pathname.startsWith("/_next")
+  ) {
+    const lower = req.nextUrl.clone();
+    lower.pathname = pathname.toLowerCase();
+    lower.search = search;
+    return NextResponse.redirect(lower, 301);
+  }
+
+  // Trailing slash → no slash (except "/").
+  if (pathname.length > 1 && pathname.endsWith("/")) {
+    const trimmed = req.nextUrl.clone();
+    trimmed.pathname = pathname.replace(/\/+$/, "") || "/";
+    trimmed.search = search;
+    return NextResponse.redirect(trimmed, 308);
+  }
+
   const publicRedirect = await handlePublicRedirects(req);
   if (publicRedirect) return publicRedirect;
 
-  const { pathname } = req.nextUrl;
   if (pathname.startsWith("/admin") || pathname.startsWith("/api/cms")) {
     return adminGuard(req);
   }

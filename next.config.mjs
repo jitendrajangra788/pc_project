@@ -1,7 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  trailingSlash: false,
   allowedDevOrigins: ["127.0.0.1", "localhost"],
+  // Force metadata into <head> for crawlers (Ahrefs, etc.) — not streamed into body.
+  htmlLimitedBots: /.*/,
   // Keep legacy HTML readable from serverless functions on Vercel.
   outputFileTracingIncludes: {
     "/*": [
@@ -25,6 +28,32 @@ const nextConfig = {
           {
             key: "Permissions-Policy",
             value: "geolocation=(self)"
+          },
+          {
+            key: "Content-Security-Policy",
+            value: [
+              "default-src 'self'",
+              "base-uri 'self'",
+              "object-src 'none'",
+              "frame-ancestors 'self'",
+              "form-action 'self' https:",
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://www.google.com https://maps.googleapis.com https://maps.gstatic.com",
+              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+              "font-src 'self' https://fonts.gstatic.com data:",
+              "img-src 'self' data: blob: https:",
+              "connect-src 'self' https: wss:",
+              "frame-src 'self' https://www.googletagmanager.com https://www.google.com https://maps.google.com https://maps.googleapis.com https://www.youtube.com https://www.youtube-nocookie.com",
+              "media-src 'self' https: data: blob:",
+              "worker-src 'self' blob:"
+            ].join("; ")
+          },
+          {
+            key: "X-Content-Type-Options",
+            value: "nosniff"
+          },
+          {
+            key: "Referrer-Policy",
+            value: "strict-origin-when-cross-origin"
           }
         ]
       },
@@ -48,6 +77,15 @@ const nextConfig = {
       },
       {
         source: "/images/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800"
+          }
+        ]
+      },
+      {
+        source: "/favicon.ico",
         headers: [
           {
             key: "Cache-Control",

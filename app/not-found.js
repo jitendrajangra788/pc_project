@@ -1,5 +1,10 @@
 import Link from "next/link";
 
+export const metadata = {
+  title: "Page not found | SKYPC",
+  robots: { index: false, follow: true }
+};
+
 export default function NotFound() {
   return (
     <main style={{ minHeight: "60vh", display: "grid", placeItems: "center", padding: 24, textAlign: "center" }}>

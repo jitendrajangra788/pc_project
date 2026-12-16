@@ -18,19 +18,26 @@ export const viewport = {
 };
 
 export const metadata = {
-  metadataBase: new URL("https://skypc.in"),
+  metadataBase: new URL("https://www.skypc.in"),
   title: {
     default: "SKYPC | Laptop & Computer Repair Jaipur",
     template: "%s"
   },
   description:
     "Doorstep laptop repair, computer service, CCTV installation, printer repair and computer AMC in Durgapura, Jaipur.",
-  icons: { icon: "/images/logo.png?v=4" },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/images/logo.png", type: "image/png" }
+    ],
+    shortcut: "/favicon.ico",
+    apple: "/images/logo.png"
+  },
   openGraph: {
     type: "website",
     locale: "en_IN",
     siteName: "SKYPC",
-    images: [{ url: "/images/laptop-repair.jpg?v=4" }]
+    images: [{ url: "/images/laptop-repair.jpg?v=4", width: 1200, height: 630 }]
   },
   twitter: {
     card: "summary_large_image"

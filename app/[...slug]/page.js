@@ -1,7 +1,9 @@
+import { notFound } from "next/navigation";
 import SiteFrame from "../../components/SiteFrame";
 import { safeReadLegacy } from "../../lib/legacy";
 import { applyHomepageToHtml } from "../../lib/homepage";
 import { pageMetadata } from "../../lib/seo";
+import { isServiceFlowPath } from "../../lib/service-flow-path";
 import {
   getCachedPublishedCategories,
   getCachedPublishedHome,
@@ -15,18 +17,28 @@ export const revalidate = 300;
 
 /**
  * Catch-all for service-flow deep links (/laptop-repair/screen/dell, …).
- * Keeps the homepage shell so Next.js soft-nav does not fall back to `/`.
+ * Unknown paths must 404 — previously they returned homepage HTML with 200.
  */
-export async function generateMetadata() {
+export async function generateMetadata({ params }) {
+  const { slug } = await params;
+  if (!isServiceFlowPath(slug)) {
+    return pageMetadata({
+      title: "Page not found | SKYPC",
+      description: "This page is not available.",
+      path: "/",
+      noIndex: true
+    });
+  }
+
   try {
     const legacy = safeReadLegacy("index.html");
     return pageMetadata({
       title: legacy.title,
       description: legacy.description,
-      path: "/",
+      path: `/${(slug || []).map(encodeURIComponent).join("/")}`,
       noIndex: true
     });
-  } catch (error) {
+  } catch {
     return pageMetadata({
       title: "SKYPC",
       description: "Doorstep laptop and computer repair in Jaipur.",
@@ -36,7 +48,10 @@ export async function generateMetadata() {
   }
 }
 
-export default async function FlowShellPage() {
+export default async function FlowShellPage({ params }) {
+  const { slug } = await params;
+  if (!isServiceFlowPath(slug)) notFound();
+
   const legacy = safeReadLegacy("index.html");
   try {
     const [home, services, categories, brands] = await Promise.all([
