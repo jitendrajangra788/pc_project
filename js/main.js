@@ -1901,6 +1901,7 @@ const FLOW_SLUG_TO_SERVICE = Object.fromEntries(
 
 const FLOW_RESERVED_SEGMENTS = new Set([
   "admin", "api", "book", "services", "about", "contact", "faqs", "amc", "blog",
+  "privacy", "terms", "refund",
   "partner", "coming-soon", "login", "account", "images", "favicon.ico", "robots.txt",
   "sitemap.xml", "_next", "media", "all-services"
 ]);
