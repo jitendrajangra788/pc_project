@@ -57,6 +57,7 @@ export default function SiteFrame({ html, kind }) {
   return (
     <div
       ref={ref}
+      className="site-frame"
       suppressHydrationWarning
       data-html-hash={String(markup.length)}
       dangerouslySetInnerHTML={{ __html: markup }}
