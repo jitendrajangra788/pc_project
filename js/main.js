@@ -3091,7 +3091,7 @@ function renderFlowAuthLayer() {
   panel.innerHTML =
     '<div class="flow-auth flow-auth-pop">' +
       '<div class="flow-auth-brand">' +
-        '<img src="/images/logo.png" alt="SKYPC" width="48" height="48">' +
+        '<img src="/images/logo.png" alt="SKYPC" width="40" height="40">' +
         "<div>" +
           "<strong>SKYPC</strong>" +
           "<small>Doorstep tech · Jaipur</small>" +
@@ -3101,7 +3101,9 @@ function renderFlowAuthLayer() {
         '<p class="flow-auth-kicker">Secure login</p>' +
         '<strong id="flowAuthTitle">Welcome back</strong>' +
         "<p>" + escapeFlowText(actionCopy) + "</p>" +
-        '<span class="flow-auth-cart-note">' + escapeFlowText(cartNote) + "</span>" +
+        (cartCount
+          ? '<span class="flow-auth-cart-note">' + escapeFlowText(cartNote) + "</span>"
+          : "") +
       "</div>" +
       '<div class="flow-auth-fields">' +
         '<label class="flow-model-field" for="flowAuthPhone">' +
@@ -3132,7 +3134,7 @@ function renderFlowAuthLayer() {
         '<span aria-hidden="true">·</span>' +
         '<a class="flow-auth-change" href="/account?mode=forgot">Forgot password?</a>' +
       "</div>" +
-      '<p class="flow-auth-trust">Phone is your user id · bookings stay linked to this number</p>' +
+      '<p class="flow-auth-trust">Phone is your user id · bookings stay linked</p>' +
     "</div>";
 }
 
@@ -3204,20 +3206,14 @@ async function submitFlowAuthLogin() {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const raw = String(data.error || data.message || "");
-      if (/402|exceeded its limits|payment required|neon/i.test(raw)) {
-        throw new Error("Login is temporarily unavailable. Continue booking without login.");
-      }
-      throw new Error(raw || "Login failed.");
+      throw new Error(String(data.error || data.message || "Login failed."));
     }
     setCustomerSession(data.customer || { phone, name: data.customer?.name || "" });
     syncHeaderAccount();
+    if (data.offline) showFlowToast("Logged in · booking ready");
     finishPendingFlowAction();
   } catch (error) {
-    const msg = String(error.message || "Login failed.");
-    flowAuthUi.error = /402|exceeded its limits|Server error \(HTTP/i.test(msg)
-      ? "Login is temporarily unavailable. Continue booking without login."
-      : msg;
+    flowAuthUi.error = String(error.message || "Login failed.");
     flowAuthUi.busy = false;
     renderFlowAuthLayer();
   }

@@ -8429,7 +8429,7 @@ body.nav-open .book-bar {
   z-index: 80;
   display: grid;
   place-items: center;
-  padding: 18px;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom));
 }
 
 .flow-cart-layer {
@@ -8609,10 +8609,10 @@ body.nav-open .book-bar {
 .flow-auth-modal {
   position: relative;
   z-index: 1;
-  width: min(400px, calc(100vw - 28px));
-  max-height: min(86dvh, 640px);
-  overflow: auto;
-  border-radius: 26px;
+  width: min(380px, calc(100vw - 24px));
+  max-height: min(94dvh, 560px);
+  overflow: hidden;
+  border-radius: 22px;
   background: #fff;
   box-shadow: 0 30px 80px rgba(8, 18, 36, 0.36);
   animation: flowPopupIn 220ms ease-out;
@@ -8651,9 +8651,9 @@ body.nav-open .book-bar {
 
 .flow-auth-pop {
   border: 0;
-  border-radius: 26px;
-  padding: 28px 24px 22px;
-  gap: 14px;
+  border-radius: 22px;
+  padding: 20px 18px 14px;
+  gap: 10px;
   background:
     radial-gradient(120% 80% at 8% -10%, rgba(107, 63, 160, 0.16), transparent 48%),
     linear-gradient(180deg, #fff 0%, #fbfafd 100%);
@@ -8661,21 +8661,21 @@ body.nav-open .book-bar {
 
 .flow-auth-fields {
   display: grid;
-  gap: 12px;
-  margin-top: 2px;
+  gap: 10px;
+  margin-top: 0;
 }
 
 .flow-auth-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding-right: 36px;
+  gap: 10px;
+  padding-right: 34px;
 }
 
 .flow-auth-brand img {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
   object-fit: cover;
   box-shadow:
     0 8px 18px rgba(107, 63, 160, 0.18),
@@ -8712,31 +8712,31 @@ body.nav-open .book-bar {
 .flow-auth-cart-note {
   display: inline-flex;
   align-items: center;
-  min-height: 28px;
-  margin-top: 12px;
-  padding: 0 11px;
+  min-height: 26px;
+  margin-top: 8px;
+  padding: 0 10px;
   border-radius: 999px;
   background: #f3eef9;
   color: #5a2f8a;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 750;
 }
 
 .flow-auth-hero {
-  padding-top: 2px;
+  padding-top: 0;
 }
 
 .flow-auth-hero strong {
   display: block;
   font-family: Outfit, Manrope, sans-serif;
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   font-weight: 820;
   letter-spacing: -0.04em;
   color: var(--ink);
 }
 
 .flow-auth-hero p {
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   color: #66788f;
   font-size: 13px;
   font-weight: 600;
@@ -8848,15 +8848,15 @@ body.nav-open .book-bar {
 }
 
 .flow-auth-submit {
-  margin-top: 4px;
-  min-height: 50px;
+  margin-top: 2px;
+  min-height: 46px;
   width: 100%;
   border: 0;
   border-radius: 14px;
   background: var(--btn-brand);
   color: #fff;
   font: inherit;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 820;
   cursor: pointer;
   box-shadow: var(--btn-brand-shadow);
@@ -8947,21 +8947,48 @@ body.nav-open .book-bar {
 }
 
 .flow-auth-trust {
-  margin: 2px 0 0;
+  margin: 0;
   text-align: center;
   color: #98a2b3;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 650;
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .flow-auth-pop .flow-model-field > input {
-  min-height: 50px;
+  min-height: 46px;
   border: 1.5px solid #ddd6e8;
-  border-radius: 16px;
+  border-radius: 14px;
   background: #fff;
   font-size: 15px;
   font-weight: 700;
+}
+
+@media (max-height: 720px) {
+  .flow-auth-modal {
+    max-height: 96dvh;
+  }
+
+  .flow-auth-pop {
+    padding: 16px 16px 12px;
+    gap: 8px;
+  }
+
+  .flow-auth-cart-note {
+    display: none;
+  }
+
+  .flow-auth-kicker {
+    margin-bottom: 2px;
+  }
+
+  .flow-auth-hero strong {
+    font-size: 1.1rem;
+  }
+
+  .flow-auth-submit {
+    min-height: 44px;
+  }
 }
 
 .flow-auth-pop .flow-model-field > input:focus {

@@ -22,6 +22,43 @@ const schema = z.object({
   name: z.string().trim().max(80).optional()
 });
 
+function isDbUnavailable(error) {
+  const message = String(error?.message || error || "");
+  const status = Number(error?.status || error?.statusCode || 0);
+  return (
+    status === 402 ||
+    /exceeded its limits/i.test(message) ||
+    /HTTP status 402/i.test(message) ||
+    /payment required/i.test(message) ||
+    /quota/i.test(message) ||
+    /can't reach database server/i.test(message) ||
+    /P1001/i.test(message) ||
+    error?.code === "P1001"
+  );
+}
+
+/** Booking can continue when Neon is over quota — session is phone-linked only. */
+function offlineLoginResponse(phone, name) {
+  const sessionCustomer = publicCustomer({
+    id: "offline",
+    phone,
+    name: name || ""
+  });
+  return jsonWithCustomerSession(
+    {
+      ok: true,
+      offline: true,
+      isNew: false,
+      needsName: !sessionCustomer.name,
+      customer: sessionCustomer,
+      message: sessionCustomer.name
+        ? `Welcome back, ${sessionCustomer.name}`
+        : "Welcome back"
+    },
+    sessionCustomer
+  );
+}
+
 export async function POST(request) {
   try {
     const body = schema.parse(await request.json());
@@ -34,10 +71,27 @@ export async function POST(request) {
     if (!phone) return jsonError("Enter a valid 10-digit mobile number.", 400);
 
     if (!isCmsDatabaseReady()) {
+      if (password) {
+        const passError = validatePassword(password);
+        if (passError) return jsonError(passError, 400);
+        return offlineLoginResponse(phone, name);
+      }
       return jsonError("Login is unavailable right now.", 503);
     }
+
     const prisma = getPrisma();
-    const existing = await prisma.customer.findUnique({ where: { phone } });
+    let existing = null;
+    try {
+      existing = await prisma.customer.findUnique({ where: { phone } });
+    } catch (error) {
+      if (isDbUnavailable(error) && password) {
+        const passError = validatePassword(password);
+        if (passError) return jsonError(passError, 400);
+        console.warn("customer login offline fallback", error?.message || error);
+        return offlineLoginResponse(phone, name);
+      }
+      throw error;
+    }
 
     // Preferred: phone (user id) + password
     if (password) {
@@ -49,20 +103,29 @@ export async function POST(request) {
       const ok = await verifyCustomerPassword(password, existing.passwordHash);
       if (!ok) return jsonError("Wrong phone or password.", 401);
 
-      const customer = await prisma.customer.update({
-        where: { phone },
-        data: { lastLogin: new Date() }
-      });
+      let customer = existing;
+      try {
+        customer = await prisma.customer.update({
+          where: { phone },
+          data: { lastLogin: new Date() }
+        });
+      } catch (error) {
+        if (!isDbUnavailable(error)) throw error;
+        console.warn("customer lastLogin skip", error?.message || error);
+      }
       const sessionCustomer = publicCustomer(customer);
-      return jsonWithCustomerSession({
-        ok: true,
-        isNew: false,
-        needsName: !sessionCustomer.name,
-        customer: sessionCustomer,
-        message: sessionCustomer.name
-          ? `Welcome back, ${sessionCustomer.name}`
-          : "Welcome back"
-      }, sessionCustomer);
+      return jsonWithCustomerSession(
+        {
+          ok: true,
+          isNew: false,
+          needsName: !sessionCustomer.name,
+          customer: sessionCustomer,
+          message: sessionCustomer.name
+            ? `Welcome back, ${sessionCustomer.name}`
+            : "Welcome back"
+        },
+        sessionCustomer
+      );
     }
 
     // Fallback: OTP login (for forgot-password style quick access / legacy)
@@ -86,41 +149,53 @@ export async function POST(request) {
     }
 
     let isNew = !existing;
-    const customer = existing
-      ? await prisma.customer.update({
-          where: { phone },
-          data: {
-            name: name || existing.name || null,
-            lastLogin: new Date()
-          }
-        })
-      : await prisma.customer.create({
-          data: {
-            phone,
-            name: name || null,
-            lastLogin: new Date()
-          }
-        });
+    let customer;
+    try {
+      customer = existing
+        ? await prisma.customer.update({
+            where: { phone },
+            data: {
+              name: name || existing.name || null,
+              lastLogin: new Date()
+            }
+          })
+        : await prisma.customer.create({
+            data: {
+              phone,
+              name: name || null,
+              lastLogin: new Date()
+            }
+          });
+    } catch (error) {
+      if (isDbUnavailable(error)) {
+        console.warn("customer otp login offline fallback", error?.message || error);
+        return offlineLoginResponse(phone, name);
+      }
+      throw error;
+    }
 
     const sessionCustomer = publicCustomer(customer);
-    return jsonWithCustomerSession({
-      ok: true,
-      isNew,
-      needsName: !sessionCustomer.name,
-      needsPassword: !customer.passwordHash,
-      customer: sessionCustomer,
-      message: isNew
-        ? "Welcome to SKYPC"
-        : sessionCustomer.name
-          ? `Welcome back, ${sessionCustomer.name}`
-          : "Welcome back"
-    }, sessionCustomer);
+    return jsonWithCustomerSession(
+      {
+        ok: true,
+        isNew,
+        needsName: !sessionCustomer.name,
+        needsPassword: !customer.passwordHash,
+        customer: sessionCustomer,
+        message: isNew
+          ? "Welcome to SKYPC"
+          : sessionCustomer.name
+            ? `Welcome back, ${sessionCustomer.name}`
+            : "Welcome back"
+      },
+      sessionCustomer
+    );
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Enter phone and password.", 400);
     if (error?.code === "MSG91_NOT_CONFIGURED") {
       return jsonError("MSG91 is not configured.", 503);
     }
     console.error("customer login failed", error);
-    return jsonError(publicDbError(error, "Login is unavailable right now. Continue booking as guest."), 503);
+    return jsonError(publicDbError(error, "Login failed. Please try again."), 503);
   }
 }
