@@ -83,7 +83,21 @@ export default async function RootLayout({ children }) {
             <link rel="dns-prefetch" href="https://wa.me" />
           </>
         ) : (
-          <TrackingScripts />
+          <>
+            <link
+              rel="preload"
+              as="image"
+              href="/images/laptop-repair.jpg?v=4"
+              fetchPriority="high"
+            />
+            <link
+              rel="preload"
+              as="image"
+              href="/images/cat-macbook.jpg?v=4"
+              fetchPriority="high"
+            />
+            <TrackingScripts />
+          </>
         )}
       </head>
       <body>

@@ -51,7 +51,8 @@ export async function generateMetadata() {
 export default async function HomePage() {
   const legacy = safeReadLegacy("index.html");
   try {
-    await ensureLegacyBlogPostsImported();
+    // Do not block first HTML on one-time import — improves TTFB / LCP.
+    void ensureLegacyBlogPostsImported();
     const [home, services, categories, blogCards, banners, reviews, brands] = await Promise.all([
       getCachedPublishedHome(),
       getCachedHomepageServices(),

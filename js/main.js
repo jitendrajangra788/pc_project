@@ -6389,7 +6389,7 @@ function ensureServiceLoop(grid) {
   cards.forEach((card) => {
     const clone = card.cloneNode(true);
     clone.dataset.clone = "1";
-    clone.setAttribute("aria-hidden", "true");
+    // Use inert only (not aria-hidden) so focusable children do not fail a11y tree audits.
     clone.setAttribute("inert", "");
     clone.querySelectorAll("a, button, input, select, textarea, [tabindex]").forEach((el) => {
       el.setAttribute("tabindex", "-1");
@@ -6426,8 +6426,8 @@ function initHeroSlider() {
     slides.forEach((slide, i) => {
       const on = i === index;
       slide.classList.toggle("is-active", on);
-      slide.setAttribute("aria-hidden", on ? "false" : "true");
-      // Keep focusable CTAs out of the a11y tree when the slide is hidden (PSI agentic).
+      // Prefer inert over aria-hidden so CTAs never sit under aria-hidden (PSI agentic).
+      slide.removeAttribute("aria-hidden");
       if (on) slide.removeAttribute("inert");
       else slide.setAttribute("inert", "");
       slide.querySelectorAll("a, button").forEach((el) => {
