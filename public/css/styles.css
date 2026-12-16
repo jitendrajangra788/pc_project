@@ -5987,6 +5987,51 @@ body.has-flow-page .wa-float {
   line-height: 1.35;
 }
 
+.flow-checkout-account.is-guest h3 {
+  margin-top: 2px;
+}
+
+.flow-guest-fields {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.flow-guest-field {
+  display: grid;
+  gap: 6px;
+}
+
+.flow-guest-field > span {
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.flow-guest-field > input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #d7dde8;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.flow-guest-field > input:focus {
+  outline: 2px solid rgba(107, 63, 160, 0.28);
+  border-color: #a78bcf;
+}
+
+.flow-guest-field .flow-auth-phone-row {
+  margin: 0;
+}
+
 .flow-checkout-login {
   width: 100%;
   margin-top: 10px;
@@ -6694,44 +6739,232 @@ body.has-flow-page .wa-float {
   margin-top: 4px;
 }
 
-.flow-pay-gateway {
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--checkout-line, #e8e8ec);
-  background: #fff;
-  box-shadow: var(--checkout-card-shadow, 0 1px 2px rgba(16, 24, 40, 0.04));
+/* —— Razorpay on-page host (stays under checkout iframe) —— */
+.skypc-rzp-host {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background:
+    radial-gradient(900px 420px at 12% 0%, rgba(107, 63, 160, 0.18), transparent 55%),
+    linear-gradient(165deg, #120c22 0%, #2a1b4d 45%, #3d2a6e 100%);
 }
 
-.flow-pay-gateway h3 {
-  margin: 0;
+.skypc-rzp-host[hidden] {
+  display: none !important;
+}
+
+body.has-rzp-host {
+  overflow: hidden;
+}
+
+.skypc-rzp-host-card {
+  width: min(420px, 100%);
+  padding: 28px 24px 22px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.28);
+  text-align: center;
+}
+
+.skypc-rzp-host-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.skypc-rzp-host-brand img {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 6px 16px rgba(107, 63, 160, 0.2);
+}
+
+.skypc-rzp-host-brand strong {
+  display: block;
   font-family: Outfit, Manrope, sans-serif;
   font-size: 1.05rem;
-  font-weight: 780;
-  letter-spacing: -0.03em;
-  color: var(--ink);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #111827;
+  text-align: left;
 }
 
-.flow-pay-gateway .flow-checkout-copy {
-  margin-top: 4px;
-  font-size: 12.5px;
+.skypc-rzp-host-brand span {
+  display: block;
+  margin-top: 1px;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 650;
+  text-align: left;
+}
+
+.skypc-rzp-host-kicker {
+  margin: 0;
+  color: #6b3fa0;
+  font-size: 11.5px;
+  font-weight: 780;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.skypc-rzp-host-card h2 {
+  margin: 8px 0 0;
+  font-family: Outfit, Manrope, sans-serif;
+  font-size: clamp(1.8rem, 5vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #111827;
+}
+
+.skypc-rzp-host-copy {
+  margin: 8px 0 0;
+  color: #6b7280;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.skypc-rzp-host-loader {
+  display: flex;
+  justify-content: center;
+  margin: 22px 0 12px;
+}
+
+.skypc-rzp-host-loader span {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid #eadff8;
+  border-top-color: #6b3fa0;
+  animation: skypcRzpSpin 0.8s linear infinite;
+}
+
+@keyframes skypcRzpSpin {
+  to { transform: rotate(360deg); }
+}
+
+.skypc-rzp-host-note {
+  margin: 0;
+  color: #9ca3af;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+/* —— Payment step: clean Urban-style checkout —— */
+.flow-modal.is-payment .flow-sheet,
+.flow-modal.is-payment .flow-body {
+  background: #f3f4f7;
+}
+
+.flow-modal.is-payment .flow-body {
+  padding-bottom: 96px;
+}
+
+.flow-payment {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 8px 0 20px;
+}
+
+.flow-pay-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.flow-pay-panel,
+.flow-pay-aside-card {
+  background: #fff;
+  border: 1px solid #e6e8ee;
+  border-radius: 16px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+}
+
+.flow-pay-panel {
+  padding: 18px 18px 16px;
+}
+
+.flow-pay-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #eef0f4;
+}
+
+.flow-pay-panel-head h3 {
+  margin: 0;
+  font-family: Outfit, Manrope, sans-serif;
+  font-size: 1.2rem;
+  font-weight: 780;
+  letter-spacing: -0.03em;
+  color: #111827;
+}
+
+.flow-pay-panel-head p {
+  margin: 4px 0 0;
+  color: #6b7280;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.flow-pay-user-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 12px 6px 6px;
+  border-radius: 999px;
+  background: #f6f7fb;
+  border: 1px solid #e8eaf0;
+}
+
+.flow-pay-user-pill .flow-account-avatar {
+  width: 34px;
+  height: 34px;
+  font-size: 13px;
+}
+
+.flow-pay-user-pill strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 750;
+  color: #111827;
+  line-height: 1.2;
+}
+
+.flow-pay-user-pill em {
+  display: block;
+  margin-top: 1px;
+  color: #6b7280;
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 650;
 }
 
 .flow-pay-methods {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 10px;
+  grid-template-columns: 1fr;
+  gap: 10px;
 }
 
 .flow-pay-method {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto;
-  gap: 8px;
-  align-items: start;
+  grid-template-columns: 44px minmax(0, 1fr) auto 20px;
+  gap: 10px 12px;
+  align-items: center;
   width: 100%;
-  min-height: 0;
-  padding: 10px 11px;
-  border-radius: 10px;
+  padding: 14px;
+  border-radius: 14px;
   border: 1.5px solid #e5e7eb;
   background: #fff;
   text-align: left;
@@ -6740,28 +6973,86 @@ body.has-flow-page .wa-float {
   transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
 }
 
+.flow-pay-method:hover {
+  border-color: #c4b5e0;
+  background: #fcfbff;
+}
+
+.flow-pay-method-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #f3edff;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.flow-pay-method-ico::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 20px;
+  height: 20px;
+  background: center / contain no-repeat;
+}
+
+.flow-pay-method-rzp .flow-pay-method-ico {
+  background: #111827;
+}
+
+.flow-pay-method-rzp .flow-pay-method-ico::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4 8.5h16M4 12h10M4 15.5h7' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='17.5' cy='15.5' r='2.5' fill='%23fff'/%3E%3C/svg%3E");
+}
+
+.flow-pay-method-later .flow-pay-method-ico::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Ccircle cx='12' cy='12' r='8' stroke='%236b3fa0' stroke-width='2'/%3E%3Cpath d='M12 8v4.2l2.4 1.4' stroke='%236b3fa0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.flow-pay-method-copy { min-width: 0; }
+
 .flow-pay-method strong {
   display: block;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 760;
-  line-height: 1.25;
+  color: #111827;
+  font-size: 15px;
+  font-weight: 780;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 .flow-pay-method em {
   display: block;
-  margin-top: 2px;
+  margin-top: 3px;
   color: #6b7280;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-style: normal;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.35;
+}
+
+.flow-pay-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.flow-pay-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid #e8eaf0;
+  background: #f7f8fb;
+  color: #4b5563;
+  font-size: 10.5px;
+  font-weight: 720;
 }
 
 .flow-pay-method-radio {
-  width: 16px;
-  height: 16px;
-  margin-top: 2px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   border: 2px solid #cbd5e1;
   box-shadow: inset 0 0 0 3px #fff;
@@ -6771,7 +7062,7 @@ body.has-flow-page .wa-float {
 .flow-pay-method.is-selected {
   border-color: #6b3fa0;
   background: #faf7ff;
-  box-shadow: 0 0 0 2px rgba(107, 63, 160, 0.12);
+  box-shadow: 0 0 0 3px rgba(107, 63, 160, 0.1);
 }
 
 .flow-pay-method.is-selected .flow-pay-method-radio {
@@ -6780,44 +7071,215 @@ body.has-flow-page .wa-float {
 }
 
 .flow-pay-method-badge {
-  padding: 2px 7px;
+  padding: 3px 8px;
   border-radius: 999px;
-  background: #efe7ff;
-  color: #6b3fa0;
+  background: #111827;
+  color: #fff;
   font-size: 10px;
   font-weight: 780;
   align-self: start;
 }
 
+.flow-pay-method.is-selected .flow-pay-method-badge {
+  background: #6b3fa0;
+}
+
 .flow-pay-secure {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 10px;
-  margin-top: 10px;
+  gap: 8px 14px;
+  margin-top: 14px;
   color: #6b7280;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
 }
 
-@media (min-width: 641px) {
-  .flow-modal.is-payment .flow-checkout-amount-bar > div {
-    display: none;
-  }
+.flow-pay-secure span::before {
+  content: "✓ ";
+  color: #16a34a;
+  font-weight: 800;
 }
 
-@media (max-width: 720px) {
-  .flow-pay-methods {
+.flow-pay-aside {
+  position: sticky;
+  top: 10px;
+}
+
+.flow-pay-aside-card {
+  padding: 16px;
+}
+
+.flow-pay-aside-card h3 {
+  margin: 0 0 12px;
+  font-family: Outfit, Manrope, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 780;
+  letter-spacing: -0.02em;
+  color: #111827;
+}
+
+.flow-pay-lines {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #eef0f4;
+}
+
+.flow-pay-line {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.flow-pay-line strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 750;
+  color: #111827;
+  line-height: 1.25;
+}
+
+.flow-pay-line em {
+  display: block;
+  margin-top: 2px;
+  color: #6b7280;
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.flow-pay-line span {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 750;
+  color: #111827;
+}
+
+.flow-pay-empty {
+  margin: 0;
+  color: #9ca3af;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.flow-pay-total-box {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 10px 0 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f7f2ff;
+  border: 1px solid #eadff8;
+}
+
+.flow-pay-total-box span {
+  color: #6b3fa0;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.flow-pay-total-box strong {
+  font-family: Outfit, Manrope, sans-serif;
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #1f1238;
+}
+
+.flow-pay-aside-card .flow-checkout-pay-cta {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 12px 24px rgba(107, 63, 160, 0.22);
+}
+
+.flow-pay-side-note {
+  margin: 10px 0 0;
+  color: #8b93a3;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.flow-pay-mobile-bar {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .flow-pay-shell {
     grid-template-columns: 1fr;
-    gap: 6px;
+  }
+
+  .flow-pay-aside {
+    position: static;
+  }
+
+  .flow-pay-panel-head {
+    flex-direction: column;
+  }
+
+  .flow-pay-user-pill {
+    width: 100%;
   }
 
   .flow-pay-method {
-    padding: 9px 10px;
-    align-items: center;
+    grid-template-columns: 40px minmax(0, 1fr) 18px;
+    gap: 8px 10px;
   }
 
-  .flow-pay-method-radio {
-    margin-top: 0;
+  .flow-pay-method-badge {
+    display: none;
+  }
+
+  .flow-pay-aside-card .flow-checkout-pay-cta {
+    display: none;
+  }
+
+  .flow-pay-mobile-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-items: center;
+    padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 255, 255, 0.96);
+    border-top: 1px solid #e6e8ee;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 -10px 28px rgba(15, 23, 42, 0.08);
+  }
+
+  .flow-pay-mobile-bar span {
+    display: block;
+    color: #6b7280;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .flow-pay-mobile-bar strong {
+    display: block;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #111827;
+  }
+
+  .flow-pay-mobile-bar .flow-checkout-pay-cta {
+    min-width: 148px;
+    min-height: 46px;
+    border-radius: 12px;
+    font-weight: 800;
   }
 }
 

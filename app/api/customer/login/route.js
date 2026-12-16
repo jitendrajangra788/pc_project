@@ -121,6 +121,6 @@ export async function POST(request) {
       return jsonError("MSG91 is not configured.", 503);
     }
     console.error("customer login failed", error);
-    return jsonError(error.message || "Login failed", 500);
+    return jsonError(publicDbError(error, "Login is unavailable right now. Continue booking as guest."), 503);
   }
 }

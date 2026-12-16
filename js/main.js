@@ -2353,9 +2353,7 @@ function applyServiceFlowFromPath(pathname, options) {
   renderServiceFlow();
   flowUrlSilent = false;
   if (!serviceFlowDialog.open) showDialog(serviceFlowDialog);
-  if (parsed.openAuth && !getCustomerSession()?.phone) {
-    openFlowAuthLayer("book");
-  }
+  // Do not force login modal — guest name/phone on checkout is enough.
   const label = flowTitleFromState(serviceFlowState);
   if (label) document.title = label + " | SKYPC";
   return true;
@@ -3038,12 +3036,17 @@ async function ensureFlowAuthOtpStatus() {
 
 function requireCustomerThen(action) {
   readFlowModelInput();
-  if (getCustomerSession()?.phone) {
-    if (action === "add") addFlowItemToCart();
-    else continueFlowBooking();
+  // Booking continues as guest — login is optional (Neon/login can be down).
+  if (action === "book") {
+    continueFlowBooking();
     return;
   }
-  openFlowAuthLayer(action);
+  if (action === "add") {
+    addFlowItemToCart();
+    return;
+  }
+  if (getCustomerSession()?.phone) return;
+  openFlowAuthLayer(action || "book");
 }
 
 function openFlowAuthLayer(action) {
@@ -3202,13 +3205,22 @@ async function submitFlowAuthLogin() {
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ phone, password })
     });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Login failed.");
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const raw = String(data.error || data.message || "");
+      if (/402|exceeded its limits|payment required|neon/i.test(raw)) {
+        throw new Error("Login is temporarily unavailable. Continue booking without login.");
+      }
+      throw new Error(raw || "Login failed.");
+    }
     setCustomerSession(data.customer || { phone, name: data.customer?.name || "" });
     syncHeaderAccount();
     finishPendingFlowAction();
   } catch (error) {
-    flowAuthUi.error = error.message || "Login failed.";
+    const msg = String(error.message || "Login failed.");
+    flowAuthUi.error = /402|exceeded its limits|Server error \(HTTP/i.test(msg)
+      ? "Login is temporarily unavailable. Continue booking without login."
+      : msg;
     flowAuthUi.busy = false;
     renderFlowAuthLayer();
   }
@@ -3482,10 +3494,11 @@ function renderServiceFlow() {
     const entry = booking.entry || {};
     const totals = booking.totals || {};
     const payLabel = paymentMethodLabel(booking.paymentMethod || serviceFlowState.paymentMethod);
+    const paidOnline = Boolean(booking.paidOnline);
     const bookingCode = booking.savedId
       ? String(booking.savedId).slice(-8).toUpperCase()
       : String(entry.id || Date.now()).slice(-8).toUpperCase();
-    title.textContent = "Booking confirmed";
+    title.textContent = paidOnline ? "Payment successful" : "Booking confirmed";
     setFlowLead(lead, "You will get a call from SKYPC to confirm the visit time");
     body.replaceChildren();
     const done = document.createElement("div");
@@ -3494,8 +3507,12 @@ function renderServiceFlow() {
       '<div class="flow-book-done-hero" aria-hidden="true">' +
         '<span class="flow-book-done-check">✓</span>' +
       "</div>" +
-      "<h3>Booking confirmed</h3>" +
-      '<p class="flow-book-done-lead">Your service request is placed. Our team will call you shortly to confirm the slot.</p>' +
+      "<h3>" + (paidOnline ? "Payment received" : "Booking confirmed") + "</h3>" +
+      '<p class="flow-book-done-lead">' +
+        (paidOnline
+          ? "Razorpay payment is confirmed. Our team will call you shortly to confirm the slot."
+          : "Your service request is placed. Our team will call you shortly to confirm the slot.") +
+      "</p>" +
       '<section class="flow-book-done-card">' +
         '<p class="flow-checkout-kicker">Booking summary</p>' +
         '<div class="flow-book-done-code"><span>Booking ID</span><strong>' +
@@ -3509,7 +3526,7 @@ function renderServiceFlow() {
           ? "<div><span>Location</span><strong>" + escapeFlowText(entry.area) + "</strong></div>"
           : "") +
         "<div><span>Payment mode</span><strong>" + escapeFlowText(payLabel) + "</strong></div>" +
-        "<div><span>Amount to pay</span><strong>" +
+        "<div><span>" + (paidOnline ? "Amount paid" : "Amount to pay") + "</span><strong>" +
           escapeFlowText(formatFlowRupee(totals.payTotal || 0)) +
         "</strong></div>" +
         (booking.saveError
@@ -3521,14 +3538,22 @@ function renderServiceFlow() {
         "<ul>" +
           "<li>SKYPC will call to confirm your visit</li>" +
           "<li>Technician reaches your address</li>" +
-          "<li>Pay after service via " + escapeFlowText(payLabel) + "</li>" +
+          "<li>" +
+            (paidOnline
+              ? "Online fee received · extras (if any) after on-site check"
+              : "Pay after service via " + escapeFlowText(payLabel)) +
+          "</li>" +
         "</ul>" +
       "</div>" +
       '<div class="flow-book-done-actions">' +
         '<a class="flow-book-done-close is-primary" href="/account/orders">View my bookings</a>' +
         '<button class="flow-book-done-close" type="button" data-flow-done-close>Done</button>' +
       "</div>" +
-      '<p class="flow-book-done-note">No advance paid online · final amount after on-site check</p>';
+      '<p class="flow-book-done-note">' +
+        (paidOnline
+          ? "Paid securely via Razorpay · any extra parts confirmed on visit"
+          : "No advance paid online · final amount after on-site check") +
+      "</p>";
     body.append(done);
   } else if (serviceFlowState.step === "payment") {
     renderFlowPaymentStep(dialog, flow, title, lead, body);
@@ -3729,50 +3754,11 @@ function renderServiceFlow() {
       "<span>Skip brand — continue to confirm</span>";
     body.append(skip);
   } else if (serviceFlowState.step === "auth") {
-    const customerAction = pendingFlowAction === "book" ? "book this visit" : "add this service";
-    title.textContent = "Login to continue";
-    setFlowLead(lead, "Phone is your user id · password login to " + customerAction);
-    body.replaceChildren();
-    const panel = document.createElement("div");
-    panel.className = "flow-auth";
-    const phoneValue = escapeFlowText(flowAuthUi.phone || "");
-    const passwordValue = escapeFlowText(flowAuthUi.password || "");
-    panel.innerHTML =
-      '<div class="flow-auth-hero">' +
-        '<p class="flow-auth-kicker">Secure login</p>' +
-        "<strong>Welcome back</strong>" +
-        "<p>Login with phone + password. New here? Create account first.</p>" +
-      "</div>" +
-      '<div class="flow-auth-fields">' +
-        '<label class="flow-model-field" for="flowAuthPhone">' +
-          '<span class="flow-model-label">Phone number <em>User id</em></span>' +
-          '<div class="flow-auth-phone-row">' +
-            '<span class="flow-auth-cc">+91</span>' +
-            '<input id="flowAuthPhone" type="tel" inputmode="numeric" maxlength="10" ' +
-              'placeholder="" value="' + phoneValue + '" autocomplete="tel" aria-label="10-digit mobile number">' +
-          "</div>" +
-        "</label>" +
-        '<label class="flow-model-field" for="flowAuthPassword">' +
-          '<span class="flow-model-label">Password</span>' +
-          '<div class="flow-auth-pass-row">' +
-            '<input id="flowAuthPassword" type="password" autocomplete="current-password" ' +
-              'placeholder="" value="' + passwordValue + '" aria-label="Password">' +
-            '<button class="flow-auth-eye" type="button" data-flow-auth-eye aria-label="Show password">Show</button>' +
-          "</div>" +
-        "</label>" +
-      "</div>" +
-      (flowAuthUi.status ? '<p class="flow-auth-status">' + escapeFlowText(flowAuthUi.status) + "</p>" : "") +
-      (flowAuthUi.error ? '<p class="flow-auth-error">' + escapeFlowText(flowAuthUi.error) + "</p>" : "") +
-      '<button class="flow-btn-add flow-auth-submit" type="button" data-flow-auth-submit ' +
-        (flowAuthUi.busy ? "disabled " : "") + ">" +
-        (flowAuthUi.busy ? "Please wait…" : "Login & continue") +
-      "</button>" +
-      '<div class="flow-auth-secondary">' +
-        '<a class="flow-auth-change" href="/account?mode=signup">Create account</a>' +
-        '<a class="flow-auth-change" href="/account?mode=forgot">Forgot password?</a>' +
-      "</div>" +
-      '<p class="flow-model-hint">Signup asks name, phone, email, address and password.</p>';
-    body.append(panel);
+    // Booking no longer uses a full-page login step — bounce to guest checkout.
+    serviceFlowState.step = "confirm";
+    closeFlowAuthLayer();
+    renderServiceFlow();
+    return;
   } else if (serviceFlowState.step === "confirm") {
     const cat = serviceFlowState.category || {};
     const issue = enrichFlowIssue(
@@ -3787,7 +3773,7 @@ function renderServiceFlow() {
       lead,
       customer?.phone
         ? "Review cart · next step is payment & confirm"
-        : "Review cart · continue opens login if needed"
+        : "Review cart · enter details to continue"
     );
     body.replaceChildren();
     const card = document.createElement("div");
@@ -3800,16 +3786,20 @@ function renderServiceFlow() {
     const savingsLabel = totals.visitFee
       ? "Pay after service · no advance on this order"
       : "Add a package to see estimate";
+    const guestNameVal = escapeFlowText(customer?.name || serviceFlowState.guestName || "");
+    const guestPhoneVal = escapeFlowText(
+      String(customer?.phone || serviceFlowState.guestPhone || "").replace(/\D/g, "").slice(-10)
+    );
     const accountHtml = customer?.phone
       ? (
         '<section class="flow-checkout-account is-user">' +
-          '<p class="flow-checkout-kicker">Account</p>' +
+          '<p class="flow-checkout-kicker">Contact</p>' +
           '<div class="flow-checkout-user">' +
             '<div class="flow-account-avatar" aria-hidden="true">' +
               escapeFlowText((customer.name || "U").slice(0, 1).toUpperCase()) +
             "</div>" +
             '<div class="flow-checkout-user-copy">' +
-              "<strong>" + escapeFlowText(customer.name || "Logged in") + "</strong>" +
+              "<strong>" + escapeFlowText(customer.name || "Customer") + "</strong>" +
               "<span>+91 " + escapeFlowText(maskCustomerPhone(customer.phone)) + "</span>" +
             "</div>" +
             '<div class="flow-checkout-user-actions">' +
@@ -3820,22 +3810,30 @@ function renderServiceFlow() {
         "</section>"
       )
       : (
-        '<section class="flow-checkout-account">' +
-          '<div class="flow-checkout-account-top">' +
-            '<span class="flow-checkout-account-badge" aria-hidden="true">' +
-              '<svg viewBox="0 0 24 24" width="18" height="18" fill="none">' +
-                '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" stroke="currentColor" stroke-width="1.8"/>' +
-                '<path d="M5 20.2c1.6-3.2 4-4.8 7-4.8s5.4 1.6 7 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
-              "</svg>" +
-            "</span>" +
-            "<div>" +
-              '<p class="flow-checkout-kicker">Account</p>' +
-              "<h3>Login to continue booking</h3>" +
-            "</div>" +
+        '<section class="flow-checkout-account is-guest">' +
+          '<p class="flow-checkout-kicker">Your details</p>' +
+          "<h3>Book without login</h3>" +
+          '<p class="flow-checkout-copy">We will call this number to confirm your visit</p>' +
+          '<div class="flow-guest-fields">' +
+            '<label class="flow-guest-field" for="flowGuestName">' +
+              "<span>Name</span>" +
+              '<input id="flowGuestName" name="guestName" type="text" autocomplete="name" ' +
+                'placeholder="Your name" maxlength="60" value="' + guestNameVal + '">' +
+            "</label>" +
+            '<label class="flow-guest-field" for="flowGuestPhone">' +
+              "<span>Mobile</span>" +
+              '<div class="flow-auth-phone-row">' +
+                '<span class="flow-auth-cc">+91</span>' +
+                '<input id="flowGuestPhone" name="guestPhone" type="tel" inputmode="numeric" ' +
+                  'autocomplete="tel-national" maxlength="10" placeholder="10-digit mobile" value="' +
+                  guestPhoneVal + '">' +
+              "</div>" +
+            "</label>" +
           "</div>" +
-          '<p class="flow-checkout-copy">Use your phone number · cart stays saved</p>' +
-          '<button class="flow-checkout-login" type="button" data-flow-open-auth="book">Login</button>' +
-          '<a class="flow-checkout-signup" href="/account?mode=signup">New here? Sign up</a>' +
+          '<p class="flow-checkout-optional-login">' +
+            'Have an account? <button type="button" data-flow-open-auth="book">Login</button>' +
+            ' · <a href="/account?mode=signup">Sign up</a>' +
+          "</p>" +
         "</section>"
       );
 
@@ -3916,27 +3914,15 @@ function renderServiceFlow() {
       );
     }).join("");
 
-    const couponsHtml = customer?.phone
-      ? (
-        '<button class="flow-checkout-coupons" type="button" data-flow-coupons>' +
-          '<span class="flow-checkout-coupons-ico" aria-hidden="true">%</span>' +
-          "<span>" +
-            "<strong>Coupons and offers</strong>" +
-            "<em>No active coupon · pay after service</em>" +
-          "</span>" +
-          '<span class="flow-checkout-coupons-chev" aria-hidden="true">›</span>' +
-        "</button>"
-      )
-      : (
-        '<button class="flow-checkout-coupons" type="button" data-flow-open-auth="book">' +
-          '<span class="flow-checkout-coupons-ico" aria-hidden="true">%</span>' +
-          "<span>" +
-            "<strong>Coupons and offers</strong>" +
-            "<em>Login / Sign up to view offers</em>" +
-          "</span>" +
-          '<span class="flow-checkout-coupons-chev" aria-hidden="true">›</span>' +
-        "</button>"
-      );
+    const couponsHtml =
+      '<button class="flow-checkout-coupons" type="button" data-flow-coupons>' +
+        '<span class="flow-checkout-coupons-ico" aria-hidden="true">%</span>' +
+        "<span>" +
+          "<strong>Coupons and offers</strong>" +
+          "<em>No active coupon · pay after service</em>" +
+        "</span>" +
+        '<span class="flow-checkout-coupons-chev" aria-hidden="true">›</span>' +
+      "</button>";
 
     card.innerHTML =
       '<div class="flow-checkout-grid">' +
@@ -4220,146 +4206,405 @@ function maybeAutoDetectFlowVisitLocation() {
   ask(true);
 }
 
+let flowPaymentConfig = null;
+let flowPaymentConfigPromise = null;
+
+function isOnlinePayMethod(method) {
+  const key = String(method || "");
+  return key === "online" || key === "upi" || key === "card";
+}
+
 function paymentMethodLabel(method) {
   const key = String(method || "after_service");
-  if (key === "upi") return "UPI after service";
-  if (key === "card") return "Card after service";
+  if (key === "online") return "Pay online (Razorpay)";
+  if (key === "upi") return flowPaymentConfig?.enabled ? "UPI (Razorpay)" : "UPI after service";
+  if (key === "card") return flowPaymentConfig?.enabled ? "Card (Razorpay)" : "Card after service";
   if (key === "cash") return "Cash on visit";
   return "Pay after service";
 }
 
+async function loadFlowPaymentConfig(force) {
+  if (!force && flowPaymentConfig) return flowPaymentConfig;
+  if (!force && flowPaymentConfigPromise) return flowPaymentConfigPromise;
+  flowPaymentConfigPromise = fetch("/api/payments/config", {
+    headers: { Accept: "application/json" },
+    credentials: "same-origin"
+  })
+    .then(async (response) => {
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Payment config failed");
+      flowPaymentConfig = {
+        enabled: Boolean(data.enabled && data.keyId),
+        keyId: data.keyId || "",
+        testMode: data.testMode !== false,
+        provider: data.provider || "razorpay"
+      };
+      return flowPaymentConfig;
+    })
+    .catch((error) => {
+      console.warn("payment config", error);
+      flowPaymentConfig = { enabled: false, keyId: "", testMode: true, provider: "razorpay" };
+      return flowPaymentConfig;
+    })
+    .finally(() => {
+      flowPaymentConfigPromise = null;
+    });
+  return flowPaymentConfigPromise;
+}
+
+function loadRazorpayCheckoutScript() {
+  if (window.Razorpay) return Promise.resolve(window.Razorpay);
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector('script[data-skypc-razorpay="1"]');
+    if (existing) {
+      existing.addEventListener("load", () => resolve(window.Razorpay), { once: true });
+      existing.addEventListener("error", () => reject(new Error("Razorpay script failed")), { once: true });
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.dataset.skypcRazorpay = "1";
+    script.onload = () => resolve(window.Razorpay);
+    script.onerror = () =>
+      reject(new Error("Could not load Razorpay checkout. Allow checkout.razorpay.com in CSP / ad-blockers."));
+    document.head.appendChild(script);
+  });
+}
+
+function ensureRazorpayPageHost(meta) {
+  let host = document.getElementById("skypcRzpHost");
+  if (!host) {
+    host = document.createElement("div");
+    host.id = "skypcRzpHost";
+    host.className = "skypc-rzp-host";
+    host.setAttribute("role", "dialog");
+    host.setAttribute("aria-modal", "true");
+    host.setAttribute("aria-label", "Secure payment");
+    document.body.appendChild(host);
+  }
+  const amountLabel = meta?.amountLabel || "";
+  const name = meta?.name || "SKYPC customer";
+  const phone = meta?.phone || "";
+  host.innerHTML =
+    '<div class="skypc-rzp-host-card">' +
+      '<div class="skypc-rzp-host-brand">' +
+        '<img src="/images/logo.png?v=4" width="48" height="48" alt="SKYPC">' +
+        "<div>" +
+          "<strong>SKYPC</strong>" +
+          "<span>Secure checkout</span>" +
+        "</div>" +
+      "</div>" +
+      '<p class="skypc-rzp-host-kicker">Complete payment on this page</p>' +
+      "<h2>" + escapeFlowText(amountLabel || "Pay securely") + "</h2>" +
+      '<p class="skypc-rzp-host-copy">' +
+        escapeFlowText(name) +
+        (phone ? " · +91 " + escapeFlowText(maskCustomerPhone(phone)) : "") +
+      "</p>" +
+      '<div class="skypc-rzp-host-loader" aria-hidden="true"><span></span></div>' +
+      '<p class="skypc-rzp-host-note">UPI · Cards · Netbanking · Wallets via Razorpay</p>' +
+    "</div>";
+  host.hidden = false;
+  document.body.classList.add("has-rzp-host");
+  return host;
+}
+
+function hideRazorpayPageHost() {
+  const host = document.getElementById("skypcRzpHost");
+  if (host) host.hidden = true;
+  document.body.classList.remove("has-rzp-host");
+}
+
+function pauseFlowDialogForOverlay(meta) {
+  const dialog = ensureServiceFlowDialog();
+  ensureRazorpayPageHost(meta || {});
+  if (!dialog?.open) {
+    return () => {
+      hideRazorpayPageHost();
+    };
+  }
+  dialog.dataset.rzpPause = "1";
+  try {
+    dialog.close();
+  } catch (error) {
+    delete dialog.dataset.rzpPause;
+    hideRazorpayPageHost();
+    return () => {};
+  }
+  return () => {
+    hideRazorpayPageHost();
+    const next = ensureServiceFlowDialog();
+    delete next.dataset.rzpPause;
+    if (!next.open) {
+      try {
+        showDialog(next);
+      } catch (error) {
+        /* ignore */
+      }
+    }
+    try {
+      renderServiceFlow();
+    } catch (error) {
+      /* ignore */
+    }
+  };
+}
+
+function openRazorpayCheckout(options, hostMeta) {
+  return new Promise(async (resolve, reject) => {
+    const restoreFlow = pauseFlowDialogForOverlay(hostMeta);
+    let settled = false;
+    const finish = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      // Let Razorpay tear down its iframe before restoring our modal top-layer.
+      window.setTimeout(() => {
+        restoreFlow();
+        fn(value);
+      }, 120);
+    };
+    try {
+      const RazorpayCtor = await loadRazorpayCheckoutScript();
+      if (!RazorpayCtor) {
+        finish(reject, new Error("Razorpay is unavailable"));
+        return;
+      }
+      const rzp = new RazorpayCtor({
+        ...options,
+        image: options.image || "/images/logo.png?v=4",
+        theme: {
+          color: "#6b3fa0",
+          ...(options.theme || {})
+        },
+        modal: {
+          confirm_close: true,
+          escape: true,
+          backdropclose: false,
+          ondismiss() {
+            finish(reject, new Error("Payment cancelled"));
+          },
+          ...(options.modal || {})
+        },
+        handler(response) {
+          finish(resolve, response);
+        }
+      });
+      rzp.on("payment.failed", (response) => {
+        const msg =
+          response?.error?.description ||
+          response?.error?.reason ||
+          "Payment failed";
+        finish(reject, new Error(msg));
+      });
+      // Open on top of our branded payment page (same tab / same page).
+      rzp.open();
+    } catch (error) {
+      finish(reject, error instanceof Error ? error : new Error(String(error || "Payment failed")));
+    }
+  });
+}
+
 function renderFlowPaymentStep(dialog, flow, title, lead, body) {
+  syncCheckoutGuestFields();
+  closeFlowAuthLayer();
   const customer = getCustomerSession();
+  const payName = String(customer?.name || serviceFlowState.guestName || "Guest").trim() || "Guest";
+  const payPhone = String(customer?.phone || serviceFlowState.guestPhone || "")
+    .replace(/\D/g, "")
+    .slice(-10);
   const lineItems = serviceFlowState.cart.slice();
   const totals = checkoutTotals(lineItems);
-  const method = serviceFlowState.paymentMethod || "after_service";
+  const onlineOn = Boolean(flowPaymentConfig?.enabled);
+  let method = serviceFlowState.paymentMethod || (onlineOn ? "online" : "after_service");
+  // Collapse legacy UPI/card picks into one Razorpay online rail.
+  if (onlineOn && (method === "upi" || method === "card")) method = "online";
+  if (!onlineOn && isOnlinePayMethod(method)) method = "after_service";
+  if (!method) method = onlineOn ? "online" : "after_service";
+  serviceFlowState.paymentMethod = method;
   title.textContent = "Payment";
-  setFlowLead(lead, "Urban-style checkout · no online advance · confirm to place booking");
+  setFlowLead(
+    lead,
+    onlineOn
+      ? "Pay securely with Razorpay · or pay after the visit"
+      : "Choose how you will pay on the visit"
+  );
   body.replaceChildren();
   const card = document.createElement("div");
   card.className = "flow-confirm flow-checkout flow-payment";
-  const methods = [
-    {
-      id: "after_service",
-      title: "Pay after service",
-      hint: "Recommended · pay technician after work is done",
-      badge: "Best"
-    },
-    {
-      id: "upi",
-      title: "UPI",
-      hint: "GPay / PhonePe / Paytm after visit",
-      badge: ""
-    },
-    {
-      id: "card",
-      title: "Credit / Debit card",
-      hint: "Card payment after on-site confirmation",
-      badge: ""
-    },
-    {
-      id: "cash",
-      title: "Cash",
-      hint: "Pay cash to technician on visit",
-      badge: ""
-    }
-  ];
+
+  const methods = onlineOn
+    ? [
+        {
+          id: "online",
+          icon: "rzp",
+          title: "Pay online",
+          hint: "UPI, cards & wallets · secured by Razorpay",
+          chips: ["UPI", "GPay", "PhonePe", "Cards"],
+          badge: "Recommended"
+        },
+        {
+          id: "after_service",
+          icon: "later",
+          title: "Pay after service",
+          hint: "Book now · pay the technician after the visit",
+          chips: ["Cash", "UPI on visit"],
+          badge: ""
+        }
+      ]
+    : [
+        {
+          id: "after_service",
+          icon: "later",
+          title: "Pay after service",
+          hint: "Book now · pay after on-site check",
+          chips: ["Cash", "UPI"],
+          badge: "Recommended"
+        }
+      ];
+
   const methodHtml = methods
     .map((item) => {
       const selected = method === item.id;
+      const chips = (item.chips || [])
+        .map((chip) => '<span class="flow-pay-chip">' + escapeFlowText(chip) + "</span>")
+        .join("");
       return (
-        '<button type="button" class="flow-pay-method' +
+        '<button type="button" class="flow-pay-method flow-pay-method-' +
+          item.icon +
           (selected ? " is-selected" : "") +
           '" data-flow-pay-method="' +
           item.id +
           '" aria-pressed="' +
           (selected ? "true" : "false") +
           '">' +
-          '<span class="flow-pay-method-radio" aria-hidden="true"></span>' +
-          "<span>" +
+          '<span class="flow-pay-method-ico" aria-hidden="true"></span>' +
+          '<span class="flow-pay-method-copy">' +
             "<strong>" +
             escapeFlowText(item.title) +
             "</strong>" +
             "<em>" +
             escapeFlowText(item.hint) +
             "</em>" +
+            (chips ? '<span class="flow-pay-chips">' + chips + "</span>" : "") +
           "</span>" +
           (item.badge
             ? '<span class="flow-pay-method-badge">' + escapeFlowText(item.badge) + "</span>"
             : "") +
+          '<span class="flow-pay-method-radio" aria-hidden="true"></span>' +
         "</button>"
       );
     })
     .join("");
 
+  const payingOnline = isOnlinePayMethod(method) && onlineOn;
+  const totalLabel = payingOnline ? "Amount payable" : "Amount due later";
+  const barLabel = payingOnline ? "To pay" : "To pay later";
+  const ctaLabel = payingOnline
+    ? flowCheckoutBusy
+      ? "Opening Razorpay…"
+      : "Pay " + formatFlowRupee(totals.payTotal)
+    : flowCheckoutBusy
+      ? "Placing booking…"
+      : "Confirm booking";
+
+  const lineHtml = lineItems
+    .slice(0, 4)
+    .map((item) => {
+      const meta = [item.category, item.brand].filter(Boolean).join(" · ");
+      return (
+        '<div class="flow-pay-line">' +
+          "<div>" +
+            "<strong>" + escapeFlowText(item.issue || "Service") + "</strong>" +
+            (meta ? "<em>" + escapeFlowText(meta) + "</em>" : "") +
+          "</div>" +
+          "<span>" + escapeFlowText(item.price || formatFlowRupee(parseFlowPrice(item.price))) + "</span>" +
+        "</div>"
+      );
+    })
+    .join("");
+
   card.innerHTML =
-    '<div class="flow-checkout-grid">' +
-      '<div class="flow-checkout-main">' +
-        '<section class="flow-checkout-account is-user">' +
-          '<p class="flow-checkout-kicker">Paying as</p>' +
-          '<div class="flow-checkout-user">' +
-            '<div class="flow-account-avatar" aria-hidden="true">' +
-              escapeFlowText(((customer && customer.name) || "U").slice(0, 1).toUpperCase()) +
+    '<div class="flow-pay-shell">' +
+      '<section class="flow-pay-panel">' +
+        '<header class="flow-pay-panel-head">' +
+          "<div>" +
+            "<h3>Payment method</h3>" +
+            "<p>" +
+              escapeFlowText(
+                onlineOn
+                  ? "Select how you want to pay for this booking"
+                  : "Book now — pay after the visit"
+              ) +
+            "</p>" +
+          "</div>" +
+          '<div class="flow-pay-user-pill">' +
+            '<span class="flow-account-avatar" aria-hidden="true">' +
+              escapeFlowText(payName.slice(0, 1).toUpperCase()) +
+            "</span>" +
+            "<div>" +
+              "<strong>" + escapeFlowText(payName) + "</strong>" +
+              "<em>+91 " + escapeFlowText(payPhone ? maskCustomerPhone(payPhone) : "—") + "</em>" +
             "</div>" +
-            '<div class="flow-checkout-user-copy">' +
-              "<strong>" + escapeFlowText((customer && customer.name) || "Customer") + "</strong>" +
-              "<span>+91 " +
-                escapeFlowText(maskCustomerPhone((customer && customer.phone) || "")) +
-              "</span>" +
-            "</div>" +
           "</div>" +
-        "</section>" +
-        '<section class="flow-pay-gateway">' +
-          '<p class="flow-checkout-kicker">Payment</p>' +
-          "<h3>How do you want to pay?</h3>" +
-          '<p class="flow-checkout-copy">No online charge · pay after on-site check</p>' +
-          '<div class="flow-pay-methods" role="listbox" aria-label="Payment methods">' +
-            methodHtml +
+        "</header>" +
+        '<div class="flow-pay-methods" role="listbox" aria-label="Payment methods">' +
+          methodHtml +
+        "</div>" +
+        '<div class="flow-pay-secure" aria-hidden="true">' +
+          "<span>Secure checkout</span>" +
+          (onlineOn ? "<span>Razorpay</span>" : "<span>No advance</span>") +
+          "<span>Jaipur doorstep</span>" +
+        "</div>" +
+      "</section>" +
+      '<aside class="flow-pay-aside" aria-label="Payment summary">' +
+        '<div class="flow-pay-aside-card" id="flowPayBreakup">' +
+          "<h3>Booking summary</h3>" +
+          '<div class="flow-pay-lines">' +
+            (lineHtml || '<p class="flow-pay-empty">No services selected</p>') +
           "</div>" +
-          '<div class="flow-pay-secure" aria-hidden="true">' +
-            "<span>✓ Secure</span>" +
-            "<span>✓ No advance</span>" +
-            "<span>✓ Pay later</span>" +
-          "</div>" +
-        "</section>" +
-      "</div>" +
-      '<aside class="flow-checkout-side" aria-label="Payment summary">' +
-        '<section class="flow-checkout-pay" id="flowPayBreakup">' +
-          '<p class="flow-checkout-kicker">Payment summary</p>' +
           '<div class="flow-checkout-pay-row">' +
             "<span>Item total</span>" +
             "<strong>" + escapeFlowText(formatFlowRupee(totals.itemTotal)) + "</strong>" +
           "</div>" +
           '<div class="flow-checkout-pay-row">' +
-            "<span>Taxes and Fee</span>" +
+            "<span>Visit fee</span>" +
             "<strong>" + escapeFlowText(formatFlowRupee(totals.visitFee)) + "</strong>" +
           "</div>" +
-          '<div class="flow-checkout-pay-row is-total">' +
-            "<span>Amount to pay later</span>" +
-            "<strong>" + escapeFlowText(formatFlowRupee(totals.payTotal)) + "</strong>" +
-          "</div>" +
-          '<p class="flow-checkout-pay-note">Selected · ' +
-            escapeFlowText(paymentMethodLabel(method)) +
-            "</p>" +
-        "</section>" +
-        '<div class="flow-checkout-amount-bar">' +
-          "<div>" +
-            "<span>To pay later</span>" +
+          '<div class="flow-pay-total-box">' +
+            "<span>" + escapeFlowText(totalLabel) + "</span>" +
             "<strong>" + escapeFlowText(formatFlowRupee(totals.payTotal)) + "</strong>" +
           "</div>" +
           '<button class="flow-checkout-pay-cta" type="button" data-flow-confirm-booking' +
             (flowCheckoutBusy || !lineItems.length ? " disabled" : "") + ">" +
-            (flowCheckoutBusy ? "Placing request…" : "Confirm booking") +
+            escapeFlowText(ctaLabel) +
           "</button>" +
-        "</div>" +
-        '<div class="flow-confirm-trust" aria-hidden="true">' +
-          "<span>✓ Admin entry</span>" +
-          "<span>✓ Call confirm</span>" +
-          "<span>✓ Pay later</span>" +
+          '<p class="flow-pay-side-note">' +
+            escapeFlowText(
+              payingOnline
+                ? "Opens Razorpay · UPI / card / wallets"
+                : "No charge now · pay after service"
+            ) +
+          "</p>" +
         "</div>" +
       "</aside>" +
+    "</div>" +
+    '<div class="flow-pay-mobile-bar" aria-hidden="false">' +
+      "<div>" +
+        "<span>" + escapeFlowText(barLabel) + "</span>" +
+        "<strong>" + escapeFlowText(formatFlowRupee(totals.payTotal)) + "</strong>" +
+      "</div>" +
+      '<button class="flow-checkout-pay-cta" type="button" data-flow-confirm-booking' +
+        (flowCheckoutBusy || !lineItems.length ? " disabled" : "") + ">" +
+        escapeFlowText(ctaLabel) +
+      "</button>" +
     "</div>";
   body.append(card);
+
+  if (!flowPaymentConfig) {
+    loadFlowPaymentConfig().then(() => {
+      if (serviceFlowState.step === "payment") renderServiceFlow();
+    });
+  }
 }
 
 function currentFlowCartItem() {
@@ -4498,6 +4743,7 @@ function ensureCartHasPendingSelection() {
 
 function validateFlowCheckoutReady() {
   readFlowModelInput();
+  syncCheckoutGuestFields();
   ensureCartHasPendingSelection();
   const items = serviceFlowState.cart.slice();
   if (!items.length) {
@@ -4505,17 +4751,30 @@ function validateFlowCheckoutReady() {
     return null;
   }
   const customer = getCustomerSession();
-  if (!customer?.phone) {
-    openFlowAuthLayer("book");
+  const name = String(customer?.name || serviceFlowState.guestName || "").trim();
+  const mobile = String(customer?.phone || serviceFlowState.guestPhone || "")
+    .replace(/\D/g, "")
+    .slice(-10);
+  if (name.length < 2) {
+    showFlowToast("Enter your name to continue");
+    const nameInput = serviceFlowDialog?.querySelector("#flowGuestName");
+    if (nameInput) {
+      nameInput.focus();
+      nameInput.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
     return null;
   }
-  const name = String(customer.name || serviceFlowState.guestName || "").trim();
-  if (name.length < 2) {
-    showFlowToast("Complete your name in account, then book");
+  if (!/^[6-9]\d{9}$/.test(mobile)) {
+    showFlowToast("Enter a valid 10-digit mobile number");
+    const phoneInput = serviceFlowDialog?.querySelector("#flowGuestPhone");
+    if (phoneInput) {
+      phoneInput.focus();
+      phoneInput.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
     return null;
   }
   let visit = serviceFlowState.visitLocation || null;
-  if (!visit && customer.address) {
+  if (!visit && customer?.address) {
     visit = {
       plotNo: "",
       streetAddress: customer.address,
@@ -4546,21 +4805,88 @@ function validateFlowCheckoutReady() {
   }
   return {
     items,
-    customer,
+    customer: customer || { name, phone: mobile },
     name,
-    mobile: String(customer.phone).replace(/\D/g, "").slice(-10),
+    mobile,
     visit,
     areaValue: /\bjaipur\b/i.test(areaValue) ? areaValue : areaValue + ", Jaipur"
   };
 }
 
 function continueFlowBooking() {
+  closeFlowAuthLayer();
   const ready = validateFlowCheckoutReady();
-  if (!ready) return;
-  if (!serviceFlowState.paymentMethod) serviceFlowState.paymentMethod = "after_service";
-  serviceFlowState.step = "payment";
+  if (!ready) {
+    if (serviceFlowState.step !== "confirm") {
+      serviceFlowState.step = "confirm";
+      renderServiceFlow();
+    }
+    return;
+  }
+  loadFlowPaymentConfig().then((config) => {
+    if (!serviceFlowState.paymentMethod) {
+      serviceFlowState.paymentMethod = config?.enabled ? "online" : "after_service";
+    }
+    serviceFlowState.step = "payment";
+    renderServiceFlow();
+    showFlowToast(
+      config?.enabled ? "Pay online with Razorpay · or pay after service" : "Choose payment · then confirm booking"
+    );
+  });
+}
+
+function buildFlowBookingEntry(ready, payMethod, planOverride) {
+  const { items, name, mobile, visit, areaValue } = ready;
+  const primary = items[0];
+  const issueText = items
+    .map((item) => {
+      const bits = [item.issue];
+      if (item.brand) bits.push(item.brand);
+      if (item.model) bits.push(item.model);
+      const bit = bits.join(" · ");
+      return item.price ? bit + " · from " + item.price : bit;
+    })
+    .join("; ");
+  return {
+    id: Date.now(),
+    name,
+    mobile,
+    service: primary.service || serviceFlows[serviceFlowState.serviceKey]?.title || "Service",
+    device: [primary.category, primary.brand, primary.model].filter(Boolean).join(" · ") || "Device",
+    area: areaValue,
+    lat: visit?.lat ?? null,
+    lng: visit?.lng ?? null,
+    issue: issueText,
+    plan: planOverride || paymentMethodLabel(payMethod),
+    status: "new",
+    t: Date.now()
+  };
+}
+
+function finishFlowBookingSuccess({ entry, items, totals, payMethod, saved, saveError, paidOnline }) {
+  serviceFlowState.lastBooking = {
+    entry,
+    items,
+    totals,
+    paymentMethod: payMethod,
+    paidOnline: Boolean(paidOnline),
+    savedId: saved?.id || entry.serverId || "",
+    saveError: saveError || ""
+  };
+  serviceFlowState.cart = [];
+  serviceFlowState.issue = null;
+  serviceFlowState.brand = null;
+  serviceFlowState.model = "";
+  serviceFlowState.step = "done";
+  flowCheckoutBusy = false;
   renderServiceFlow();
-  showFlowToast("Choose payment · then confirm booking");
+  showFlowToast(paidOnline ? "Payment received · booking confirmed" : "Booking confirmed");
+  trackClick("book");
+  try {
+    refreshHeaderOpenOrders();
+  } catch (error) {
+    /* ignore */
+  }
 }
 
 async function submitFlowCheckoutBooking() {
@@ -4574,41 +4900,131 @@ async function submitFlowCheckoutBooking() {
     return;
   }
 
-  const { items, customer, name, mobile, visit, areaValue } = ready;
-  const primary = items[0];
-  const issueText = items
-    .map((item) => {
-      const bits = [item.issue];
-      if (item.brand) bits.push(item.brand);
-      if (item.model) bits.push(item.model);
-      const bit = bits.join(" · ");
-      return item.price ? bit + " · from " + item.price : bit;
-    })
-    .join("; ");
+  const { items, name, mobile } = ready;
   const totals = checkoutTotals(items);
   const payMethod = serviceFlowState.paymentMethod || "after_service";
-  const entry = {
-    id: Date.now(),
-    name,
-    mobile,
-    service: primary.service || (serviceFlows[serviceFlowState.serviceKey]?.title) || "Service",
-    device: [primary.category, primary.brand, primary.model].filter(Boolean).join(" · ") || "Device",
-    area: areaValue,
-    lat: visit?.lat ?? null,
-    lng: visit?.lng ?? null,
-    issue: issueText,
-    plan: paymentMethodLabel(payMethod),
-    status: "new",
-    t: Date.now()
-  };
+  const config = await loadFlowPaymentConfig();
+  const useRazorpay = Boolean(config?.enabled && isOnlinePayMethod(payMethod));
+
   flowCheckoutBusy = true;
   renderServiceFlow();
 
-  // Unlock in the confirm tap gesture so the later booking chime can play.
   import("./notify-sound.js")
     .then((mod) => mod.unlockNotifySound?.())
     .catch(() => {});
 
+  if (useRazorpay) {
+    try {
+      if (totals.payTotal < 1) throw new Error("Amount must be at least ₹1");
+      const orderRes = await fetch("/api/payments/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          amount: totals.payTotal,
+          method: payMethod === "after_service" ? "online" : payMethod,
+          customerName: name,
+          customerPhone: mobile,
+          service: items[0]?.service || serviceFlows[serviceFlowState.serviceKey]?.title || "SKYPC booking"
+        })
+      });
+      const orderData = await orderRes.json().catch(() => ({}));
+      if (!orderRes.ok) throw new Error(orderData.error || "Could not start Razorpay");
+
+      const checkoutPayload = {
+        key: orderData.keyId || config.keyId,
+        amount: orderData.amount,
+        currency: orderData.currency || "INR",
+        name: "SKYPC",
+        description: items[0]?.issue || items[0]?.service || "Service booking",
+        order_id: orderData.orderId,
+        image: "/images/logo.png?v=4",
+        prefill: {
+          name,
+          contact: mobile
+        },
+        notes: {
+          service: items[0]?.service || "",
+          method: payMethod
+        },
+        remember_customer: true,
+        theme: { color: "#6b3fa0" }
+      };
+
+      const rzpResult = await openRazorpayCheckout(checkoutPayload, {
+        amountLabel: formatFlowRupee(totals.payTotal),
+        name,
+        phone: mobile
+      });
+      const entry = buildFlowBookingEntry(ready, payMethod);
+      const verifyRes = await fetch("/api/payments/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          razorpay_order_id: rzpResult.razorpay_order_id,
+          razorpay_payment_id: rzpResult.razorpay_payment_id,
+          razorpay_signature: rzpResult.razorpay_signature,
+          method: payMethod === "after_service" ? "online" : payMethod,
+          amount: totals.payTotal,
+          booking: {
+            name: entry.name,
+            mobile: entry.mobile,
+            service: entry.service,
+            device: entry.device,
+            area: entry.area,
+            lat: entry.lat,
+            lng: entry.lng,
+            issue: entry.issue,
+            plan: entry.plan
+          }
+        })
+      });
+      const verifyData = await verifyRes.json().catch(() => ({}));
+      if (!verifyRes.ok) throw new Error(verifyData.error || "Payment verify failed");
+
+      if (verifyData.item?.id) {
+        entry.serverId = verifyData.item.id;
+        entry.plan = verifyData.item.plan || entry.plan;
+        entry.status = verifyData.item.status || "NEW";
+        try {
+          const list = readStore(BOOK_KEY, []);
+          const rows = Array.isArray(list) ? list : [];
+          rows.unshift(entry);
+          writeStore(BOOK_KEY, rows.slice(0, 40));
+          sessionStorage.removeItem("skypc-bookings-cache");
+        } catch (error) {
+          /* ignore */
+        }
+      }
+
+      import("./notify-sound.js")
+        .then((mod) => {
+          mod.unlockNotifySound?.();
+          mod.playNotifySound?.("book");
+        })
+        .catch(() => {});
+
+      finishFlowBookingSuccess({
+        entry,
+        items,
+        totals,
+        payMethod,
+        saved: verifyData.item || null,
+        paidOnline: true
+      });
+      return;
+    } catch (error) {
+      flowCheckoutBusy = false;
+      renderServiceFlow();
+      const msg = error?.message || "Payment failed";
+      if (!/cancel/i.test(msg)) showFlowToast(msg);
+      else showFlowToast("Payment cancelled");
+      return;
+    }
+  }
+
+  const entry = buildFlowBookingEntry(ready, payMethod);
   let saved = null;
   let saveError = "";
   try {
@@ -4624,28 +5040,15 @@ async function submitFlowCheckoutBooking() {
     saveError = error?.message || "Could not save to admin inbox";
   }
 
-  serviceFlowState.lastBooking = {
+  finishFlowBookingSuccess({
     entry,
     items,
     totals,
-    paymentMethod: payMethod,
-    savedId: saved?.id || entry.serverId || "",
-    saveError
-  };
-  serviceFlowState.cart = [];
-  serviceFlowState.issue = null;
-  serviceFlowState.brand = null;
-  serviceFlowState.model = "";
-  serviceFlowState.step = "done";
-  flowCheckoutBusy = false;
-  renderServiceFlow();
-  showFlowToast("Booking confirmed");
-  trackClick("book");
-  try {
-    refreshHeaderOpenOrders();
-  } catch (error) {
-    /* ignore */
-  }
+    payMethod,
+    saved,
+    saveError,
+    paidOnline: false
+  });
 }
 
 function wireServiceFlowDialog() {
@@ -4654,9 +5057,9 @@ function wireServiceFlowDialog() {
   serviceFlowDialog.dataset.flowWired = "1";
   serviceFlowWired = true;
   serviceFlowDialog.addEventListener("close", () => {
-    // Map picker briefly closes this dialog so it can own the top-layer;
+    // Map picker / Razorpay briefly close this dialog so they can own the top-layer;
     // keep checkout state intact and skip URL/body cleanup.
-    if (serviceFlowDialog.dataset.mapPause === "1") return;
+    if (serviceFlowDialog.dataset.mapPause === "1" || serviceFlowDialog.dataset.rzpPause === "1") return;
     pendingFlowAction = null;
     closeFlowAuthLayer();
     closeFlowCartLayer();

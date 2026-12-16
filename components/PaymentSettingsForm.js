@@ -46,7 +46,11 @@ export default function PaymentSettingsForm({ initial }) {
       <div className="cms-form-grid">
         <div className="cms-form-section cms-span-2">
           <p className="cms-form-section-title">Gateway</p>
-          <p className="cms-form-hint">Choose how checkout payments are collected. Secrets stay in the CMS only.</p>
+          <p className="cms-form-hint">
+            Razorpay Key ID + secret power the booking Pay step. Tick &quot;Enable online payments&quot;, save, then
+            customers can pay UPI/card via Razorpay. You can also set <code>RAZORPAY_KEY_ID</code> /
+            <code>RAZORPAY_KEY_SECRET</code> in env (env wins when both are set).
+          </p>
           <div className="cms-form-grid" style={{ marginTop: 2 }}>
             <label>
               <span>Provider</span>
