@@ -839,7 +839,7 @@ export default function CustomerAccount({ section = null }) {
     setMapPicker({ open: false, target: "signup" });
   }
 
-  function continueSignupStep(event) {
+  async function continueSignupStep(event) {
     event.preventDefault();
     const phone = signup.phone.replace(/\D/g, "").slice(-10);
     const email = signup.email.trim().toLowerCase();
@@ -860,7 +860,36 @@ export default function CustomerAccount({ section = null }) {
       setSignup((prev) => ({ ...prev, error: "Open map to pin your location, or type address." }));
       return;
     }
-    setSignup((prev) => ({ ...prev, address: fullAddress, error: "" }));
+
+    setSignup((prev) => ({ ...prev, busy: true, error: "", status: "" }));
+    try {
+      const response = await fetch("/api/customer/check-phone", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ phone })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.exists) {
+        setSignup((prev) => ({ ...prev, busy: false, error: "" }));
+        setSignupStep(1);
+        setMode("login");
+        setShowLoginPassword(false);
+        setLogin((prev) => ({
+          ...prev,
+          phone,
+          password: "",
+          busy: false,
+          status: "",
+          error: data.message || "Already signed up on this number. Please login."
+        }));
+        return;
+      }
+    } catch (error) {
+      // If check fails, still allow continue — final signup will catch duplicates.
+    }
+
+    setSignup((prev) => ({ ...prev, busy: false, address: fullAddress, error: "" }));
     setSignupStep(2);
   }
 
@@ -903,7 +932,23 @@ export default function CustomerAccount({ section = null }) {
         })
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Signup failed.");
+      if (!response.ok) {
+        const msg = String(data.error || "Signup failed.");
+        if (response.status === 409 || /already signed up/i.test(msg)) {
+          setSignup((prev) => ({ ...prev, busy: false, error: "" }));
+          setMode("login");
+          setLogin((prev) => ({
+            ...prev,
+            phone,
+            password: "",
+            busy: false,
+            status: "",
+            error: msg
+          }));
+          return;
+        }
+        throw new Error(msg);
+      }
       setCustomer(data.customer);
       storeCustomer(data.customer);
       setSessionChecked(true);

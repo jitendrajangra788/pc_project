@@ -66,7 +66,7 @@ export async function POST(request) {
     const prisma = getPrisma();
     const existing = await prisma.customer.findUnique({ where: { phone } });
     if (existing?.passwordHash) {
-      return jsonError("Account already exists. Please login with phone & password.", 409);
+      return jsonError("Already signed up on this number. Please login.", 409);
     }
 
     const passwordHash = await hashCustomerPassword(password);
