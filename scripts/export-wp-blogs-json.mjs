@@ -38,11 +38,39 @@ function stripHtml(html) {
   );
 }
 
+/** Convert Mathematical Alphanumeric Symbols (e.g. 𝐺𝑎𝑚𝑖𝑛𝑔) to plain ASCII. */
+function unfancyLetters(text) {
+  return String(text || "").replace(/[\u{1D400}-\u{1D7FF}]/gu, (ch) => {
+    const cp = ch.codePointAt(0);
+    // Bold A-Z / a-z
+    if (cp >= 0x1d400 && cp <= 0x1d419) return String.fromCharCode(65 + (cp - 0x1d400));
+    if (cp >= 0x1d41a && cp <= 0x1d433) return String.fromCharCode(97 + (cp - 0x1d41a));
+    // Italic A-Z / a-z
+    if (cp >= 0x1d434 && cp <= 0x1d44d) return String.fromCharCode(65 + (cp - 0x1d434));
+    if (cp >= 0x1d44e && cp <= 0x1d467) return String.fromCharCode(97 + (cp - 0x1d44e));
+    // Bold italic A-Z / a-z
+    if (cp >= 0x1d468 && cp <= 0x1d481) return String.fromCharCode(65 + (cp - 0x1d468));
+    if (cp >= 0x1d482 && cp <= 0x1d49b) return String.fromCharCode(97 + (cp - 0x1d482));
+    // Sans-serif bold A-Z / a-z
+    if (cp >= 0x1d5d4 && cp <= 0x1d5ed) return String.fromCharCode(65 + (cp - 0x1d5d4));
+    if (cp >= 0x1d5ee && cp <= 0x1d607) return String.fromCharCode(97 + (cp - 0x1d5ee));
+    return ch;
+  });
+}
+
 function sanitizeText(value) {
-  return String(value || "")
+  return unfancyLetters(String(value || ""))
     .replace(/\u0000/g, "")
     .replace(/\\/g, "/")
     .replace(/[\uD800-\uDFFF]/g, "");
+}
+
+function wpContentToProxy(url) {
+  if (!url) return "";
+  const s = String(url);
+  if (s.startsWith("/api/wp-media/")) return s;
+  const m = s.match(/\/wp-content\/(.+)$/i);
+  return m ? `/api/wp-media/${m[1]}` : s;
 }
 
 function cleanSlug(slug) {
@@ -83,18 +111,19 @@ function mediaUrl(post) {
     embedded?.media_details?.sizes?.large?.source_url ||
     embedded?.media_details?.sizes?.medium_large?.source_url ||
     null;
-  if (!src) return null;
-  return String(src).replace(/^https?:\/\/(www\.)?skypc\.in(?=\/wp-content\/)/i, "https://jeetu.skypc.in");
+  return wpContentToProxy(src) || "";
+}
+
+function rewriteBodyMedia(html) {
+  return String(html || "")
+    .replace(/https?:\/\/(?:www\.|jeetu\.)?skypc\.in\/wp-content\/([^"'>\s]+)/gi, "/api/wp-media/$1")
+    .replace(/https?:\/\/82\.112\.239\.211\/wp-content\/([^"'>\s]+)/gi, "/api/wp-media/$1");
 }
 
 function mapPost(post, index) {
   const title = sanitizeText(stripHtml(post.title?.rendered || post.title || "Untitled"));
   const slug = cleanSlug(post.slug);
-  const body = sanitizeText(
-    String(post.content?.rendered || "")
-      .trim()
-      .replace(/https?:\/\/(www\.)?skypc\.in(\/wp-content\/)/gi, "https://jeetu.skypc.in$2")
-  );
+  const body = sanitizeText(rewriteBodyMedia(String(post.content?.rendered || "").trim()));
   const excerpt = sanitizeText(stripHtml(post.excerpt?.rendered || "")).slice(0, 400);
   const coverImageUrl = mediaUrl(post);
   const publishedAt = post.date ? new Date(post.date).toISOString() : new Date().toISOString();
@@ -104,7 +133,7 @@ function mapPost(post, index) {
     slug,
     excerpt,
     body,
-    coverImageUrl: coverImageUrl ? sanitizeText(coverImageUrl) : "",
+    coverImageUrl: coverImageUrl || "/images/laptop-repair.jpg",
     coverAlt: title.slice(0, 120),
     category: "Imported",
     author: "SKYPC",
