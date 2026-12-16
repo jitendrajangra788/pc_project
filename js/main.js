@@ -6390,6 +6390,10 @@ function ensureServiceLoop(grid) {
     const clone = card.cloneNode(true);
     clone.dataset.clone = "1";
     clone.setAttribute("aria-hidden", "true");
+    clone.setAttribute("inert", "");
+    clone.querySelectorAll("a, button, input, select, textarea, [tabindex]").forEach((el) => {
+      el.setAttribute("tabindex", "-1");
+    });
     clone.querySelectorAll("[data-service]").forEach((btn) => {
       btn.dataset.service = card.querySelector("[data-service]")?.dataset.service || btn.dataset.service;
     });
