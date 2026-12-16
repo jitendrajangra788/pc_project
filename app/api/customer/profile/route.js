@@ -52,33 +52,36 @@ export async function PATCH(request) {
       pincode: pincode ?? session.pincode ?? ""
     };
 
-    if (isCmsDatabaseReady()) {
+    const offlineId =
+      !session.id || session.id === "guest" || session.id === "offline";
+
+    if (isCmsDatabaseReady() && !offlineId) {
       try {
         const prisma = getPrisma();
         const current = await prisma.customer.findUnique({
           where: { phone: session.phone }
         });
-        if (!current) return jsonError("Account not found. Please login again.", 404);
-
-        if (nextPhone && nextPhone !== current.phone) {
-          const taken = await prisma.customer.findUnique({ where: { phone: nextPhone } });
-          if (taken) return jsonError("This phone number is already registered.", 409);
-        }
-
-        const saved = await prisma.customer.update({
-          where: { id: current.id },
-          data: {
-            ...(name != null ? { name } : {}),
-            ...(email != null ? { email: email || null } : {}),
-            ...(address != null ? { address } : {}),
-            ...(pincode != null ? { pincode: pincode || null } : {}),
-            ...(nextPhone && nextPhone !== current.phone ? { phone: nextPhone } : {})
+        if (current) {
+          if (nextPhone && nextPhone !== current.phone) {
+            const taken = await prisma.customer.findUnique({ where: { phone: nextPhone } });
+            if (taken) return jsonError("This phone number is already registered.", 409);
           }
-        });
-        customer = publicCustomer(saved);
+
+          const saved = await prisma.customer.update({
+            where: { id: current.id },
+            data: {
+              ...(name != null ? { name } : {}),
+              ...(email != null ? { email: email || null } : {}),
+              ...(address != null ? { address } : {}),
+              ...(pincode != null ? { pincode: pincode || null } : {}),
+              ...(nextPhone && nextPhone !== current.phone ? { phone: nextPhone } : {})
+            }
+          });
+          customer = publicCustomer(saved);
+        }
       } catch (error) {
+        // Neon down — still refresh the signed cookie so booking can continue.
         console.warn("customer profile update failed", error?.message || error);
-        return jsonError(publicDbError(error, "Failed to update profile."), 503);
       }
     }
 

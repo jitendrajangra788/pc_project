@@ -20,53 +20,74 @@ export async function GET() {
       address: true,
       pincode: true
     };
-    let customer =
-      session.id && session.id !== "guest"
-        ? await prisma.customer.findUnique({
-            where: { id: session.id },
-            select: customerSelect
-          })
-        : null;
-    if (!customer) {
-      customer = await prisma.customer.findUnique({
-        where: { phone: session.phone },
-        select: customerSelect
+    const phone = String(session.phone || "").replace(/\D/g, "").slice(-10);
+    const offlineSession = !session.id || session.id === "guest" || session.id === "offline";
+
+    let customer = null;
+    let items = [];
+    try {
+      if (!offlineSession) {
+        customer = await prisma.customer.findUnique({
+          where: { id: session.id },
+          select: customerSelect
+        });
+      }
+      if (!customer && phone) {
+        customer = await prisma.customer.findUnique({
+          where: { phone },
+          select: customerSelect
+        });
+      }
+      const customerId = customer?.id || null;
+      items = await prisma.booking.findMany({
+        where: {
+          OR: [
+            ...(customerId ? [{ customerId }] : []),
+            ...(phone
+              ? [
+                  { mobile: phone },
+                  { mobile: { endsWith: phone } },
+                  { mobile: `+91${phone}` },
+                  { mobile: `91${phone}` }
+                ]
+              : [])
+          ]
+        },
+        orderBy: { createdAt: "desc" },
+        take: 40,
+        select: {
+          id: true,
+          service: true,
+          device: true,
+          plan: true,
+          status: true,
+          mobile: true,
+          name: true,
+          area: true,
+          issue: true,
+          createdAt: true,
+          updatedAt: true,
+          customerId: true
+        }
+      });
+    } catch (error) {
+      // Neon quota / outage — still return the signed session so login stays intact.
+      console.warn("customer bookings db skipped", error?.message || error);
+      return Response.json({
+        ok: true,
+        offline: true,
+        customer: {
+          id: session.id,
+          phone: session.phone,
+          name: session.name || "",
+          email: "",
+          address: "",
+          pincode: ""
+        },
+        items: []
       });
     }
 
-    const customerId = customer?.id || null;
-    const phone = String(session.phone || "").replace(/\D/g, "").slice(-10);
-    const items = await prisma.booking.findMany({
-      where: {
-        OR: [
-          ...(customerId ? [{ customerId }] : []),
-          ...(phone
-            ? [
-                { mobile: phone },
-                { mobile: { endsWith: phone } },
-                { mobile: `+91${phone}` },
-                { mobile: `91${phone}` }
-              ]
-            : [])
-        ]
-      },
-      orderBy: { createdAt: "desc" },
-      take: 40,
-      select: {
-        id: true,
-        service: true,
-        device: true,
-        plan: true,
-        status: true,
-        mobile: true,
-        name: true,
-        area: true,
-        issue: true,
-        createdAt: true,
-        updatedAt: true,
-        customerId: true
-      }
-    });
     return Response.json({
       ok: true,
       customer: {
