@@ -46,7 +46,8 @@ export default function AdminLoginForm() {
     <div className="cms-login">
       <aside className="cms-login-visual" aria-hidden="true">
         <div className="cms-login-brand-mark">
-          <img src="/images/logo.png" alt="" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/logo.png?v=4" width="46" height="46" alt="SKYPC" />
           <span>
             <strong>SKYPC</strong>
             <small>Admin</small>
@@ -68,7 +69,8 @@ export default function AdminLoginForm() {
       <div className="cms-login-panel">
         <form className="cms-login-card" onSubmit={onSubmit}>
           <div className="cms-login-brand">
-            <img src="/images/logo.png" alt="" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/logo.png?v=4" width="42" height="42" alt="SKYPC" />
             <div>
               <p className="cms-login-eyebrow cms-login-eyebrow-dark">SKYPC CMS</p>
               <strong>Admin sign in</strong>

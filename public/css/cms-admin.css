@@ -94,12 +94,14 @@ body.cms-nav-lock {
 }
 
 .cms-brand img {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  object-fit: cover;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
-  background: #fff;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: contain;
+  object-position: center;
+  box-shadow: none;
+  background: transparent;
 }
 
 .cms-brand strong {
@@ -1094,9 +1096,11 @@ button.cms-btn-primary:hover {
 .cms-login-brand-mark img {
   width: 46px;
   height: 46px;
-  border-radius: 14px;
-  object-fit: cover;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+  border-radius: 50%;
+  object-fit: contain;
+  object-position: center;
+  box-shadow: none;
+  background: transparent;
 }
 
 .cms-login-brand-mark strong {
@@ -1215,9 +1219,11 @@ button.cms-btn-primary:hover {
 .cms-login-brand img {
   width: 42px;
   height: 42px;
-  border-radius: 13px;
-  object-fit: cover;
-  box-shadow: 0 8px 18px rgba(15, 90, 212, 0.16);
+  border-radius: 50%;
+  object-fit: contain;
+  object-position: center;
+  box-shadow: none;
+  background: transparent;
 }
 
 .cms-login-brand strong {

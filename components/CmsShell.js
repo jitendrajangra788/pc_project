@@ -433,7 +433,8 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
       <aside className="cms-side" aria-label="Admin navigation">
         <div className="cms-side-top">
           <Link className="cms-brand" href="/admin" onClick={() => setMenuOpen(false)}>
-            <img src="/images/logo.png" alt="" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/logo.png?v=4" width="44" height="44" alt="SKYPC" />
             <span>
               <strong>SKYPC</strong>
               <small>Admin CMS</small>
