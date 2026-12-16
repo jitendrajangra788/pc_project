@@ -7,6 +7,7 @@ import {
   isAdminLandingHost,
   SITE_URL
 } from "@/lib/site";
+import { isServiceFlowPath } from "@/lib/service-flow-path";
 
 if (process.env.VERCEL) {
   const authUrl = String(process.env.AUTH_URL || process.env.NEXTAUTH_URL || "");
@@ -224,6 +225,14 @@ export default async function middleware(req) {
 
   if (pathname.startsWith("/admin") || pathname.startsWith("/api/cms")) {
     return adminGuard(req);
+  }
+
+  // Booking-flow shells are noindex — reinforce for crawlers that skip meta.
+  const flowSegments = pathname.split("/").filter(Boolean);
+  if (isServiceFlowPath(flowSegments)) {
+    const res = NextResponse.next();
+    res.headers.set("X-Robots-Tag", "noindex, follow");
+    return res;
   }
 
   // Public pages: skip NextAuth JWT work for faster TTFB.
