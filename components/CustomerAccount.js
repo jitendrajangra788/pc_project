@@ -1232,6 +1232,15 @@ export default function CustomerAccount({ section = null }) {
                     ? "OTP se naya password set karein"
                     : "Phone + password se login karein"}
               </p>
+              <p className="account-instruct" role="note">
+                {mode === "signup"
+                  ? signupStep === 2
+                    ? "Instruction: password min 6 characters · confirm same password · Create account dabayein"
+                    : "Instruction: name, 10-digit phone (user id), email, plot no + area address bhariye · pehle se number hai to Login"
+                  : mode === "forgot"
+                    ? "Instruction: registered phone dalo → OTP aaye to naya password set karein · OTP na aaye to Login try karein"
+                    : "Instruction: 10-digit phone (user id) + password · naya user Sign up · password bhool gaye to Forgot"}
+              </p>
             </header>
 
             <div className="account-tabs account-tabs-pill" role="tablist">
@@ -1280,7 +1289,7 @@ export default function CustomerAccount({ section = null }) {
                       type="tel"
                       inputMode="numeric"
                       maxLength={10}
-                      placeholder=""
+                      placeholder="10-digit mobile"
                       autoComplete="tel"
                       aria-label="10-digit mobile number"
                       value={login.phone}
@@ -1300,7 +1309,7 @@ export default function CustomerAccount({ section = null }) {
                     <input
                       type={showLoginPassword ? "text" : "password"}
                       autoComplete="current-password"
-                      placeholder=""
+                      placeholder="Signup wala password"
                       aria-label="Password"
                       value={login.password}
                       onChange={(event) =>
@@ -2029,12 +2038,16 @@ export default function CustomerAccount({ section = null }) {
                   <h2>Personal details</h2>
                   <p>Used on bookings and technician calls</p>
                 </div>
+                <p className="account-instruct" role="note">
+                  Instruction: name / phone / email edit karein → neeche Save changes dabayein. Phone hi login user id hai.
+                </p>
                 <div className="account-profile-form is-grid">
                   <label className="account-field">
                     Full name
                     <input
                       type="text"
                       maxLength={80}
+                      placeholder="Full name"
                       value={profile.name}
                       onChange={(event) => {
                         profileDirtyRef.current = true;
@@ -2085,6 +2098,9 @@ export default function CustomerAccount({ section = null }) {
                   <h2>Visit address</h2>
                   <p>Saved for doorstep service in Jaipur</p>
                 </div>
+                <p className="account-instruct" role="note">
+                  Instruction: plot / flat no alag, area address alag · map se pin kar sakte ho · Save changes zaroori hai.
+                </p>
                 <div className="account-profile-form is-grid">
                   <label className="account-field">
                     Plot / Flat / House no

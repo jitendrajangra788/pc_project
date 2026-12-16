@@ -30,7 +30,10 @@ const schema = z.object({
 export async function POST(request) {
   try {
     if (!isCmsDatabaseReady()) {
-      return jsonError("Signup is unavailable right now.", 503);
+      return jsonError(
+        "Signup abhi available nahi hai. Agar pehle se account hai to Login karein (phone + password).",
+        503
+      );
     }
     const body = schema.parse(await request.json());
     const { phone, name, email, address, pincode, password } = normalizeSignupFields(body);
@@ -109,6 +112,12 @@ export async function POST(request) {
       return jsonError("Fill name, phone, email, address and password.", 400);
     }
     console.error("customer signup failed", error);
-    return jsonError(publicDbError(error, "Signup failed. Please try again."), 503);
+    return jsonError(
+      publicDbError(
+        error,
+        "Signup abhi complete nahi ho paya. Pehle se account hai to Login karein."
+      ),
+      503
+    );
   }
 }

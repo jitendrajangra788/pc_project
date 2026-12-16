@@ -18,10 +18,16 @@ const schema = z.object({
 export async function POST(request) {
   try {
     if (!isCmsDatabaseReady()) {
-      return jsonError("Password reset is unavailable right now.", 503);
+      return jsonError(
+        "Password reset abhi available nahi hai. Login try karein, ya thodi der baad dubara try karein.",
+        503
+      );
     }
     if (!isMsg91Configured()) {
-      return jsonError("OTP is not configured for password reset.", 503);
+      return jsonError(
+        "OTP reset abhi available nahi hai. Login try karein (phone + password), ya SKYPC se contact karein.",
+        503
+      );
     }
 
     const body = schema.parse(await request.json());

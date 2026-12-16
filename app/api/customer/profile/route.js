@@ -16,7 +16,7 @@ const schema = z.object({
 export async function PATCH(request) {
   try {
     const session = await readCustomerSession();
-    if (!session?.phone) return jsonError("Login required", 401);
+    if (!session?.phone) return jsonError("Login required. Phone + password se login karein.", 401);
     const body = schema.parse(await request.json());
     const name = body.name != null ? String(body.name).trim() : undefined;
     const email =

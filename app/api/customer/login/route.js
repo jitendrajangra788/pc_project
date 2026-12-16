@@ -74,7 +74,7 @@ export async function POST(request) {
         if (passError) return jsonError(passError, 400);
         return offlineLoginResponse(phone, name);
       }
-      return jsonError("Login is unavailable right now.", 503);
+      return jsonError("Login abhi available nahi hai. Thodi der baad phone + password se try karein.", 503);
     }
 
     const prisma = getPrisma();
@@ -191,7 +191,7 @@ export async function POST(request) {
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Enter phone and password.", 400);
     if (error?.code === "MSG91_NOT_CONFIGURED") {
-      return jsonError("MSG91 is not configured.", 503);
+      return jsonError("OTP abhi available nahi hai. Password se Login karein.", 503);
     }
     console.error("customer login failed", error);
     return jsonError(publicDbError(error, "Login failed. Please try again."), 503);

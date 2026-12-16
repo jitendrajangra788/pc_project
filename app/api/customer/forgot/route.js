@@ -14,14 +14,20 @@ const COOLDOWN_MS = 45 * 1000;
 export async function POST(request) {
   try {
     if (!isMsg91Configured()) {
-      return jsonError("OTP is not configured. Add MSG91 keys to enable forgot password.", 503);
+      return jsonError(
+        "OTP reset abhi available nahi hai. Login try karein (phone + password), ya SKYPC se contact karein.",
+        503
+      );
     }
     const body = schema.parse(await request.json());
     const phone = normalizeIndianMobile(body.phone);
     if (!phone) return jsonError("Enter a valid 10-digit mobile number.", 400);
 
     if (!isCmsDatabaseReady()) {
-      return jsonError("Password reset is unavailable right now.", 503);
+      return jsonError(
+        "Password reset abhi available nahi hai. Login try karein, ya thodi der baad dubara try karein.",
+        503
+      );
     }
 
     const prisma = getPrisma();
@@ -52,6 +58,9 @@ export async function POST(request) {
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Enter a valid mobile number.", 400);
     console.error("customer forgot failed", error);
-    return jsonError(publicDbError(error, "Failed to start reset."), 503);
+    return jsonError(
+      publicDbError(error, "Password reset start nahi ho paya. Login try karein."),
+      503
+    );
   }
 }

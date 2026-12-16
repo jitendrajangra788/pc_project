@@ -3105,20 +3105,21 @@ function renderFlowAuthLayer() {
           ? '<span class="flow-auth-cart-note">' + escapeFlowText(cartNote) + "</span>"
           : "") +
       "</div>" +
+      '<p class="flow-auth-instruct" role="note">Instruction: 10-digit phone (user id) + password · naya user Create account · password bhool gaye to Forgot</p>' +
       '<div class="flow-auth-fields">' +
         '<label class="flow-model-field" for="flowAuthPhone">' +
           '<span class="flow-model-label">Phone number <em>User id</em></span>' +
           '<div class="flow-auth-phone-row">' +
             '<span class="flow-auth-cc">+91</span>' +
             '<input id="flowAuthPhone" type="tel" inputmode="numeric" maxlength="10" ' +
-              'placeholder="" value="' + phoneValue + '" autocomplete="tel" aria-label="10-digit mobile number">' +
+              'placeholder="10-digit mobile" value="' + phoneValue + '" autocomplete="tel" aria-label="10-digit mobile number">' +
           "</div>" +
         "</label>" +
         '<label class="flow-model-field" for="flowAuthPassword">' +
           '<span class="flow-model-label">Password</span>' +
           '<div class="flow-auth-pass-row">' +
             '<input id="flowAuthPassword" type="password" autocomplete="current-password" ' +
-              'placeholder="" value="' + passwordValue + '" aria-label="Password">' +
+              'placeholder="Signup wala password" value="' + passwordValue + '" aria-label="Password">' +
             '<button class="flow-auth-eye" type="button" data-flow-auth-eye aria-label="Show password">Show</button>' +
           "</div>" +
         "</label>" +
@@ -3822,7 +3823,7 @@ function renderServiceFlow() {
               "<h3>Login to continue booking</h3>" +
             "</div>" +
           "</div>" +
-          '<p class="flow-checkout-copy">Use your phone number · cart stays saved</p>' +
+          '<p class="flow-checkout-copy">Instruction: Login dabayein → phone (user id) + password · naya user Sign up</p>' +
           '<button class="flow-checkout-login" type="button" data-flow-open-auth="book">Login</button>' +
           '<a class="flow-checkout-signup" href="/account?mode=signup">New here? Sign up</a>' +
         "</section>"

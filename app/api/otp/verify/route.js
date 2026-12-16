@@ -15,7 +15,7 @@ const schema = z.object({
 export async function POST(request) {
   try {
     if (!isMsg91Configured()) {
-      return jsonError("MSG91 is not configured. Add MSG91_AUTH_KEY and MSG91_TEMPLATE_ID.", 503);
+      return jsonError("OTP abhi available nahi hai. Password se Login / Sign up karein.", 503);
     }
 
     const body = schema.parse(await request.json());
@@ -42,9 +42,9 @@ export async function POST(request) {
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Enter phone and OTP.", 400);
     if (error?.code === "MSG91_NOT_CONFIGURED") {
-      return jsonError("MSG91 is not configured.", 503);
+      return jsonError("OTP abhi available nahi hai. Password se Login / Sign up karein.", 503);
     }
     console.error("otp verify failed", error);
-    return jsonError(error.message || "Failed to verify OTP", 500);
+    return jsonError("OTP verify nahi ho paya. Dubara try karein.", 500);
   }
 }

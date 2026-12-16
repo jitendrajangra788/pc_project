@@ -6,7 +6,7 @@ export async function GET() {
   try {
     const session = await readCustomerSession();
     if (!session?.phone) {
-      return jsonError("Login required", 401);
+      return jsonError("Login required. Phone + password se login karein.", 401);
     }
     if (!isCmsDatabaseReady()) {
       return Response.json({ items: [], customer: session });

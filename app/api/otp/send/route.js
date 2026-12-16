@@ -13,7 +13,7 @@ const COOLDOWN_MS = 45 * 1000;
 export async function POST(request) {
   try {
     if (!isMsg91Configured()) {
-      return jsonError("MSG91 is not configured. Add MSG91_AUTH_KEY and MSG91_TEMPLATE_ID.", 503);
+      return jsonError("OTP abhi available nahi hai. Password se Login / Sign up karein.", 503);
     }
 
     const body = schema.parse(await request.json());
@@ -42,9 +42,9 @@ export async function POST(request) {
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Enter a valid mobile number.", 400);
     if (error?.code === "MSG91_NOT_CONFIGURED") {
-      return jsonError("MSG91 is not configured.", 503);
+      return jsonError("OTP abhi available nahi hai. Password se Login / Sign up karein.", 503);
     }
     console.error("otp send failed", error);
-    return jsonError(error.message || "Failed to send OTP", 500);
+    return jsonError("OTP send nahi ho paya. Thodi der baad try karein.", 500);
   }
 }
