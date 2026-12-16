@@ -185,10 +185,18 @@ const adminGuard = auth((req) => {
 });
 
 export default async function middleware(req) {
+  const host = getRequestHost(req);
+  const { pathname, search } = req.nextUrl;
+
+  // Apex skypc.in → www.skypc.in (one canonical host for SEO / Ads / Search Console).
+  if (host === "skypc.in") {
+    const target = new URL(pathname || "/", SITE_URL);
+    target.search = search;
+    return NextResponse.redirect(target, 301);
+  }
+
   const partner = handlePartnerHost(req);
   if (partner) return partner;
-
-  const { pathname, search } = req.nextUrl;
 
   // Uppercase public paths → lowercase (SEO: avoid duplicate URLs).
   if (
