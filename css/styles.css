@@ -11908,8 +11908,33 @@ body.nav-open .book-bar {
 
 .account-grid-2 {
   display: grid;
-  grid-template-columns: 1.3fr 0.7fr;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
+  align-items: start;
+}
+
+.account-grid-2 > .account-field,
+.account-grid-address > .account-field {
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.account-grid-address {
+  display: grid;
+  grid-template-columns: minmax(118px, 0.88fr) minmax(0, 1.55fr);
+  gap: 8px;
+  align-items: start;
+  margin-bottom: 8px;
+}
+
+.account-grid-address .account-field-label-row {
+  min-height: 16px;
+}
+
+.account-grid-address .account-field input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .account-actions-row {
@@ -12510,6 +12535,7 @@ body.nav-open .book-bar {
     border-radius: 18px;
   }
   .account-grid-2,
+  .account-grid-address,
   .account-actions-row {
     grid-template-columns: 1fr;
     gap: 8px;

@@ -1345,9 +1345,11 @@ export default function CustomerAccount({ section = null }) {
                           }
                         />
                       </label>
-                      <div className="account-grid-2">
+                      <div className="account-grid-address">
                         <label className="account-field">
-                          Plot / Flat / House no
+                          <span className="account-field-label-row">
+                            Plot / Flat / House no
+                          </span>
                           <input
                             type="text"
                             maxLength={40}
