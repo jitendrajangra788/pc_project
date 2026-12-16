@@ -354,17 +354,24 @@ body.cms-nav-lock {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: #0f172a;
 }
 
-.cms-user-meta strong { color: #fff; }
+.cms-side .cms-user-meta strong {
+  color: #fff;
+}
 
 .cms-user-meta small {
-  color: var(--cms-side-muted);
+  color: #667085;
   font-size: 11.5px;
   font-weight: 650;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.cms-side .cms-user-meta small {
+  color: var(--cms-side-muted);
 }
 
 .cms-avatar {
@@ -394,19 +401,29 @@ body.cms-nav-lock {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 3px 8px 3px 3px;
+  min-height: 42px;
+  padding: 3px 10px 3px 3px;
   border-radius: 999px;
-  border: 1px solid var(--cms-line);
+  border: 1px solid #e4e7ec;
   background: #fff;
   color: var(--cms-ink);
   cursor: pointer;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .cms-account-trigger:hover,
 .cms-account-wrap.is-open .cms-account-trigger {
   background: #f8fafc;
   border-color: #d0d5dd;
+  box-shadow: 0 4px 12px rgba(16, 24, 40, 0.08);
+}
+
+.cms-account-trigger .cms-avatar {
+  background: linear-gradient(145deg, #0b2144, #1d4ed8);
+  color: #fff;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 8px rgba(29, 78, 216, 0.28);
 }
 
 .cms-account-trigger-meta {
@@ -419,10 +436,11 @@ body.cms-nav-lock {
 .cms-account-trigger-meta strong {
   font-size: 12.5px;
   font-weight: 800;
-  max-width: 110px;
+  max-width: 118px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: #0f172a;
 }
 
 .cms-account-trigger-meta small {
@@ -451,43 +469,90 @@ body.cms-nav-lock {
 
 .cms-account-menu {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 10px);
   right: 0;
   z-index: 40;
-  width: min(280px, calc(100vw - 24px));
-  padding: 8px;
-  border-radius: 16px;
+  width: min(300px, calc(100vw - 20px));
+  padding: 0;
+  overflow: hidden;
+  border-radius: 18px;
   border: 1px solid #e4e7ec;
   background: #fff;
   box-shadow:
-    0 18px 40px rgba(15, 23, 42, 0.16),
-    0 2px 0 rgba(255, 255, 255, 0.9) inset;
+    0 22px 48px rgba(15, 23, 42, 0.16),
+    0 2px 0 rgba(255, 255, 255, 0.95) inset;
+  animation: cmsAccountPop 0.16s ease-out;
+}
+
+@keyframes cmsAccountPop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .cms-account-menu-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px;
-  margin-bottom: 4px;
-  border-radius: 12px;
-  background: #f8fafc;
+  gap: 12px;
+  padding: 14px 14px 12px;
+  margin: 0;
+  border-radius: 0;
+  border-bottom: 1px solid #eef2f6;
+  background:
+    linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+}
+
+.cms-account-menu-head .cms-avatar {
+  width: 44px;
+  height: 44px;
+  font-size: 13px;
+  background: linear-gradient(145deg, #0b2144, #1d4ed8);
+  color: #fff;
+  border: 2px solid #fff;
+  box-shadow: 0 6px 16px rgba(29, 78, 216, 0.25);
+}
+
+.cms-account-menu-head .cms-user-meta {
+  gap: 2px;
+}
+
+.cms-account-menu-head .cms-user-meta strong {
+  color: #0f172a;
+  font-size: 14px;
+}
+
+.cms-account-menu-head .cms-user-meta small {
+  color: #667085;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .cms-account-menu-head .cms-user-meta em {
-  margin-top: 2px;
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
   font-style: normal;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #1570ef;
+  color: #175cd3;
+  background: #eff8ff;
+  border: 1px solid #b2ddff;
 }
 
 .cms-account-menu-links {
   display: grid;
   gap: 2px;
-  padding: 4px 0;
+  padding: 8px;
 }
 
 .cms-account-menu-links a,
@@ -496,10 +561,10 @@ body.cms-nav-lock {
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 42px;
-  padding: 0 10px;
+  min-height: 44px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background: transparent;
   color: #344054;
   font: inherit;
@@ -508,27 +573,34 @@ body.cms-nav-lock {
   text-decoration: none;
   cursor: pointer;
   text-align: left;
+  transition: background 0.12s ease, color 0.12s ease;
 }
 
-.cms-account-menu-links a:hover,
-.cms-account-logout:hover {
+.cms-account-menu-links a:hover {
   background: #f2f4f7;
   color: #0a0a0a;
 }
 
 .cms-account-menu-links svg,
 .cms-account-logout svg {
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
   flex: none;
   color: #667085;
 }
 
+.cms-account-menu-links a:hover svg {
+  color: #1d4ed8;
+}
+
 .cms-account-logout {
-  margin-top: 4px;
+  margin: 0;
   border-top: 1px solid #eef2f6;
-  border-radius: 0 0 10px 10px;
+  border-radius: 0;
+  min-height: 48px;
+  padding: 0 20px;
   color: #b42318;
+  background: #fffaf9;
 }
 
 .cms-account-logout:hover {

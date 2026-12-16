@@ -685,10 +685,18 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
                     <span className="cms-user-meta" suppressHydrationWarning>
                       <strong suppressHydrationWarning>{userName}</strong>
                       <small suppressHydrationWarning>{userEmail || "Signed in"}</small>
-                      <em suppressHydrationWarning>{userRole}</em>
+                      <em suppressHydrationWarning>{String(userRole).replace(/_/g, " ")}</em>
                     </span>
                   </div>
                   <div className="cms-account-menu-links">
+                    <Link
+                      role="menuitem"
+                      href="/admin"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      <Icon name="dashboard" />
+                      <span>Dashboard</span>
+                    </Link>
                     <Link
                       role="menuitem"
                       href="/admin/settings"
