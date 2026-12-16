@@ -3759,7 +3759,7 @@ function renderServiceFlow() {
         "</div>" +
         '<div class="flow-checkout-location-actions">' +
           '<button class="btn location-map-open" type="button" data-flow-open-map>' +
-            (visitLabel ? "Change on map" : "Open map · pin & search") +
+            (visitLabel ? "Change location" : "Choose location") +
           "</button>" +
         "</div>" +
       "</section>";
@@ -4717,6 +4717,7 @@ function wireServiceFlowDialog() {
       const customer = getCustomerSession();
       const seedLat = parseBookingCoord(seed.lat);
       const seedLng = parseBookingCoord(seed.lng);
+      const flowWasOpen = Boolean(serviceFlowDialog && serviceFlowDialog.open);
       const restoreFlowDialog = () => {
         serviceFlowDialog = ensureServiceFlowDialog();
         delete serviceFlowDialog.dataset.mapPause;
@@ -4729,21 +4730,47 @@ function wireServiceFlowDialog() {
         }
         renderServiceFlow();
       };
+      const pauseFlowDialog = () => {
+        if (!flowWasOpen || !serviceFlowDialog) return;
+        serviceFlowDialog.dataset.mapPause = "1";
+        try {
+          serviceFlowDialog.close();
+        } catch (error) {
+          delete serviceFlowDialog.dataset.mapPause;
+        }
+      };
+      const saveVisitPlace = (place) => {
+        const plotNo = String(place.plotNo || "").trim();
+        const street = String(place.streetAddress || place.address || place.label || "").trim();
+        const full =
+          formatBookingFullAddress(plotNo, street) ||
+          String(place.address || place.label || street || "").trim();
+        serviceFlowState.visitLocation = {
+          plotNo,
+          streetAddress: street,
+          address: full,
+          pincode: String(place.pincode || "").trim(),
+          lat: place.lat,
+          lng: place.lng
+        };
+        try {
+          sessionStorage.setItem(
+            "skypc-visit-location",
+            JSON.stringify(serviceFlowState.visitLocation)
+          );
+        } catch (error) {
+          /* ignore */
+        }
+        if (document.getElementById("bookForm")) applyBookingMapPlace(place);
+        applyHeaderManualPlace(place);
+        if (flowWasOpen) restoreFlowDialog();
+        showFlowToast("Visit address saved");
+      };
       const openFlowMap = () => {
         if (!window.SkypcMapPicker || typeof window.SkypcMapPicker.open !== "function") {
           showFlowToast("Map is loading… try again");
+          if (flowWasOpen) restoreFlowDialog();
           return;
-        }
-        // Pause booking dialog so the map picker owns the top-layer alone
-        // (nested <dialog>.showModal stacks are flaky across browsers).
-        const flowWasOpen = Boolean(serviceFlowDialog && serviceFlowDialog.open);
-        if (flowWasOpen) {
-          serviceFlowDialog.dataset.mapPause = "1";
-          try {
-            serviceFlowDialog.close();
-          } catch (error) {
-            delete serviceFlowDialog.dataset.mapPause;
-          }
         }
         try {
           window.SkypcMapPicker.open({
@@ -4757,25 +4784,7 @@ function wireServiceFlowDialog() {
               if (flowWasOpen) restoreFlowDialog();
             },
             onConfirm: (place) => {
-              serviceFlowState.visitLocation = {
-                plotNo: place.plotNo || "",
-                streetAddress: place.streetAddress || "",
-                address: place.address || "",
-                pincode: place.pincode || "",
-                lat: place.lat,
-                lng: place.lng
-              };
-              try {
-                sessionStorage.setItem(
-                  "skypc-visit-location",
-                  JSON.stringify(serviceFlowState.visitLocation)
-                );
-              } catch (error) {
-                /* ignore */
-              }
-              if (document.getElementById("bookForm")) applyBookingMapPlace(place);
-              if (flowWasOpen) restoreFlowDialog();
-              showFlowToast("Visit address saved");
+              saveVisitPlace(place);
             }
           });
         } catch (error) {
@@ -4783,12 +4792,31 @@ function wireServiceFlowDialog() {
           showFlowToast(error?.message || "Could not open map");
         }
       };
-      if (window.SkypcMapPicker && window.SkypcMapPicker.open) openFlowMap();
-      else {
-        import("./skypc-map-picker.js")
-          .then(() => openFlowMap())
-          .catch(() => showFlowToast("Could not open map"));
-      }
+      const startFlowMap = () => {
+        if (window.SkypcMapPicker && window.SkypcMapPicker.open) openFlowMap();
+        else {
+          import("./skypc-map-picker.js")
+            .then(() => openFlowMap())
+            .catch(() => {
+              if (flowWasOpen) restoreFlowDialog();
+              showFlowToast("Could not open map");
+            });
+        }
+      };
+
+      // Urban-style chooser first; Add manually opens full map + plot.
+      pauseFlowDialog();
+      openHeaderLocationModal({
+        onDismiss: () => {
+          if (flowWasOpen) restoreFlowDialog();
+        },
+        onPick: (place) => {
+          saveVisitPlace(place);
+        },
+        onManual: () => {
+          startFlowMap();
+        }
+      });
       return;
     }
     if (target.closest("[data-flow-book-one]")) {
@@ -6867,7 +6895,7 @@ function syncBookingFullPreview() {
   }
   const mapBtn = document.getElementById("openBookingMap");
   if (mapBtn) {
-    mapBtn.textContent = full ? "Change on map" : "Open map · pin & search";
+    mapBtn.textContent = full ? "Change location" : "Choose location";
   }
   return full;
 }
@@ -7097,7 +7125,24 @@ function wireBookingLocation() {
   }
   const mapBtn = document.getElementById("openBookingMap");
   if (mapBtn) {
-    mapBtn.addEventListener("click", () => openBookingMapPicker());
+    mapBtn.addEventListener("click", () => {
+      openHeaderLocationModal({
+        onPick: (place) => {
+          applyBookingMapPlace({
+            plotNo: place.plotNo || "",
+            streetAddress: place.streetAddress || place.address || place.label || "",
+            address: place.address || place.label || "",
+            lat: place.lat,
+            lng: place.lng,
+            pincode: place.pincode || ""
+          });
+          applyHeaderManualPlace(place);
+        },
+        onManual: () => {
+          openBookingMapPicker();
+        }
+      });
+    });
   }
   const confirmBtn = document.getElementById("confirmLocationBtn");
   if (confirmBtn) {
@@ -7302,6 +7347,480 @@ function readVisitorPlace(lat, lng, options) {
 
 let visitorGeoBusy = false;
 
+let headerLocModal = null;
+let headerLocSearchTimer = null;
+let headerLocModalOpts = null;
+
+function closeHeaderLocationModal(reason) {
+  if (headerLocSearchTimer) {
+    window.clearTimeout(headerLocSearchTimer);
+    headerLocSearchTimer = null;
+  }
+  const opts = headerLocModalOpts;
+  headerLocModalOpts = null;
+  if (!headerLocModal) {
+    if (reason === "dismiss" && opts && typeof opts.onDismiss === "function") {
+      opts.onDismiss();
+    }
+    return;
+  }
+  const root = headerLocModal;
+  headerLocModal = null;
+  try {
+    if (typeof root.close === "function" && root.open) root.close();
+  } catch (error) {
+    /* ignore */
+  }
+  root.remove();
+  document.body.classList.remove("has-loc-modal");
+  if (reason === "dismiss" && opts && typeof opts.onDismiss === "function") {
+    opts.onDismiss();
+  }
+}
+
+function applyHeaderLocationChoice(item) {
+  if (!item) return;
+  const lat = parseBookingCoord(item.lat);
+  const lng = parseBookingCoord(item.lng);
+  const label = String(item.label || item.streetAddress || item.address || "").trim();
+  if (!label) return;
+  const inBounds =
+    (lat != null && lng != null && isJaipurCoords(lat, lng)) ||
+    isJaipurLocationText(label);
+  if (!inBounds && lat != null && lng != null) {
+    closeHeaderLocationModal("picked");
+    goToComingSoon(label || "Outside Jaipur");
+    return;
+  }
+  const place = {
+    label,
+    address: label,
+    streetAddress: String(item.streetAddress || label).trim(),
+    plotNo: String(item.plotNo || "").trim(),
+    pincode: String(item.pincode || "").trim(),
+    lat,
+    lng
+  };
+  const opts = headerLocModalOpts;
+  if (opts && typeof opts.onPick === "function") {
+    closeHeaderLocationModal("picked");
+    opts.onPick(place);
+    return;
+  }
+  const href =
+    lat != null && lng != null
+      ? "https://www.google.com/maps/search/?api=1&query=" + lat + "," + lng
+      : undefined;
+  setVisitorPlace(label, href, {
+    force: false,
+    jaipurOk: true,
+    lat,
+    lng
+  });
+  rememberHeaderPlace(label, lat, lng);
+  closeHeaderLocationModal("picked");
+}
+
+function renderHeaderLocHints(items) {
+  if (!headerLocModal) return;
+  const list = headerLocModal.querySelector("[data-loc-hints]");
+  if (!list) return;
+  const rows = Array.isArray(items) ? items : [];
+  if (!rows.length) {
+    list.hidden = true;
+    list.innerHTML = "";
+    return;
+  }
+  list.hidden = false;
+  list.innerHTML = rows
+    .map((item, index) => {
+      const label = String(item.label || "").trim();
+      const safe = label.replace(/</g, "&lt;").replace(/"/g, "&quot;");
+      return (
+        '<li><button type="button" data-loc-hint="' +
+        index +
+        '"><span class="loc-modal-hint-pin" aria-hidden="true"></span><span>' +
+        safe +
+        "</span></button></li>"
+      );
+    })
+    .join("");
+  list.querySelectorAll("[data-loc-hint]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.getAttribute("data-loc-hint"));
+      applyHeaderLocationChoice(rows[idx]);
+    });
+  });
+}
+
+function searchHeaderLocations(query) {
+  const q = String(query || "").trim();
+  if (q.length < 2) {
+    renderHeaderLocHints([]);
+    return;
+  }
+  fetch("/api/geo/search?q=" + encodeURIComponent(q), {
+    headers: { Accept: "application/json" }
+  })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data) => {
+      renderHeaderLocHints((data && data.items) || []);
+    })
+    .catch(() => {
+      renderHeaderLocHints([]);
+    });
+}
+
+const HEADER_LOC_POPULAR = [
+  { label: "Durgapura, Jaipur", lat: 26.8552, lng: 75.7866 },
+  { label: "Malviya Nagar, Jaipur", lat: 26.854, lng: 75.824 },
+  { label: "Mansarovar, Jaipur", lat: 26.862, lng: 75.763 },
+  { label: "Vaishali Nagar, Jaipur", lat: 26.911, lng: 75.748 },
+  { label: "C-Scheme, Jaipur", lat: 26.9124, lng: 75.7873 },
+  { label: "Jagatpura, Jaipur", lat: 26.832, lng: 75.85 }
+];
+
+function setHeaderLocStatus(msg, isError) {
+  if (!headerLocModal) return;
+  const status = headerLocModal.querySelector("[data-loc-status]");
+  if (!status) return;
+  status.hidden = !msg;
+  status.textContent = msg || "";
+  status.classList.toggle("is-error", Boolean(isError));
+}
+
+function focusHeaderLocSearch() {
+  if (!headerLocModal) return;
+  const input = headerLocModal.querySelector("[data-loc-query]");
+  if (!input) return;
+  try {
+    input.focus();
+  } catch (error) {
+    /* ignore */
+  }
+}
+
+function showHeaderLocPopular() {
+  if (!headerLocModal) return;
+  const wrap = headerLocModal.querySelector("[data-loc-popular]");
+  if (!wrap) return;
+  wrap.hidden = false;
+  wrap.innerHTML =
+    '<p class="loc-modal-popular-label">Popular areas</p><div class="loc-modal-popular-list"></div>';
+  const list = wrap.querySelector(".loc-modal-popular-list");
+  HEADER_LOC_POPULAR.forEach((item) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = shortPlaceLabel(item.label);
+    btn.title = item.label;
+    btn.addEventListener("click", () => applyHeaderLocationChoice(item));
+    list.appendChild(btn);
+  });
+}
+
+function requestHeaderGeoPosition(accurate) {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject({ code: 0, message: "unsupported" });
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy: accurate,
+      timeout: accurate ? 14000 : 18000,
+      maximumAge: accurate ? 0 : 60000
+    });
+  });
+}
+
+function useHeaderCurrentLocation(button) {
+  if (!headerLocModal) return;
+  const btn = button || headerLocModal.querySelector("[data-loc-gps]");
+
+  if (!window.isSecureContext) {
+    setHeaderLocStatus("GPS ke liye HTTPS chahiye. Niche area search/select karo.", true);
+    showHeaderLocPopular();
+    focusHeaderLocSearch();
+    return;
+  }
+  if (!navigator.geolocation) {
+    setHeaderLocStatus("Is browser pe GPS nahi hai. Area search karo.", true);
+    showHeaderLocPopular();
+    focusHeaderLocSearch();
+    return;
+  }
+
+  const finishBtn = () => {
+    if (!btn) return;
+    btn.disabled = false;
+    btn.classList.remove("is-busy");
+  };
+
+  const failGps = (message) => {
+    finishBtn();
+    setHeaderLocStatus(message, true);
+    showHeaderLocPopular();
+    focusHeaderLocSearch();
+  };
+
+  const onPosition = (position) => {
+    const lat = position.coords.latitude;
+    const lng = position.coords.longitude;
+    readVisitorPlace(lat, lng, { force: false })
+      .then((result) => {
+        const label =
+          (result && result.label) ||
+          (isJaipurCoords(lat, lng) ? "Jaipur" : "");
+        if (result && result.ok === false && lat != null && lng != null && !isJaipurCoords(lat, lng)) {
+          finishBtn();
+          closeHeaderLocationModal("picked");
+          goToComingSoon(label || "Outside Jaipur");
+          return;
+        }
+        if (label) {
+          applyHeaderLocationChoice({
+            label,
+            streetAddress: (result && result.streetAddress) || label,
+            plotNo: (result && result.plotNo) || "",
+            pincode: (result && result.pincode) || "",
+            lat,
+            lng
+          });
+          return;
+        }
+        failGps("Address nahi mila. Area search karke select karo.");
+      })
+      .catch(() => {
+        if (isJaipurCoords(lat, lng)) {
+          applyHeaderLocationChoice({
+            label: "Jaipur",
+            streetAddress: "Jaipur",
+            lat,
+            lng
+          });
+          return;
+        }
+        failGps("Address nahi mila. Area search karke select karo.");
+      })
+      .finally(finishBtn);
+  };
+
+  if (btn) {
+    btn.disabled = true;
+    btn.classList.add("is-busy");
+  }
+  setHeaderLocStatus("Location detect ho rahi hai… Allow pe click karo.", false);
+
+  readGeoPermission().then((state) => {
+    if (state === "denied") {
+      failGps("Location blocked hai — niche se area select karo, ya browser me Location Allow karo.");
+      return;
+    }
+
+    requestHeaderGeoPosition(true)
+      .catch((error) => {
+        if (error && error.code === 1) throw error;
+        return requestHeaderGeoPosition(false);
+      })
+      .then(onPosition)
+      .catch((error) => {
+        if (error && error.code === 1) {
+          failGps("Allow nahi hua — niche popular area select karo.");
+          return;
+        }
+        if (error && error.code === 2) {
+          failGps("GPS off lag raha hai — area select/search karo.");
+          return;
+        }
+        if (error && error.code === 3) {
+          failGps("Timeout — dubara try karo ya area select karo.");
+          return;
+        }
+        failGps("GPS nahi mila — area select/search karo.");
+      });
+  });
+}
+
+function applyHeaderManualPlace(place) {
+  if (!place) return;
+  const plotNo = String(place.plotNo != null ? place.plotNo : "").trim();
+  const street = String(
+    place.streetAddress != null && String(place.streetAddress).trim()
+      ? place.streetAddress
+      : place.address || ""
+  ).trim();
+  const full =
+    formatBookingFullAddress(plotNo, street) ||
+    String(place.address || "").trim() ||
+    street ||
+    plotNo ||
+    "Jaipur";
+  const lat = parseBookingCoord(place.lat);
+  const lng = parseBookingCoord(place.lng);
+  const inBounds =
+    (lat != null && lng != null && isJaipurCoords(lat, lng)) ||
+    isJaipurLocationText(full);
+  if (!inBounds && lat != null && lng != null) {
+    goToComingSoon(full || "Outside Jaipur");
+    return;
+  }
+  const href =
+    lat != null && lng != null
+      ? "https://www.google.com/maps/search/?api=1&query=" + lat + "," + lng
+      : undefined;
+  setVisitorPlace(full, href, {
+    force: false,
+    jaipurOk: true,
+    lat,
+    lng
+  });
+  rememberHeaderPlace(full, lat, lng);
+  if (document.getElementById("area") || document.getElementById("bookingPlot")) {
+    applyBookingMapPlace(place);
+  }
+}
+
+async function openHeaderManualLocation() {
+  const opts = headerLocModalOpts;
+  closeHeaderLocationModal("manual");
+
+  if (opts && typeof opts.onManual === "function") {
+    opts.onManual();
+    return;
+  }
+
+  let saved = null;
+  try {
+    const raw =
+      sessionStorage.getItem("skypc-header-place") ||
+      sessionStorage.getItem("skypc-visit-location");
+    saved = raw ? JSON.parse(raw) : null;
+  } catch (error) {
+    saved = null;
+  }
+
+  if (!window.SkypcMapPicker || typeof window.SkypcMapPicker.open !== "function") {
+    try {
+      await import("./skypc-map-picker.js");
+    } catch (error) {
+      openHeaderLocationModal();
+      setHeaderLocStatus("Map nahi khula. Search se area select karo.", true);
+      return;
+    }
+  }
+  if (!window.SkypcMapPicker || typeof window.SkypcMapPicker.open !== "function") {
+    openHeaderLocationModal();
+    setHeaderLocStatus("Map nahi khula. Search se area select karo.", true);
+    return;
+  }
+
+  const spot = document.querySelector(".visitor-spot");
+  const spotText = String((spot && spot.textContent) || "").trim();
+  window.SkypcMapPicker.open({
+    plotNo: (saved && saved.plotNo) || "",
+    streetAddress:
+      (saved && (saved.streetAddress || saved.address || saved.label)) ||
+      (/^jaipur$/i.test(spotText) || /^detect/i.test(spotText) ? "" : spotText),
+    address: (saved && (saved.address || saved.label)) || "",
+    lat: saved && saved.lat,
+    lng: saved && saved.lng,
+    pincode: (saved && saved.pincode) || "",
+    onConfirm: applyHeaderManualPlace
+  });
+}
+
+function openHeaderLocationModal(options) {
+  closeHeaderLocationModal("replace");
+  headerLocModalOpts = options || null;
+
+  const root = document.createElement("dialog");
+  root.className = "loc-modal";
+  root.setAttribute("aria-label", "Select your location");
+  root.innerHTML =
+    '<div class="loc-modal-shell">' +
+      '<button type="button" class="loc-modal-close" data-loc-close aria-label="Close">' +
+        '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M6.4 6.4 12 12l5.6-5.6 1.4 1.4L13.4 13.4l5.6 5.6-1.4 1.4L12 14.8l-5.6 5.6-1.4-1.4 5.6-5.6-5.6-5.6 1.4-1.4z"/></svg>' +
+      "</button>" +
+      '<div class="loc-modal-card">' +
+        '<label class="loc-modal-search">' +
+          '<button type="button" class="loc-modal-back" data-loc-close aria-label="Back">' +
+            '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M15.4 6.4 14 5l-7 7 7 7 1.4-1.4L9.8 12z"/></svg>' +
+          "</button>" +
+          '<input type="search" data-loc-query placeholder="Search for your location / society / apartment" autocomplete="off" enterkeyhint="search">' +
+        "</label>" +
+        '<button type="button" class="loc-modal-gps" data-loc-gps>' +
+          '<span class="loc-modal-gps-icon" aria-hidden="true">' +
+            '<svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 3a9.01 9.01 0 0 0-8-8V1h-2v2a9.01 9.01 0 0 0-8 8H1v2h2a9.01 9.01 0 0 0 8 8v2h2v-2a9.01 9.01 0 0 0 8-8h2v-2h-2zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg>' +
+          "</span>" +
+          "<span>Use current location</span>" +
+        "</button>" +
+        '<button type="button" class="loc-modal-manual" data-loc-manual>' +
+          '<span class="loc-modal-manual-icon" aria-hidden="true">' +
+            '<svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M4 20h4.6L18.1 10.5l-4.6-4.6L4 15.4V20zm2-3.2L13.5 9.3l1.2 1.2L7.2 18H6v-1.2zM19.7 7.9c.4-.4.4-1 0-1.4l-2.2-2.2c-.4-.4-1-.4-1.4 0l-1.3 1.3 3.6 3.6 1.3-1.3z"/></svg>' +
+          "</span>" +
+          "<span>Add manually</span>" +
+        "</button>" +
+        '<p class="loc-modal-status" data-loc-status hidden></p>' +
+        '<div class="loc-modal-popular" data-loc-popular></div>' +
+        '<ul class="loc-modal-hints" data-loc-hints hidden></ul>' +
+        '<div class="loc-modal-foot">' +
+          '<span>powered by</span>' +
+          '<span class="loc-modal-google" aria-label="Google">' +
+            '<i style="color:#4285F4">G</i><i style="color:#EA4335">o</i><i style="color:#FBBC05">o</i><i style="color:#4285F4">g</i><i style="color:#34A853">l</i><i style="color:#EA4335">e</i>' +
+          "</span>" +
+        "</div>" +
+      "</div>" +
+    "</div>";
+
+  document.body.appendChild(root);
+  document.body.classList.add("has-loc-modal");
+  headerLocModal = root;
+
+  try {
+    if (typeof root.showModal === "function") root.showModal();
+    else root.setAttribute("open", "");
+  } catch (error) {
+    root.setAttribute("open", "");
+  }
+
+  root.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    closeHeaderLocationModal("dismiss");
+  });
+  root.addEventListener("click", (event) => {
+    if (event.target === root) closeHeaderLocationModal("dismiss");
+  });
+  root.querySelectorAll("[data-loc-close]").forEach((el) => {
+    el.addEventListener("click", () => closeHeaderLocationModal("dismiss"));
+  });
+
+  const gpsBtn = root.querySelector("[data-loc-gps]");
+  if (gpsBtn) gpsBtn.addEventListener("click", () => useHeaderCurrentLocation(gpsBtn));
+
+  const manualBtn = root.querySelector("[data-loc-manual]");
+  if (manualBtn) {
+    manualBtn.addEventListener("click", () => {
+      openHeaderManualLocation();
+    });
+  }
+
+  showHeaderLocPopular();
+
+  const input = root.querySelector("[data-loc-query]");
+  if (input) {
+    input.addEventListener("input", () => {
+      const q = String(input.value || "").trim();
+      const popular = root.querySelector("[data-loc-popular]");
+      if (popular) popular.hidden = q.length >= 2;
+      if (headerLocSearchTimer) window.clearTimeout(headerLocSearchTimer);
+      headerLocSearchTimer = window.setTimeout(() => {
+        searchHeaderLocations(input.value);
+      }, 280);
+    });
+    window.setTimeout(() => focusHeaderLocSearch(), 40);
+  }
+
+}
+
 function placeVisitor(options) {
   const opts = options || {};
   // On /book the dedicated GPS card owns detection — don't race it.
@@ -7318,13 +7837,8 @@ function placeVisitor(options) {
     if (link.dataset.geoWired === "1") return;
     link.dataset.geoWired = "1";
     link.addEventListener("click", (event) => {
-      const spot = link.querySelector(".visitor-spot");
-      const text = String((spot && spot.textContent) || "").trim();
-      // Tap header pin to re-detect when still generic / detecting.
-      if (!text || /^jaipur$/i.test(text) || /^detect/i.test(text)) {
-        event.preventDefault();
-        placeVisitor({ force: true });
-      }
+      event.preventDefault();
+      openHeaderLocationModal();
     });
   });
 

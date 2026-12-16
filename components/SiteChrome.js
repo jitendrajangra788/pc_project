@@ -68,10 +68,10 @@ export default function SiteChrome({ children, current = "" }) {
           </a>
           <a
             className="header-loc map-link visitor-place"
-            href="https://www.google.com/maps"
-            target="_blank"
-            rel="noopener"
-            title="Your area"
+            href="#location"
+            role="button"
+            title="Choose your area"
+            aria-haspopup="dialog"
           >
             <svg className="icon" aria-hidden="true">
               <use href="#i-pin" />

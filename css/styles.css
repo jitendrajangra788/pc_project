@@ -418,6 +418,7 @@ h2 { font-size: clamp(1.7rem, 3vw, 2.35rem); }
   font-weight: 700;
   line-height: 1.2;
   text-decoration: none;
+  cursor: pointer;
   flex: 0 1 auto;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
   backdrop-filter: blur(10px);
@@ -16551,6 +16552,334 @@ body.nav-open .book-bar {
   }
   .coming-soon-actions .btn {
     width: 100%;
+  }
+}
+
+/* —— Header location modal (Urban Company style) —— */
+body.has-loc-modal {
+  overflow: hidden;
+}
+
+.loc-modal,
+dialog.loc-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482900;
+  display: grid;
+  place-items: center;
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 56px 18px 18px;
+  border: 0;
+  background: transparent;
+  color: #122033;
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+dialog.loc-modal[open] {
+  display: grid;
+}
+
+dialog.loc-modal::backdrop {
+  background: rgba(10, 16, 28, 0.55);
+}
+
+.loc-modal-shell {
+  position: relative;
+  width: min(440px, calc(100vw - 28px));
+  padding-top: 52px;
+  box-sizing: border-box;
+}
+
+.loc-modal-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #122033;
+  box-shadow: 0 8px 24px rgba(8, 18, 36, 0.22);
+  cursor: pointer;
+}
+
+.loc-modal-close:hover {
+  background: #f3f6fb;
+}
+
+.loc-modal-card {
+  position: relative;
+  width: 100%;
+  max-height: min(72vh, 540px);
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  gap: 0;
+  padding: 18px 18px 14px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 24px 64px rgba(8, 18, 36, 0.28);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.loc-modal-search {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  padding: 0 12px 0 4px;
+  border: 1px solid #d7dee8;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.loc-modal-back {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #122033;
+  cursor: pointer;
+  flex: none;
+}
+
+.loc-modal-back:hover {
+  background: #f3f6fb;
+}
+
+.loc-modal-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #122033;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.loc-modal-search input::placeholder {
+  color: #8a97a8;
+}
+
+.loc-modal-gps,
+.loc-modal-manual {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px 4px;
+  border: 0;
+  background: transparent;
+  color: #125bd4;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.loc-modal-gps {
+  margin-top: 14px;
+}
+
+.loc-modal-manual {
+  margin-top: 2px;
+  color: #0b2144;
+}
+
+.loc-modal-gps:hover {
+  color: #0b4bb3;
+}
+
+.loc-modal-manual:hover {
+  color: #125bd4;
+}
+
+.loc-modal-gps:disabled,
+.loc-modal-gps.is-busy {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+.loc-modal-gps-icon,
+.loc-modal-manual-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: inherit;
+}
+
+.loc-modal-status {
+  margin: 0 0 4px;
+  padding: 0 4px;
+  color: #5c6c82;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.loc-modal-status.is-error {
+  color: #8a5a10;
+  background: #fff7e8;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-top: 4px;
+}
+
+.loc-modal-popular {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #e8eef5;
+}
+
+.loc-modal-popular[hidden] {
+  display: none !important;
+}
+
+.loc-modal-popular-label {
+  margin: 0 0 8px;
+  padding: 0 2px;
+  color: #8a97a8;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.loc-modal-popular-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.loc-modal-popular-list button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #d7dee8;
+  border-radius: 999px;
+  background: #f7f9fc;
+  color: #122033;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.loc-modal-popular-list button:hover {
+  border-color: #9db6d8;
+  background: #eef4ff;
+  color: #125bd4;
+}
+
+.loc-modal-hints {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  overflow: auto;
+  min-height: 0;
+  border-top: 1px solid #e8eef5;
+}
+
+.loc-modal-hints[hidden] {
+  display: none !important;
+}
+
+.loc-modal-hints button {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 4px;
+  border: 0;
+  border-bottom: 1px solid #eef2f7;
+  background: transparent;
+  color: #1e293b;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.loc-modal-hints button:hover {
+  background: #f7f9fc;
+}
+
+.loc-modal-hint-pin {
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: #125bd4;
+  flex: none;
+}
+
+.loc-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #e8eef5;
+  color: #8a97a8;
+  font-size: 12px;
+}
+
+.loc-modal-google {
+  display: inline-flex;
+  gap: 0;
+  font-family: "Product Sans", Arial, Helvetica, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.loc-modal-google i {
+  font-style: normal;
+}
+
+@media (max-width: 560px) {
+  .loc-modal,
+  dialog.loc-modal {
+    padding: 12px;
+    align-items: end;
+  }
+
+  .loc-modal-shell {
+    width: 100%;
+    padding-top: 52px;
+  }
+
+  .loc-modal-close {
+    top: 0;
+    right: 4px;
+  }
+
+  .loc-modal-card {
+    width: 100%;
+    max-height: min(72vh, 540px);
+    border-radius: 18px 18px 14px 14px;
+    padding: 16px 14px 12px;
   }
 }
 
