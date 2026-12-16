@@ -112,7 +112,7 @@
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="logo" href="#home">
-        <img class="logo-mark" src="/images/logo.png?v=4" width="80" height="80" alt="SKYPC" decoding="async" fetchpriority="high">
+        <img class="logo-mark" src="/images/logo.png?v=4" width="80" height="80" alt="SKYPC" decoding="async" fetchpriority="low">
         <span>
           <strong>SKYPC</strong>
           <small data-edit="tagline">Smart service. Reliable support.</small>
@@ -167,13 +167,13 @@
           <div class="hero-cat-grid" role="group" aria-label="Popular services">
             <button class="hero-cat" type="button" data-service="Apple Services">
               <span class="hero-cat-ico" aria-hidden="true">
-                <img src="/images/cat-macbook.jpg?v=4" width="160" height="160" alt="" loading="eager" decoding="async" fetchpriority="high">
+                <img src="/images/cat-macbook.webp?v=5" width="160" height="160" alt="" loading="lazy" decoding="async">
               </span>
               <span class="hero-cat-label">MacBook Repair</span>
             </button>
             <button class="hero-cat" type="button" data-service="Laptop Services">
               <span class="hero-cat-ico" aria-hidden="true">
-                <img src="/images/cat-laptop.jpg?v=4" width="160" height="160" alt="" loading="eager" decoding="async">
+                <img src="/images/cat-laptop.webp?v=5" width="160" height="160" alt="" loading="lazy" decoding="async">
               </span>
               <span class="hero-cat-label">Laptop Repair</span>
             </button>
@@ -210,7 +210,22 @@
                 <a class="hero-slide-cta" href="/book">Book now <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
               </div>
               <div class="hero-slide-media" aria-hidden="true">
-                <img src="/images/laptop-repair.jpg?v=4" width="640" height="480" alt="" loading="eager" decoding="async" fetchpriority="high">
+                <picture>
+                  <source
+                    type="image/webp"
+                    srcset="/images/laptop-repair-480.webp?v=5 480w, /images/laptop-repair.webp?v=5 960w"
+                    sizes="(max-width: 720px) 70vw, 360px"
+                  >
+                  <img
+                    src="/images/laptop-repair.jpg?v=5"
+                    width="640"
+                    height="480"
+                    alt=""
+                    loading="eager"
+                    decoding="async"
+                    fetchpriority="high"
+                  >
+                </picture>
               </div>
             </article>
             <article class="hero-slide s2" inert>
@@ -220,7 +235,14 @@
                 <a class="hero-slide-cta" href="/book" tabindex="-1">Book now <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
               </div>
               <div class="hero-slide-media" aria-hidden="true">
-                <img src="/images/cctv-install.jpg?v=4" width="640" height="480" alt="" loading="lazy" decoding="async">
+                <picture>
+                  <source
+                    type="image/webp"
+                    srcset="/images/cctv-install-480.webp?v=5 480w, /images/cctv-install.webp?v=5 960w"
+                    sizes="(max-width: 720px) 70vw, 360px"
+                  >
+                  <img src="/images/cctv-install.jpg?v=5" width="640" height="480" alt="" loading="lazy" decoding="async">
+                </picture>
               </div>
             </article>
           </div>

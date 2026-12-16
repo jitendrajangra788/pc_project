@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import TrackingScripts, { TrackingNoscript } from "@/components/TrackingScripts";
+import TrackingScripts, { TrackingHeadMeta, TrackingNoscript } from "@/components/TrackingScripts";
 import { isAdminLandingHost } from "@/lib/site";
 
 const THEME_BOOT_SCRIPT =
@@ -8,11 +8,15 @@ const THEME_BOOT_SCRIPT =
 const FONT_UNLOCK_SCRIPT =
   "(function(){function go(){document.querySelectorAll('link[data-font-css]').forEach(function(l){l.media='all';});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();";
 
+/* Hero LCP uses Manrope/Outfit — skip Fraunces on first paint (load later if needed). */
 const GOOGLE_FONTS_HREF =
-  "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Manrope:wght@500;600;700;800&family=Outfit:wght@600;700&display=swap";
+  "https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Outfit:wght@600;700&display=swap";
 
 const PARTNER_FONTS_HREF =
   "https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Outfit:wght@600;700&display=swap";
+
+const DISPLAY_FONT_HREF =
+  "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap";
 
 export const viewport = {
   width: "device-width",
@@ -73,9 +77,13 @@ export default async function RootLayout({ children }) {
           rel="stylesheet"
           media="print"
         />
+        {!partnerHost ? (
+          <link data-font-css="" href={DISPLAY_FONT_HREF} rel="stylesheet" media="print" />
+        ) : null}
         <script dangerouslySetInnerHTML={{ __html: FONT_UNLOCK_SCRIPT }} />
         <noscript>
           <link href={partnerHost ? PARTNER_FONTS_HREF : GOOGLE_FONTS_HREF} rel="stylesheet" />
+          {!partnerHost ? <link href={DISPLAY_FONT_HREF} rel="stylesheet" /> : null}
         </noscript>
         {partnerHost ? (
           <>
@@ -84,25 +92,23 @@ export default async function RootLayout({ children }) {
           </>
         ) : (
           <>
+            <TrackingHeadMeta />
             <link
               rel="preload"
               as="image"
-              href="/images/laptop-repair.jpg?v=4"
+              type="image/webp"
+              href="/images/laptop-repair-480.webp?v=5"
               fetchPriority="high"
+              imageSrcSet="/images/laptop-repair-480.webp?v=5 480w, /images/laptop-repair.webp?v=5 960w"
+              imageSizes="(max-width: 720px) 70vw, 360px"
             />
-            <link
-              rel="preload"
-              as="image"
-              href="/images/cat-macbook.jpg?v=4"
-              fetchPriority="high"
-            />
-            <TrackingScripts />
           </>
         )}
       </head>
       <body>
         {partnerHost ? null : <TrackingNoscript />}
         {children}
+        {partnerHost ? null : <TrackingScripts />}
       </body>
     </html>
   );
