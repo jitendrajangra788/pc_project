@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import AdminLoginForm from "@/components/AdminLoginForm";
-import "@/css/cms-admin.css";
 
 export const metadata = {
   title: "Admin login | SKYPC CMS",

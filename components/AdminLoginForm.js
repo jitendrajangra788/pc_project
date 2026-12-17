@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import "../css/cms-admin.css";
+/* Admin CSS: /css/cms-admin.css via app/admin/layout.js */
 
 export default function AdminLoginForm() {
   const router = useRouter();

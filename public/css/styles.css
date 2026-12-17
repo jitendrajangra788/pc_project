@@ -857,6 +857,8 @@ h2 { font-size: clamp(1.7rem, 3vw, 2.35rem); }
   display: flex;
   flex-direction: column;
   gap: 12px;
+  width: 100%;
+  min-width: 0;
   padding: 4px 2px 0;
   border-radius: 0;
   background: transparent;
@@ -883,6 +885,8 @@ h2 { font-size: clamp(1.7rem, 3vw, 2.35rem); }
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px 6px;
   align-items: start;
+  width: 100%;
+  min-width: 0;
 }
 
 .hero-cat {
@@ -922,15 +926,15 @@ h2 { font-size: clamp(1.7rem, 3vw, 2.35rem); }
   overflow: hidden;
   margin-inline: auto;
   border-radius: 14px;
-  background: var(--panel-2);
+  background: #e8eef6;
   color: var(--blue);
   box-shadow: none;
 }
 
 .hero-cat-ico img {
-  width: 82%;
-  height: 82%;
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   object-position: center;
   display: block;
 }
@@ -3283,8 +3287,8 @@ details[open] .plus::after { display: none; }
 .wa-float {
   position: fixed;
   right: 18px;
-  bottom: 18px;
-  z-index: 60;
+  bottom: max(18px, var(--skypc-chat-clearance, 18px));
+  z-index: 55;
   width: 56px;
   height: 56px;
   display: grid;
@@ -8751,15 +8755,19 @@ body.nav-open .book-bar {
   border-radius: 16px;
   overflow: hidden;
   background: #fff;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .flow-auth-phone-row {
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
 }
 
 .flow-auth-pass-row {
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .flow-auth-phone-row:focus-within,
@@ -14018,6 +14026,7 @@ body.nav-open .book-bar {
     width: 58%;
     padding: 16px 12px 48px;
     gap: 8px;
+    background: none;
   }
   .hero-slide-kicker {
     font-size: 10.5px;
@@ -14058,16 +14067,35 @@ body.nav-open .book-bar {
     background: linear-gradient(90deg, rgba(8, 24, 48, 0.55) 0%, rgba(8, 24, 48, 0.12) 52%, transparent 76%);
     pointer-events: none;
   }
-  .hero-slide-media picture {
-    inset: 0 0 0 36%;
+  /* Live mobile look: image sits on the right (works for <picture> and bare <img>). */
+  .hero-slide-media picture,
+  .hero-slide-media > img {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 36%;
+    width: auto;
+    height: 100%;
+    display: block;
+    max-width: none;
   }
-  .hero-slide-media img {
+  .hero-slide-media picture img {
+    position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     border-radius: 0;
     object-fit: cover;
     object-position: center 28%;
+    box-shadow: none;
+    opacity: 1;
+    max-width: none;
+  }
+  .hero-slide-media > img {
+    object-fit: cover;
+    object-position: center 28%;
+    border-radius: 0;
     box-shadow: none;
     opacity: 1;
   }
@@ -14097,34 +14125,37 @@ body.nav-open .book-bar {
     line-height: 1.2;
   }
   .hero-cat-grid {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+    width: 100%;
   }
   .hero-cat {
-    gap: 8px;
-    padding: 12px 10px 10px;
+    width: 100%;
+    min-width: 0;
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
     border-radius: 18px;
-    background:
-      linear-gradient(165deg, rgba(255, 255, 255, 0.9), rgba(246, 249, 255, 0.82));
-    border: 1px solid rgba(255, 255, 255, 0.95);
-    box-shadow:
-      0 10px 22px rgba(11, 33, 68, 0.07),
-      inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    background: #fff;
+    border: 1px solid rgba(15, 35, 70, 0.08);
+    box-shadow: 0 10px 22px rgba(11, 33, 68, 0.08);
   }
   .hero-cat-ico {
-    width: min(100%, 88px);
-    max-width: 100%;
+    width: 100%;
+    max-width: none;
     aspect-ratio: 1 / 1;
     height: auto;
-    border-radius: 18px;
-    background: #f3f6fa;
+    border-radius: 0;
+    background: #dbe4f0;
     border: 0;
     box-shadow: none;
   }
   .hero-cat-ico img {
-    width: 78%;
-    height: 78%;
-    object-fit: contain;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
   }
   .hero-cat-ico .icon {
     width: 20px;
@@ -14133,9 +14164,9 @@ body.nav-open .book-bar {
   .hero-cat-label {
     display: -webkit-box;
     overflow: hidden;
-    min-height: 2.4em;
-    max-height: 2.4em;
-    padding: 0 4px;
+    min-height: 2.5em;
+    max-height: 2.5em;
+    padding: 8px 8px 10px;
     font-size: 12.5px;
     font-weight: 750;
     line-height: 1.25;
@@ -14424,19 +14455,21 @@ body.nav-open .book-bar {
     padding: 14px 11px 46px;
   }
   .hero-slide-copy h2 { font-size: 1.02rem; }
-  .hero-slide-media picture { inset: 0 0 0 38%; }
+  .hero-slide-media picture,
+  .hero-slide-media > img { left: 38%; }
   .hero-cats-title { font-size: 1.12rem; }
   .hero-cat-grid { gap: 8px; }
-  .hero-cat { padding: 7px 5px 7px; border-radius: 14px; }
+  .hero-cat { padding: 0; border-radius: 16px; }
   .hero-cat-ico {
-    width: min(100%, 60px);
-    max-width: 100%;
-    border-radius: 13px;
+    width: 100%;
+    max-width: none;
+    border-radius: 0;
   }
   .hero-cat-label {
-    font-size: 10.5px;
-    min-height: 2.5em;
-    max-height: 2.5em;
+    font-size: 11.5px;
+    min-height: 2.4em;
+    max-height: 2.4em;
+    padding: 7px 6px 9px;
   }
   .hero-cat-all { padding: 10px; }
   .hero-cat-all-copy strong { font-size: 13px; }
@@ -19589,5 +19622,266 @@ html[data-theme="dark"] .post-inline-media {
   select,
   textarea {
     font-size: 16px !important;
+  }
+}
+
+/* —— SKYPC chat launcher (opens Tawk) —— */
+.skypc-chat-dock {
+  position: fixed;
+  right: 14px;
+  bottom: max(18px, var(--skypc-chat-clearance, 18px));
+  z-index: 56;
+  pointer-events: none;
+}
+.skypc-chat-launcher,
+.skypc-chat-close {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+}
+.skypc-chat-launcher {
+  min-height: 56px;
+  padding: 8px 14px 8px 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0b5fff 0%, #0047c7 100%);
+  color: #fff;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.skypc-chat-launcher:hover,
+.skypc-chat-launcher:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(11, 95, 255, 0.35);
+  outline: none;
+}
+.skypc-chat-launcher.is-loading {
+  opacity: 0.92;
+}
+.skypc-chat-launcher-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.16);
+  flex: 0 0 auto;
+}
+.skypc-chat-launcher-text {
+  display: grid;
+  gap: 1px;
+  text-align: left;
+  line-height: 1.15;
+  padding-right: 4px;
+}
+.skypc-chat-launcher-text strong {
+  font-size: 14px;
+  font-weight: 800;
+}
+.skypc-chat-launcher-text em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 650;
+  opacity: 0.9;
+}
+.skypc-chat-close {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #0f172a;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  justify-content: center;
+}
+@media (max-width: 900px) {
+  .skypc-chat-dock {
+    right: 12px;
+    bottom: max(78px, var(--skypc-chat-clearance, 78px));
+  }
+  .skypc-chat-launcher {
+    min-height: 52px;
+    padding: 7px 12px 7px 7px;
+  }
+  .skypc-chat-launcher-ico {
+    width: 36px;
+    height: 36px;
+  }
+  /* While chat panel is open, keep our close control above book bar */
+  body.has-tawk-open .skypc-chat-dock {
+    bottom: max(78px, var(--skypc-chat-clearance, 78px));
+  }
+  body.has-flow-page .skypc-chat-dock,
+  body.has-flow-popup .skypc-chat-dock,
+  body.nav-open .skypc-chat-dock,
+  body.account-menu-open .skypc-chat-dock {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+  }
+}
+
+/* —— Floating stack: Book now + Tawk must never collide —— */
+:root {
+  --skypc-book-bar-h: 0px;
+  --skypc-chat-clearance: 18px;
+  --skypc-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+body.has-book-bar {
+  --skypc-book-bar-h: calc(64px + env(safe-area-inset-bottom, 0px));
+  --skypc-chat-clearance: calc(var(--skypc-book-bar-h) + 16px);
+}
+
+body.has-flow-page,
+body.has-flow-popup,
+body.nav-open,
+body.account-menu-open {
+  --skypc-chat-clearance: 18px;
+}
+
+/* Auth / form rows: never spill out of the card */
+.flow-auth-modal,
+.flow-auth,
+.flow-auth-fields,
+.flow-auth-phone-row,
+.flow-auth-pass-row,
+.account-page-auth,
+.account-card {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.flow-auth-phone-row input,
+.flow-auth-pass-row input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 900px) {
+  /*
+   * Book now stays on the LEFT; chat launcher stays BOTTOM-RIGHT.
+   * Do not center the CTA under the chat icon.
+   */
+  .book-bar {
+    left: 14px !important;
+    right: auto !important;
+    width: min(200px, calc(100vw - 100px)) !important;
+    transform: none !important;
+  }
+  .book-bar.is-scroll-hidden {
+    transform: none !important;
+  }
+
+  /*
+   * Tawk injects iframes with inline bottom/right.
+   * Lift every visible chat iframe above the Book now bar.
+   */
+  body.has-book-bar iframe[title="Chat widget"],
+  body.has-book-bar iframe[title="chat widget"],
+  body.has-tawk.has-book-bar iframe[title="Chat widget"],
+  body.has-tawk.has-book-bar iframe[title="chat widget"] {
+    bottom: var(--skypc-chat-clearance) !important;
+    right: 12px !important;
+    z-index: 55 !important;
+  }
+
+  /* While booking / nav overlays are open, park chat out of the way */
+  body.has-flow-page iframe[title="Chat widget"],
+  body.has-flow-page iframe[title="chat widget"],
+  body.has-flow-popup iframe[title="Chat widget"],
+  body.has-flow-popup iframe[title="chat widget"],
+  body.nav-open iframe[title="Chat widget"],
+  body.nav-open iframe[title="chat widget"],
+  body.account-menu-open iframe[title="Chat widget"],
+  body.account-menu-open iframe[title="chat widget"] {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+  }
+
+  /* Hero slide copy must stay above media and not collide with dots */
+  .hero-slide-copy {
+    padding-bottom: 52px;
+  }
+  .hero-slider-dots {
+    z-index: 5;
+    pointer-events: auto;
+  }
+}
+
+/* —— Single chat launcher: never show native Tawk bubble beside SKYPC Chat —— */
+body.has-tawk:not(.has-tawk-open) iframe[title="Chat widget"],
+body.has-tawk:not(.has-tawk-open) iframe[title="chat widget"],
+body.has-tawk:not(.has-tawk-open) iframe[src*="tawk.to"] {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+body.has-tawk .skypc-chat-dock ~ .skypc-chat-dock {
+  display: none !important;
+}
+
+/* —— Phone: site-wide polish (all pages) —— */
+@media (max-width: 900px) {
+  html,
+  body {
+    overflow-x: clip;
+    max-width: 100%;
+  }
+  img,
+  video,
+  iframe,
+  svg {
+    max-width: 100%;
+  }
+  .wrap,
+  .site-main,
+  main,
+  .section,
+  .band {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .svc img,
+  .svc-card img,
+  .blog-card img,
+  .post-photo img,
+  .brand-card img,
+  .review-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* Keep floating CTAs from covering content */
+  body.has-book-bar .site-footer,
+  body.has-book-bar footer.footer,
+  body.has-book-bar .footer,
+  body.has-book-bar .site-main,
+  body.has-book-bar main {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+  /* Chat button sits above Book now, never overlaps it */
+  .skypc-chat-dock {
+    right: 12px;
+    bottom: max(78px, var(--skypc-chat-clearance, 78px));
+  }
+  .header-inner,
+  .hero-cats,
+  .blog-grid,
+  .svc-grid {
+    min-width: 0;
   }
 }

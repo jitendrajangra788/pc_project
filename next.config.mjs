@@ -37,12 +37,12 @@ const nextConfig = {
               "object-src 'none'",
               "frame-ancestors 'self'",
               "form-action 'self' https:",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://www.google.com https://maps.googleapis.com https://maps.gstatic.com https://checkout.razorpay.com https://cdn.razorpay.com",
-              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://www.google.com https://maps.googleapis.com https://maps.gstatic.com https://checkout.razorpay.com https://cdn.razorpay.com https://embed.tawk.to https://cdn.jsdelivr.net",
+              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://embed.tawk.to https://cdn.jsdelivr.net",
               "font-src 'self' https://fonts.gstatic.com data:",
               "img-src 'self' data: blob: https:",
               "connect-src 'self' https: wss:",
-              "frame-src 'self' https://www.googletagmanager.com https://www.google.com https://maps.google.com https://maps.googleapis.com https://www.youtube.com https://www.youtube-nocookie.com https://api.razorpay.com https://checkout.razorpay.com https://cdn.razorpay.com",
+              "frame-src 'self' https://www.googletagmanager.com https://www.google.com https://maps.google.com https://maps.googleapis.com https://www.youtube.com https://www.youtube-nocookie.com https://api.razorpay.com https://checkout.razorpay.com https://cdn.razorpay.com https://embed.tawk.to https://tawk.to https://va.tawk.to",
               "media-src 'self' https: data: blob:",
               "worker-src 'self' blob:"
             ].join("; ")
@@ -93,7 +93,8 @@ const nextConfig = {
         headers: [
           {
             key: "Cache-Control",
-            value: "public, max-age=31536000, immutable"
+            // Versioned via ?v= — allow refresh after deploy (do not use immutable).
+            value: "public, max-age=86400, must-revalidate"
           }
         ]
       },
@@ -102,7 +103,7 @@ const nextConfig = {
         headers: [
           {
             key: "Cache-Control",
-            value: "public, max-age=31536000, immutable"
+            value: "public, max-age=86400, must-revalidate"
           }
         ]
       },
@@ -111,7 +112,8 @@ const nextConfig = {
         headers: [
           {
             key: "Cache-Control",
-            value: "public, max-age=31536000, immutable"
+            // No immutable — a prior 404 must be allowed to refresh after uploads go live.
+            value: "public, max-age=86400, stale-while-revalidate=604800"
           }
         ]
       },

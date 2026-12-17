@@ -74,10 +74,18 @@ export async function DELETE(request) {
     const session = await requireAdmin();
     const id = String(new URL(request.url).searchParams.get("id") || "").trim();
     if (!id) return jsonError("Review id is required", 400);
+    const existing = await prisma.review.findUnique({ where: { id } });
+    if (!existing) return jsonError("Review not found", 404);
     await prisma.review.delete({ where: { id } });
-    await writeAudit({ userId: session.user.id, action: "review.delete", entity: "Review", entityId: id });
+    await writeAudit({
+      userId: session.user.id,
+      action: "review.delete",
+      entity: "Review",
+      entityId: id,
+      meta: { customerName: existing.customerName }
+    });
     revalidateCmsReviews();
-    return Response.json({ ok: true });
+    return Response.json({ ok: true, deletedId: id });
   } catch (error) {
     return jsonError(error.message || "Failed to delete review", error.status || 500);
   }

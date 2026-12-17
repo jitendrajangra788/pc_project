@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, ReactNodeViewRenderer, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import Link from "@tiptap/extension-link";
@@ -13,7 +13,64 @@ import { TableKit } from "@tiptap/extension-table";
 import CharacterCount from "@tiptap/extension-character-count";
 import { Node, mergeAttributes } from "@tiptap/core";
 import MediaPicker from "@/components/MediaPicker";
+import BlogImageEditor from "@/components/BlogImageEditor";
+import BlogResizableImageView from "@/components/BlogResizableImageView";
 import { ACCEPT_IMAGES, ACCEPT_VIDEOS, isVideoFile, uploadMediaFile } from "@/lib/media-client";
+
+function imageStyleAttrs(attributes) {
+  const width = attributes.width || "100%";
+  const height = attributes.height && attributes.height !== "auto" ? attributes.height : "auto";
+  const align = attributes.align || "center";
+  const float =
+    align === "left" ? "float:left;margin:8px 16px 8px 0;" : align === "right" ? "float:right;margin:8px 0 8px 16px;" : "float:none;margin:12px auto;display:block;";
+  const objectFit = height !== "auto" ? "object-fit:cover;" : "object-fit:contain;";
+  return {
+    width: null,
+    height: null,
+    "data-align": align,
+    style: `width:${width};max-width:100%;height:${height};${objectFit}${float}`
+  };
+}
+
+const ResizableImage = Image.extend({
+  draggable: true,
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      width: {
+        default: "100%",
+        parseHTML: (element) => element.getAttribute("width") || element.style.width || "100%",
+        renderHTML: () => ({})
+      },
+      height: {
+        default: "auto",
+        parseHTML: (element) => element.style.height || element.getAttribute("height") || "auto",
+        renderHTML: () => ({})
+      },
+      align: {
+        default: "center",
+        parseHTML: (element) => element.getAttribute("data-align") || "center",
+        renderHTML: () => ({})
+      },
+      alt: {
+        default: "Blog image",
+        parseHTML: (element) => element.getAttribute("alt") || "Blog image",
+        renderHTML: (attributes) => ({ alt: attributes.alt || "Blog image" })
+      }
+    };
+  },
+  renderHTML({ node, HTMLAttributes }) {
+    return [
+      "img",
+      mergeAttributes(HTMLAttributes, imageStyleAttrs(node.attrs), {
+        class: "bpe-inline-img"
+      })
+    ];
+  },
+  addNodeView() {
+    return ReactNodeViewRenderer(BlogResizableImageView);
+  }
+});
 
 const BlogVideo = Node.create({
   name: "blogVideo",
@@ -111,6 +168,9 @@ export default function TipTapBlogEditor({
   const [fullscreen, setFullscreen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
+  const [imageEditor, setImageEditor] = useState(null);
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [dragOver, setDragOver] = useState(false);
   const skipEmit = useRef(false);
 
   const editor = useEditor({
@@ -124,7 +184,7 @@ export default function TipTapBlogEditor({
         openOnClick: false,
         HTMLAttributes: { rel: "noopener noreferrer", target: "_blank" }
       }),
-      Image.configure({
+      ResizableImage.configure({
         allowBase64: false,
         HTMLAttributes: { class: "bpe-inline-img" }
       }),
@@ -148,6 +208,20 @@ export default function TipTapBlogEditor({
       const html = ed.getHTML();
       onChange?.(html === "<p></p>" ? "" : html);
       onWordCount?.(ed.storage.characterCount?.words?.() ?? 0);
+    },
+    onSelectionUpdate: ({ editor: ed }) => {
+      if (ed.isActive("image")) {
+        const attrs = ed.getAttributes("image");
+        setSelectedImage({
+          src: attrs.src || "",
+          alt: attrs.alt || "",
+          width: attrs.width || "100%",
+          height: attrs.height || "auto",
+          align: attrs.align || "center"
+        });
+      } else {
+        setSelectedImage(null);
+      }
     }
   });
 
@@ -174,16 +248,52 @@ export default function TipTapBlogEditor({
   }, [fullscreen]);
 
   const insertImage = useCallback(
-    (url, alt = "") => {
+    (url, alt = "", width = "100%", extra = {}) => {
       if (!editor || !url) return;
       editor
         .chain()
         .focus()
-        .setImage({ src: url, alt: alt || "Blog image" })
+        .setImage({
+          src: url,
+          alt: alt || "Blog image",
+          width: width || "100%",
+          height: extra.height || "auto",
+          align: extra.align || "center"
+        })
         .run();
     },
     [editor]
   );
+
+  const openImageEditor = useCallback((payload) => {
+    setImageEditor(payload);
+  }, []);
+
+  async function applyEditedImage({ blob, fileName, width: nextWidth, alt: nextAlt }) {
+    setUploading(true);
+    try {
+      const file = new File([blob], fileName || "blog-image-edited.jpg", { type: blob.type || "image/jpeg" });
+      const asset = await uploadMediaFile(file, { alt: nextAlt || "" });
+      if (imageEditor?.mode === "replace" && editor?.isActive("image")) {
+        editor
+          .chain()
+          .focus()
+          .updateAttributes("image", {
+            src: asset.url,
+            alt: nextAlt || asset.alt || "Blog image",
+            width: nextWidth || "100%"
+          })
+          .run();
+      } else {
+        insertImage(asset.url, nextAlt || asset.alt || "", nextWidth || "100%");
+      }
+      setImageEditor(null);
+    } catch (err) {
+      window.alert(err?.message || "Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  }
 
   const insertVideoAsset = useCallback(
     (url, caption = "") => {
@@ -201,19 +311,52 @@ export default function TipTapBlogEditor({
 
   async function uploadFile(file, kind) {
     if (!file || !editor) return;
+    if (kind === "image" || (!isVideoFile(file) && kind !== "video")) {
+      openImageEditor({
+        mode: "insert",
+        source: file,
+        fileName: file.name || "blog-image.jpg",
+        initialWidth: "100%",
+        initialAlt: ""
+      });
+      return;
+    }
     setUploading(true);
     try {
       const asset = await uploadMediaFile(file, { alt: "" });
-      if (kind === "video" || asset.isVideo || isVideoFile(file)) {
-        insertVideoAsset(asset.url, asset.alt || "");
-      } else {
-        insertImage(asset.url, asset.alt || "");
-      }
+      insertVideoAsset(asset.url, asset.alt || "");
     } catch (err) {
       window.alert(err?.message || "Upload failed");
     } finally {
       setUploading(false);
     }
+  }
+
+  function patchSelectedImage(attrs) {
+    if (!editor?.isActive("image")) return;
+    editor.chain().focus().updateAttributes("image", attrs).run();
+    setSelectedImage((prev) => (prev ? { ...prev, ...attrs } : prev));
+  }
+
+  function setSelectedImageWidth(nextWidth) {
+    patchSelectedImage({ width: nextWidth });
+  }
+
+  function widthPercentValue(width) {
+    const n = Number.parseFloat(String(width || "100%"));
+    return Number.isFinite(n) ? n : 100;
+  }
+
+  async function handleEditorDrop(e) {
+    const files = Array.from(e.dataTransfer?.files || []);
+    const image = files.find((f) => f.type.startsWith("image/"));
+    const video = files.find((f) => f.type.startsWith("video/") || isVideoFile(f));
+    if (!image && !video) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setDragOver(false);
+    if (image) await uploadFile(image, "image");
+    else if (video) await uploadFile(video, "video");
   }
 
   function confirmLink() {
@@ -247,8 +390,8 @@ export default function TipTapBlogEditor({
   return (
     <div className={`bpe-editor${fullscreen ? " is-fullscreen" : ""}`}>
       <div className="bpe-editor-help">
-        <strong>How to write:</strong> Select text → Bold/Italic. Use <em>Photo / Library / Video</em> to
-        insert media inside the article. Headings = H1–H3 from Style menu.
+        <strong>How to write:</strong> Photo upload opens crop/edit. Click image → drag corners/sides to
+        resize, drag image to move, Align Left/Center/Right. Or drop a photo into the editor.
       </div>
       <div className="bpe-toolbar" role="toolbar" aria-label="Article formatting tools">
         <ToolbarGroup name="Style">
@@ -517,7 +660,99 @@ export default function TipTapBlogEditor({
 
       {uploading ? <p className="bpe-upload-note">Uploading media…</p> : null}
 
-      <EditorContent editor={editor} className="bpe-content" />
+      {selectedImage ? (
+        <div className="bpe-img-bar" role="toolbar" aria-label="Image tools">
+          <span className="bpe-img-bar-label">Size</span>
+          {[
+            { id: "40%", label: "S" },
+            { id: "60%", label: "M" },
+            { id: "80%", label: "L" },
+            { id: "100%", label: "Full" }
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`bpe-img-size${selectedImage.width === item.id ? " is-active" : ""}`}
+              onClick={() => {
+                setSelectedImageWidth(item.id);
+                patchSelectedImage({ height: "auto" });
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+          <label className="bpe-img-slider" title="Drag width">
+            <span>{Math.round(widthPercentValue(selectedImage.width))}%</span>
+            <input
+              type="range"
+              min="20"
+              max="100"
+              step="1"
+              value={widthPercentValue(selectedImage.width)}
+              onChange={(e) => patchSelectedImage({ width: `${e.target.value}%` })}
+            />
+          </label>
+          <span className="bpe-img-bar-label">Align</span>
+          {[
+            { id: "left", label: "Left" },
+            { id: "center", label: "Center" },
+            { id: "right", label: "Right" }
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`bpe-img-size${selectedImage.align === item.id ? " is-active" : ""}`}
+              onClick={() => patchSelectedImage({ align: item.id })}
+            >
+              {item.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="bpe-img-edit"
+            title="Reset free height"
+            onClick={() => patchSelectedImage({ height: "auto" })}
+          >
+            Auto height
+          </button>
+          <button
+            type="button"
+            className="bpe-img-edit"
+            onClick={() =>
+              openImageEditor({
+                mode: "replace",
+                source: selectedImage.src,
+                fileName: "blog-image.jpg",
+                initialWidth: selectedImage.width || "100%",
+                initialAlt: selectedImage.alt || ""
+              })
+            }
+          >
+            Edit / Crop
+          </button>
+        </div>
+      ) : null}
+
+      <div
+        className={`bpe-drop-target${dragOver ? " is-dragover" : ""}`}
+        onDragEnter={(e) => {
+          if (Array.from(e.dataTransfer?.types || []).includes("Files")) {
+            e.preventDefault();
+            setDragOver(true);
+          }
+        }}
+        onDragOver={(e) => {
+          if (Array.from(e.dataTransfer?.types || []).includes("Files")) {
+            e.preventDefault();
+            setDragOver(true);
+          }
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={handleEditorDrop}
+      >
+        {dragOver ? <div className="bpe-drop-overlay">Drop photo here to edit & insert</div> : null}
+        <EditorContent editor={editor} className="bpe-content" />
+      </div>
 
       <div className="bpe-editor-foot">
         <span>Words: {words}</span>
@@ -529,13 +764,29 @@ export default function TipTapBlogEditor({
         onClose={() => setPickerOpen(false)}
         onSelect={(asset) => {
           if (!asset?.url) return;
+          setPickerOpen(false);
           if (asset.isVideo || isVideoFile(asset.mimeType || asset.url)) {
             insertVideoAsset(asset.url, asset.alt || "");
-          } else {
-            insertImage(asset.url, asset.alt || "");
+            return;
           }
-          setPickerOpen(false);
+          openImageEditor({
+            mode: "insert",
+            source: asset.url,
+            fileName: asset.fileName || asset.name || "blog-image.jpg",
+            initialWidth: "100%",
+            initialAlt: asset.alt || ""
+          });
         }}
+      />
+
+      <BlogImageEditor
+        open={Boolean(imageEditor)}
+        source={imageEditor?.source}
+        fileName={imageEditor?.fileName}
+        initialWidth={imageEditor?.initialWidth}
+        initialAlt={imageEditor?.initialAlt}
+        onCancel={() => setImageEditor(null)}
+        onApply={applyEditedImage}
       />
 
       {linkOpen ? (

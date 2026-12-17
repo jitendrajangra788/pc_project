@@ -41,6 +41,14 @@ export async function POST(request) {
       }
     });
     await writeAudit({ userId: session.user.id, action: "banner.create", entity: "Banner", entityId: created.id });
+    if ((created.placement || "home") === "home") {
+      try {
+        const { syncHeroSlidesFromHomeBanners } = await import("@/lib/commerce");
+        await syncHeroSlidesFromHomeBanners();
+      } catch (syncError) {
+        console.error("banner→hero sync failed", syncError);
+      }
+    }
     revalidateCmsBanners();
     return Response.json({ item: serializeBanner(created) }, { status: 201 });
   } catch (error) {
@@ -67,6 +75,14 @@ export async function PUT(request) {
       }
     });
     await writeAudit({ userId: session.user.id, action: "banner.update", entity: "Banner", entityId: updated.id });
+    if ((updated.placement || "home") === "home") {
+      try {
+        const { syncHeroSlidesFromHomeBanners } = await import("@/lib/commerce");
+        await syncHeroSlidesFromHomeBanners();
+      } catch (syncError) {
+        console.error("banner→hero sync failed", syncError);
+      }
+    }
     revalidateCmsBanners();
     return Response.json({ item: serializeBanner(updated) });
   } catch (error) {
@@ -80,10 +96,27 @@ export async function DELETE(request) {
     const session = await requireAdmin();
     const id = String(new URL(request.url).searchParams.get("id") || "").trim();
     if (!id) return jsonError("Banner id is required", 400);
+    const existing = await prisma.banner.findUnique({ where: { id } });
+    if (!existing) return jsonError("Banner not found", 404);
     await prisma.banner.delete({ where: { id } });
-    await writeAudit({ userId: session.user.id, action: "banner.delete", entity: "Banner", entityId: id });
+    await writeAudit({
+      userId: session.user.id,
+      action: "banner.delete",
+      entity: "Banner",
+      entityId: id,
+      meta: { title: existing.title, placement: existing.placement }
+    });
+    // Always sync hero slides (empty list clears live hero) so deleted banners stay deleted.
+    if ((existing.placement || "home") === "home") {
+      try {
+        const { syncHeroSlidesFromHomeBanners } = await import("@/lib/commerce");
+        await syncHeroSlidesFromHomeBanners();
+      } catch (syncError) {
+        console.error("banner→hero sync failed", syncError);
+      }
+    }
     revalidateCmsBanners();
-    return Response.json({ ok: true });
+    return Response.json({ ok: true, deletedId: id });
   } catch (error) {
     return jsonError(error.message || "Failed to delete banner", error.status || 500);
   }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import MediaPicker from "@/components/MediaPicker";
 import CmsImageField from "@/components/CmsImageField";
@@ -9,6 +10,44 @@ import SortableList from "@/components/builder/SortableList";
 import PanZoomCanvas from "@/components/builder/PanZoomCanvas";
 import CmsRowActions from "@/components/CmsRowActions";
 import { blankSection, HOME_SECTION_TYPES } from "@/lib/homepage-shared";
+
+const SECTION_GUIDE = {
+  hero: {
+    icon: "H",
+    live: "Top offer slider on skypc.in",
+    tip: "Har slide = image + heading + Book button. Image change ke baad Publish zaroori hai."
+  },
+  categories: {
+    icon: "C",
+    live: "Service chips under the hero",
+    tip: "Chips Categories catalogue se aate hain — yahan se hide/reorder kar sakte ho."
+  },
+  services: {
+    icon: "S",
+    live: "Services grid heading block",
+    tip: "Title aur short description — cards catalogue se sync hote hain."
+  },
+  why: {
+    icon: "W",
+    live: "Why choose us section",
+    tip: "Trust line for the homepage."
+  },
+  steps: {
+    icon: "P",
+    live: "How it works steps",
+    tip: "Process steps drag karke reorder karo."
+  },
+  banner: {
+    icon: "B",
+    live: "Promo banner strip",
+    tip: "Full-width promo with image and CTA."
+  },
+  cta: {
+    icon: "→",
+    live: "Final booking call-to-action",
+    tip: "Simple end-of-page CTA."
+  }
+};
 
 function emptyPage() {
   return {
@@ -27,6 +66,10 @@ function emptyPage() {
 
 function sectionLabel(type) {
   return HOME_SECTION_TYPES.find((row) => row.type === type)?.label || type;
+}
+
+function sectionGuide(type) {
+  return SECTION_GUIDE[type] || { icon: "•", live: "Homepage block", tip: "" };
 }
 
 function pageFingerprint(value) {
@@ -65,6 +108,8 @@ export default function HomepageManager({ initialPage }) {
   const [previewSlide, setPreviewSlide] = useState(0);
   const [picker, setPicker] = useState(null);
   const [dirty, setDirty] = useState(false);
+  const [device, setDevice] = useState("desktop");
+  const [workspace, setWorkspace] = useState("structure");
   const savedFingerprint = useRef(pageFingerprint(initialPage || emptyPage()));
 
   useEffect(() => {
@@ -99,10 +144,16 @@ export default function HomepageManager({ initialPage }) {
   );
 
   const selected = sorted.find((row) => row.id === selectedId) || null;
+  const selectedGuide = selected ? sectionGuide(selected.type) : null;
 
   useEffect(() => {
     if (selected?.type === "hero") setPreviewSlide(0);
   }, [selected?.id, selected?.type]);
+
+  function selectSection(id, nextWorkspace = "editor") {
+    setSelectedId(id);
+    if (nextWorkspace) setWorkspace(nextWorkspace);
+  }
 
   function setSections(next) {
     setPage((prev) => ({
@@ -150,7 +201,8 @@ export default function HomepageManager({ initialPage }) {
     setSections(next);
     setSelectedId(section.id);
     setShowAdd(false);
-    setMessage(`${sectionLabel(type)} added. Drag to reorder, then save.`);
+    setWorkspace("editor");
+    setMessage(`${sectionLabel(type)} added. Drag to reorder, then publish.`);
   }
 
   function updateListItem(sectionId, key, index, patch) {
@@ -237,8 +289,8 @@ export default function HomepageManager({ initialPage }) {
       setSelectedId(still?.id || "");
       setMessage(
         data.page.status === "PUBLISHED"
-          ? "Draft saved. Live site already uses this published homepage — soft-refresh if the old image is cached."
-          : "Draft saved. Click Publish to show these changes on the live site."
+          ? "Draft saved. Live already uses the published homepage — hard-refresh if cache shows old media."
+          : "Draft saved. Publish to show these changes on the live site."
       );
       router.refresh();
     } catch (err) {
@@ -278,7 +330,7 @@ export default function HomepageManager({ initialPage }) {
       markSaved(data.page);
       const still = data.page.sections.find((row) => row.id === selectedId) || data.page.sections[0];
       setSelectedId(still?.id || "");
-      setMessage("Published — image and slide changes are live. Open Live site and hard-refresh (Ctrl+F5) if needed.");
+      setMessage("Published — slides & images are live on the public homepage. Hard-refresh (Ctrl+F5) if cache shows old media.");
       router.refresh();
     } catch (err) {
       setError(err?.message || "Publish failed — check your connection");
@@ -287,63 +339,56 @@ export default function HomepageManager({ initialPage }) {
     }
   }
 
-  const actionButtons = (
-    <div className="cms-actions">
-      <button type="button" className="cms-btn cms-btn-ghost" onClick={() => setShowSeo((v) => !v)}>
-        SEO
-      </button>
-      <a className="cms-btn cms-btn-ghost" href="/?v=live" target="_blank" rel="noreferrer">
-        Live site
-      </a>
-      <button type="button" className="cms-btn cms-btn-ghost" disabled={busy || !dirty} onClick={save}>
-        Save draft
-      </button>
-      <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={publish}>
-        {busy ? "Saving…" : dirty ? "Publish changes" : "Publish"}
-      </button>
-    </div>
-  );
-
   return (
-    <div className={`hb${dirty ? " is-dirty" : ""}`}>
-      <div className="hb-toolbar cms-card">
-        <div>
-          <p className="cms-kicker">Visual page builder</p>
-          <h2 style={{ margin: "4px 0 0" }}>Homepage canvas</h2>
-          <p className="cms-muted" style={{ margin: "8px 0 0" }}>
-            Edit in preview, then <strong>Publish</strong> for the live site ·{" "}
+    <div className={`hb hb-pro${dirty ? " is-dirty" : ""}`}>
+      <div className="hb-command cms-card">
+        <div className="hb-command-copy">
+          <p className="cms-kicker">Website · Home</p>
+          <h2>Homepage</h2>
+          <p className="hb-command-meta">
             <span className={`cms-pill ${page.status === "PUBLISHED" ? "ok" : "warn"}`}>{page.status}</span>
-            {dirty ? <span className="cms-pill warn" style={{ marginLeft: 6 }}>Unsaved</span> : null}
+            {dirty ? <span className="cms-pill warn">Unsaved</span> : <span className="cms-pill ok">Saved</span>}
+            <span className="cms-muted">{sorted.length} sections</span>
           </p>
         </div>
-        {actionButtons}
+        <div className="cms-actions hb-command-actions">
+          <button type="button" className="cms-btn cms-btn-ghost cms-btn-compact" onClick={() => setShowSeo((v) => !v)}>
+            {showSeo ? "Hide SEO" : "SEO"}
+          </button>
+          <a className="cms-btn cms-btn-ghost cms-btn-compact" href="/" target="_blank" rel="noreferrer">
+            View site
+          </a>
+          <button type="button" className="cms-btn cms-btn-ghost cms-btn-compact" disabled={busy || !dirty} onClick={save}>
+            Save draft
+          </button>
+          <button type="button" className="cms-btn cms-btn-primary cms-btn-compact" disabled={busy} onClick={publish}>
+            {busy ? "Publishing…" : dirty ? "Publish changes" : "Publish"}
+          </button>
+        </div>
       </div>
 
-      {dirty ? (
-        <div className="hb-unsaved cms-card" role="status">
-          <div>
-            <strong>Changes are only in this editor</strong>
-            <p className="cms-muted" style={{ margin: "4px 0 0" }}>
-              Preview updates instantly. Live site ke liye <strong>Publish changes</strong> dabao — bina publish ke image save nahi hoti.
-            </p>
-          </div>
-          <div className="cms-actions">
-            <button type="button" className="cms-btn cms-btn-ghost" disabled={busy} onClick={save}>
-              Save draft
-            </button>
-            <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={publish}>
-              Publish changes
-            </button>
-          </div>
-        </div>
-      ) : null}
+      <nav className="hb-related" aria-label="Related site modules">
+        <span className="hb-related-label">Also manage</span>
+        <Link href="/admin/banners">Home banners</Link>
+        <Link href="/admin/categories">Categories</Link>
+        <Link href="/admin/services">Services</Link>
+        <Link href="/admin/media">Media library</Link>
+        <Link href="/admin/blog">Blog</Link>
+      </nav>
 
-      {message ? <p className="cms-success">{message}</p> : null}
-      {error ? <p className="cms-error">{error}</p> : null}
+      {message ? <p className="cms-success hb-status-msg">{message}</p> : null}
+      {error ? <p className="cms-error hb-status-msg">{error}</p> : null}
 
       {showSeo ? (
-        <article className="cms-card">
-          <h2>On-page SEO</h2>
+        <article className="cms-card hb-seo-panel">
+          <div className="cms-card-head">
+            <div>
+              <h2 style={{ margin: 0 }}>SEO & search listing</h2>
+              <p className="cms-muted" style={{ margin: "4px 0 0", fontSize: 12 }}>
+                Title, description and headings for Google — separate from visual sections.
+              </p>
+            </div>
+          </div>
           <CmsSeoFields
             showSlug={false}
             value={{
@@ -373,22 +418,49 @@ export default function HomepageManager({ initialPage }) {
         </article>
       ) : null}
 
-      <div className="hb-layout">
+      <div className="hb-workspace-tabs" role="tablist" aria-label="Homepage workspace">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={workspace === "structure"}
+          className={workspace === "structure" ? "is-active" : undefined}
+          onClick={() => setWorkspace("structure")}
+        >
+          Structure
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={workspace === "preview"}
+          className={workspace === "preview" ? "is-active" : undefined}
+          onClick={() => setWorkspace("preview")}
+        >
+          Preview
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={workspace === "editor"}
+          className={workspace === "editor" ? "is-active" : undefined}
+          onClick={() => setWorkspace("editor")}
+        >
+          Edit
+        </button>
+      </div>
+
+      <div className={`hb-layout hb-layout-pro workspace-${workspace}`}>
         <aside className="hb-rail cms-card">
-          <div className="cms-card-head">
-            <div>
-              <h2 style={{ margin: 0 }}>Layers</h2>
-              <p className="cms-muted" style={{ margin: "4px 0 0", fontSize: 12 }}>
-                Use <strong>Drag</strong> handle, or ↑ ↓ buttons
-              </p>
+          <div className="hb-rail-head">
+            <div className="hb-rail-head-copy">
+              <h2>Page structure</h2>
+              <p>Sections top → bottom on the live homepage</p>
             </div>
             <button
               type="button"
-              className="cms-btn cms-btn-primary"
-              style={{ minHeight: 34, padding: "0 12px" }}
+              className="cms-btn cms-btn-primary cms-btn-compact hb-rail-add"
               onClick={() => setShowAdd((v) => !v)}
             >
-              {showAdd ? "Close" : "Add"}
+              {showAdd ? "Close" : "Add section"}
             </button>
           </div>
 
@@ -408,34 +480,54 @@ export default function HomepageManager({ initialPage }) {
             getId={(item) => item.id}
             onReorder={setSections}
             className="hb-section-sortable"
-            renderItem={(section) => (
-              <div className={`hb-layer-row${section.id === selectedId ? " is-active" : ""}`}>
-                <button type="button" className="hb-layer-select" onClick={() => setSelectedId(section.id)}>
-                  <strong>{section.title || sectionLabel(section.type)}</strong>
-                  <span>
-                    {sectionLabel(section.type)}
-                    {section.visible === false ? " · hidden" : ""}
-                  </span>
-                </button>
-                <button type="button" className="hb-layer-delete" title="Delete" onClick={() => deleteSection(section.id)}>
-                  ×
-                </button>
-              </div>
-            )}
+            showButtons={false}
+            renderItem={(section, index) => {
+              const guide = sectionGuide(section.type);
+              const hidden = section.visible === false;
+              return (
+                <div className={`hb-layer-card${section.id === selectedId ? " is-active" : ""}${hidden ? " is-hidden" : ""}`}>
+                  <button type="button" className="hb-layer-main" onClick={() => selectSection(section.id)}>
+                    <span className="hb-layer-index" aria-hidden="true">
+                      {index + 1}
+                    </span>
+                    <span className="hb-layer-copy">
+                      <strong>{section.title || sectionLabel(section.type)}</strong>
+                      <span>{sectionLabel(section.type)}</span>
+                      <em>{guide.live}</em>
+                    </span>
+                  </button>
+                  <div className="hb-layer-tools">
+                    <button
+                      type="button"
+                      className={`hb-layer-chip${hidden ? " is-off" : ""}`}
+                      onClick={() => updateSection(section.id, { visible: hidden })}
+                    >
+                      {hidden ? "Hidden" : "Visible"}
+                    </button>
+                    <button type="button" className="hb-layer-chip is-edit" onClick={() => selectSection(section.id)}>
+                      Edit
+                    </button>
+                    <button type="button" className="hb-layer-chip is-danger" onClick={() => deleteSection(section.id)}>
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              );
+            }}
           />
         </aside>
 
         <section className="hb-canvas cms-card">
           <div className="cms-card-head">
             <div>
-              <h2 style={{ margin: 0 }}>Site preview</h2>
+              <h2 style={{ margin: 0 }}>Live-style preview</h2>
               <p className="cms-muted" style={{ margin: "4px 0 0", fontSize: 12 }}>
-                Scroll freely inside the preview · click a section to edit
+                Click any block → Edit panel opens · Publish pushes to www.skypc.in
               </p>
             </div>
           </div>
 
-          <PanZoomCanvas>
+          <PanZoomCanvas device={device} onDeviceChange={setDevice}>
             <div className="hb-site">
               <div className="hb-site-top">
                 <strong>SKYPC</strong>
@@ -449,7 +541,7 @@ export default function HomepageManager({ initialPage }) {
                       key={section.id}
                       type="button"
                       className={`hb-preview-block is-hidden${selectedId === section.id ? " is-selected" : ""}`}
-                      onClick={() => setSelectedId(section.id)}
+                      onClick={() => selectSection(section.id)}
                     >
                       Hidden: {section.title || sectionLabel(section.type)}
                     </button>
@@ -459,34 +551,41 @@ export default function HomepageManager({ initialPage }) {
                 if (section.type === "hero") {
                   const slide = section.content?.slides?.[previewSlide] || section.content?.slides?.[0];
                   return (
-                    <div
-                      key={section.id}
-                      className={`hb-preview-block hb-hero${selectedId === section.id ? " is-selected" : ""}`}
-                      onClick={() => setSelectedId(section.id)}
-                    >
-                      <div className="hb-hero-copy">
-                        <p className="hb-kicker">{slide?.kicker || "Offer"}</p>
-                        <h3>{slide?.heading || "Hero heading"}</h3>
-                        <span className="hb-cta">{slide?.cta || "Book now"}</span>
+                    <div key={section.id} className="hb-hero-stack">
+                      <div
+                        className={`hb-preview-block hb-hero${selectedId === section.id ? " is-selected" : ""}`}
+                        onClick={() => selectSection(section.id)}
+                      >
+                        <div className="hb-hero-copy">
+                          <p className="hb-kicker">{slide?.kicker || "Offer"}</p>
+                          <h3>{slide?.heading || "Hero heading"}</h3>
+                          <span className="hb-cta">{slide?.cta || "Book now"}</span>
+                        </div>
+                        <div className="hb-hero-media">
+                          <img src={slide?.image || "/images/laptop-repair.jpg"} alt="" draggable={false} />
+                        </div>
+                        <div className="hb-hero-dots" aria-hidden="true">
+                          {(section.content?.slides || []).map((_, index) => (
+                            <button
+                              key={index}
+                              type="button"
+                              className={index === previewSlide ? "is-active" : undefined}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                selectSection(section.id);
+                                setPreviewSlide(index);
+                              }}
+                            />
+                          ))}
+                        </div>
                       </div>
-                      <div className="hb-hero-media">
-                        <img src={slide?.image || "/images/laptop-repair.jpg"} alt="" draggable={false} />
-                      </div>
-                      <div className="hb-hero-dots">
-                        {(section.content?.slides || []).map((_, index) => (
-                          <button
-                            key={index}
-                            type="button"
-                            className={index === previewSlide ? "is-active" : undefined}
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              setSelectedId(section.id);
-                              setPreviewSlide(index);
-                            }}
-                          />
-                        ))}
-                      </div>
-                      <p className="hb-cats-title">{section.content?.title || "What do you need help with?"}</p>
+                      <button
+                        type="button"
+                        className={`hb-cats-line${selectedId === section.id ? " is-selected" : ""}`}
+                        onClick={() => selectSection(section.id)}
+                      >
+                        {section.content?.title || "What do you need help with?"}
+                      </button>
                     </div>
                   );
                 }
@@ -497,7 +596,7 @@ export default function HomepageManager({ initialPage }) {
                       key={section.id}
                       type="button"
                       className={`hb-preview-block${selectedId === section.id ? " is-selected" : ""}`}
-                      onClick={() => setSelectedId(section.id)}
+                      onClick={() => selectSection(section.id)}
                     >
                       <p className="hb-kicker">{section.content?.kicker || "Services"}</p>
                       <h3>{section.content?.title || "Services"}</h3>
@@ -518,7 +617,7 @@ export default function HomepageManager({ initialPage }) {
                       key={section.id}
                       type="button"
                       className={`hb-preview-block${selectedId === section.id ? " is-selected" : ""}`}
-                      onClick={() => setSelectedId(section.id)}
+                      onClick={() => selectSection(section.id)}
                     >
                       <h3>Category chips</h3>
                       <div className="hb-fake-chips">
@@ -537,7 +636,7 @@ export default function HomepageManager({ initialPage }) {
                       key={section.id}
                       type="button"
                       className={`hb-preview-block${selectedId === section.id ? " is-selected" : ""}`}
-                      onClick={() => setSelectedId(section.id)}
+                      onClick={() => selectSection(section.id)}
                     >
                       <h3>{section.content?.title || "Why us"}</h3>
                       <p>{section.content?.lead || section.content?.lede}</p>
@@ -551,7 +650,7 @@ export default function HomepageManager({ initialPage }) {
                       key={section.id}
                       type="button"
                       className={`hb-preview-block${selectedId === section.id ? " is-selected" : ""}`}
-                      onClick={() => setSelectedId(section.id)}
+                      onClick={() => selectSection(section.id)}
                     >
                       <h3>{section.content?.title || "How it works"}</h3>
                       <p>{section.content?.lede}</p>
@@ -575,7 +674,7 @@ export default function HomepageManager({ initialPage }) {
                       key={section.id}
                       type="button"
                       className={`hb-preview-block hb-banner${selectedId === section.id ? " is-selected" : ""}`}
-                      onClick={() => setSelectedId(section.id)}
+                      onClick={() => selectSection(section.id)}
                     >
                       <div>
                         <p className="hb-kicker">{section.content?.kicker || "Offer"}</p>
@@ -594,7 +693,7 @@ export default function HomepageManager({ initialPage }) {
                       key={section.id}
                       type="button"
                       className={`hb-preview-block hb-cta-block${selectedId === section.id ? " is-selected" : ""}`}
-                      onClick={() => setSelectedId(section.id)}
+                      onClick={() => selectSection(section.id)}
                     >
                       <h3>{section.content?.title}</h3>
                       <p>{section.content?.text}</p>
@@ -611,28 +710,36 @@ export default function HomepageManager({ initialPage }) {
 
         <aside className="hb-inspector cms-card">
           {!selected ? (
-            <div className="cms-empty">Select a section to edit.</div>
+            <div className="cms-empty">
+              <strong>Select a section</strong>
+              <p>Left structure list ya preview block pe click karke edit shuru karo.</p>
+            </div>
           ) : (
             <>
-              <div className="cms-card-head">
-                <div>
-                  <h2 style={{ margin: 0 }}>{selected.title || sectionLabel(selected.type)}</h2>
-                  <p className="cms-muted" style={{ margin: "6px 0 0" }}>
-                    {sectionLabel(selected.type)}
-                  </p>
+              <div className="hb-inspector-hero">
+                <div className="hb-inspector-hero-top">
+                  <span className="hb-layer-icon" aria-hidden="true">
+                    {selectedGuide?.icon}
+                  </span>
+                  <div>
+                    <p className="cms-kicker">Editing</p>
+                    <h2>{selected.title || sectionLabel(selected.type)}</h2>
+                    <p className="hb-live-map">{selectedGuide?.live}</p>
+                  </div>
                 </div>
+                {selectedGuide?.tip ? <p className="hb-editor-tip">{selectedGuide.tip}</p> : null}
                 <label className="hb-visible">
                   <input
                     type="checkbox"
                     checked={selected.visible !== false}
                     onChange={(event) => updateSection(selected.id, { visible: event.target.checked })}
                   />
-                  Visible
+                  Visible on homepage
                 </label>
               </div>
 
               <label className="cms-field">
-                Section label
+                Section label (admin only)
                 <input
                   value={selected.title || ""}
                   onChange={(event) => updateSection(selected.id, { title: event.target.value })}
@@ -642,97 +749,140 @@ export default function HomepageManager({ initialPage }) {
               {selected.type === "hero" ? (
                 <>
                   <label className="cms-field">
-                    Categories heading
+                    Line under slider
                     <input
                       value={selected.content?.title || ""}
                       onChange={(event) => updateContent(selected.id, { title: event.target.value })}
+                      placeholder="What do you need help with?"
                     />
                   </label>
                   <div className="cms-card-head" style={{ marginTop: 8 }}>
                     <div>
-                      <h2 style={{ margin: 0, fontSize: "0.95rem" }}>Slides</h2>
+                      <h2 style={{ margin: 0, fontSize: "0.95rem" }}>
+                        Slides ({(selected.content?.slides || []).length})
+                      </h2>
                       <p className="cms-muted" style={{ margin: "4px 0 0", fontSize: 12 }}>
-                        Drag slides to reorder
+                        Pick a slide tab · Publish after image change
                       </p>
                     </div>
                     <button
                       type="button"
-                      className="cms-btn cms-btn-primary"
-                      style={{ minHeight: 34, padding: "0 12px" }}
-                      onClick={() =>
+                      className="cms-btn cms-btn-primary cms-btn-compact"
+                      onClick={() => {
+                        const nextIndex = (selected.content?.slides || []).length;
                         addListItem(selected.id, "slides", {
                           kicker: "New slide",
                           heading: "Add your offer heading",
                           cta: "Book now",
                           href: "/book",
                           image: "/images/laptop-repair.jpg"
-                        })
-                      }
+                        });
+                        setPreviewSlide(nextIndex);
+                      }}
                     >
-                      Add slide
+                      + Add slide
                     </button>
                   </div>
-                  <p className="cms-muted" style={{ margin: "0 0 10px", fontSize: 12 }}>
-                    Image change dikhne ke baad zaroor <strong>Publish changes</strong> dabao — warna live site purani image dikhayegi.
-                  </p>
+                  <div className="hb-slide-tabs" role="tablist" aria-label="Hero slides">
+                    {(selected.content?.slides || []).map((slide, index) => (
+                      <button
+                        key={`${selected.id}-tab-${index}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={previewSlide === index}
+                        className={`hb-slide-tab${previewSlide === index ? " is-active" : ""}`}
+                        onClick={() => setPreviewSlide(index)}
+                        title={slide.heading || `Slide ${index + 1}`}
+                      >
+                        {index + 1}
+                      </button>
+                    ))}
+                  </div>
                   <SortableList
                     items={selected.content?.slides || []}
                     getId={(_, index) => `${selected.id}-slide-${index}`}
-                    onReorder={(list) => setListItems(selected.id, "slides", list)}
-                    renderItem={(slide, index) => (
-                      <div className={`hb-item${previewSlide === index ? " is-active" : ""}`}>
-                        <div className="cms-card-head">
-                          <strong>Slide {index + 1}</strong>
-                          <div className="cms-actions">
-                            <CmsRowActions
-                              viewLabel="View slide"
-                              onView={() => setPreviewSlide(index)}
-                              onDelete={() => removeListItem(selected.id, "slides", index)}
-                            />
+                    onReorder={(list) => {
+                      setListItems(selected.id, "slides", list);
+                      setPreviewSlide((prev) => Math.min(prev, Math.max(0, list.length - 1)));
+                    }}
+                    renderItem={(slide, index) =>
+                      previewSlide === index ? (
+                        <div className="hb-item is-active">
+                          <div className="cms-card-head">
+                            <strong>Slide {index + 1}</strong>
+                            <div className="cms-actions">
+                              <CmsRowActions
+                                viewLabel="Preview"
+                                onView={() => {
+                                  setPreviewSlide(index);
+                                  setWorkspace("preview");
+                                }}
+                                onDelete={() => {
+                                  removeListItem(selected.id, "slides", index);
+                                  setPreviewSlide((prev) => Math.max(0, prev - (prev >= index ? 1 : 0)));
+                                }}
+                              />
+                            </div>
                           </div>
+                          <label className="cms-field">
+                            Kicker
+                            <input
+                              value={slide.kicker || ""}
+                              onChange={(event) =>
+                                updateListItem(selected.id, "slides", index, { kicker: event.target.value })
+                              }
+                            />
+                          </label>
+                          <label className="cms-field">
+                            Heading
+                            <input
+                              value={slide.heading || ""}
+                              onChange={(event) =>
+                                updateListItem(selected.id, "slides", index, { heading: event.target.value })
+                              }
+                            />
+                          </label>
+                          <label className="cms-field">
+                            Button text
+                            <input
+                              value={slide.cta || ""}
+                              onChange={(event) =>
+                                updateListItem(selected.id, "slides", index, { cta: event.target.value })
+                              }
+                            />
+                          </label>
+                          <label className="cms-field">
+                            Button link
+                            <input
+                              value={slide.href || ""}
+                              onChange={(event) =>
+                                updateListItem(selected.id, "slides", index, { href: event.target.value })
+                              }
+                            />
+                          </label>
+                          <CmsImageField
+                            label="Slide image"
+                            value={slide.image || ""}
+                            compact
+                            onChange={(url) => {
+                              updateListItem(selected.id, "slides", index, { image: url });
+                              setMessage("Image updated in preview only. Click Publish changes to push it live.");
+                              setError("");
+                            }}
+                            pickerTitle="Choose slide image"
+                          />
                         </div>
-                        <label className="cms-field">
-                          Kicker
-                          <input
-                            value={slide.kicker || ""}
-                            onChange={(event) => updateListItem(selected.id, "slides", index, { kicker: event.target.value })}
-                          />
-                        </label>
-                        <label className="cms-field">
-                          Heading
-                          <input
-                            value={slide.heading || ""}
-                            onChange={(event) => updateListItem(selected.id, "slides", index, { heading: event.target.value })}
-                          />
-                        </label>
-                        <label className="cms-field">
-                          Button text
-                          <input
-                            value={slide.cta || ""}
-                            onChange={(event) => updateListItem(selected.id, "slides", index, { cta: event.target.value })}
-                          />
-                        </label>
-                        <label className="cms-field">
-                          Button link
-                          <input
-                            value={slide.href || ""}
-                            onChange={(event) => updateListItem(selected.id, "slides", index, { href: event.target.value })}
-                          />
-                        </label>
-                        <CmsImageField
-                          label="Slide image"
-                          value={slide.image || ""}
-                          hideUrl
-                          hideEmpty={!slide.image}
-                          onChange={(url) => {
-                            updateListItem(selected.id, "slides", index, { image: url });
-                            setMessage("Image updated in preview only. Click Publish changes to push it live.");
-                            setError("");
-                          }}
-                          pickerTitle="Choose slide image"
-                        />
-                      </div>
-                    )}
+                      ) : (
+                        <button
+                          type="button"
+                          className="hb-slide-collapsed"
+                          onClick={() => setPreviewSlide(index)}
+                        >
+                          <strong>Slide {index + 1}</strong>
+                          <span>{slide.heading || slide.kicker || "Empty slide"}</span>
+                        </button>
+                      )
+                    }
                   />
                 </>
               ) : null}
@@ -761,6 +911,10 @@ export default function HomepageManager({ initialPage }) {
                       onChange={(event) => updateContent(selected.id, { lede: event.target.value })}
                     />
                   </label>
+                  <p className="hb-editor-tip">
+                    Service cards themselves are managed in{" "}
+                    <Link href="/admin/services">Services</Link>.
+                  </p>
                 </>
               ) : null}
 
@@ -848,7 +1002,10 @@ export default function HomepageManager({ initialPage }) {
               ) : null}
 
               {selected.type === "categories" ? (
-                <div className="cms-empty">Category chips come from `/admin/categories`. Hide or drag this block in Layers.</div>
+                <div className="cms-empty">
+                  Category chips come from{" "}
+                  <Link href="/admin/categories">/admin/categories</Link>. Hide or drag this block in Structure.
+                </div>
               ) : null}
 
               {selected.type === "banner" || selected.type === "cta" ? (
@@ -895,8 +1052,7 @@ export default function HomepageManager({ initialPage }) {
                     <CmsImageField
                       label="Banner image"
                       value={selected.content?.image || ""}
-                      hideUrl
-                      hideEmpty={!selected.content?.image}
+                      compact
                       onChange={(url) => {
                         updateContent(selected.id, { image: url });
                         setMessage("Image updated in preview only. Click Publish changes to push it live.");
@@ -913,16 +1069,6 @@ export default function HomepageManager({ initialPage }) {
                   Delete section
                 </button>
               </div>
-              {dirty ? (
-                <div className="hb-inspector-save">
-                  <button type="button" className="cms-btn cms-btn-ghost" disabled={busy} onClick={save}>
-                    Save draft
-                  </button>
-                  <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={publish}>
-                    Publish changes
-                  </button>
-                </div>
-              ) : null}
             </>
           )}
         </aside>
@@ -930,12 +1076,13 @@ export default function HomepageManager({ initialPage }) {
 
       {dirty ? (
         <div className="hb-sticky-publish" role="status">
-          <span>Unsaved homepage edits — live site will not change until you publish.</span>
-          <div className="cms-actions">
-            <button type="button" className="cms-btn cms-btn-ghost" disabled={busy} onClick={save}>
+          <span>Unsaved changes — Publish ke baad hi live site update hogi.</span>
+          <div className="cms-actions hb-sticky-actions">
+            <button type="button" className="cms-btn cms-btn-ghost cms-btn-compact" disabled={busy} onClick={save}>
               Save draft
             </button>
-            <button type="button" className="cms-btn cms-btn-primary" disabled={busy} onClick={publish}>
+            <button type="button" className="cms-btn cms-btn-primary cms-btn-compact" disabled={busy} onClick={publish}>
+              {busy ? "Publishing…" : "Publish changes"}
               Publish changes
             </button>
           </div>

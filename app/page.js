@@ -1,9 +1,9 @@
 import SiteFrame from "../components/SiteFrame";
 import JsonLd from "../components/JsonLd";
+import TawkChat from "../components/TawkChat";
 import { safeReadLegacy } from "../lib/legacy";
 import {
   applyHomepageToHtml,
-  homepageHasHeroSlides,
   normalizeHomeSeoDescription,
   normalizeHomeSeoTitle
 } from "../lib/homepage";
@@ -63,9 +63,13 @@ export default async function HomePage() {
       getCachedPublishedBrands()
     ]);
     let html = home ? applyHomepageToHtml(legacy.html, home) : legacy.html;
-    // Homepage Builder hero slides win when published. Banners only fill the
-    // gap when the homepage has no hero slides (or is still draft).
-    if (banners.length && !homepageHasHeroSlides(home)) {
+    // Homepage uses Tawk chat — remove floating WhatsApp so widgets do not stack.
+    html = String(html || "").replace(
+      /<a\b[^>]*\bclass=["'][^"']*\bwa-float\b[^"']*["'][^>]*>[\s\S]*?<\/a>/i,
+      ""
+    );
+    // Published home banners drive the live hero (Banners Manager / Homepage Builder stay in sync).
+    if (banners.length) {
       html = applyHomeBannersToHtml(html, banners);
     }
     if (services.length) {
@@ -89,10 +93,20 @@ export default async function HomePage() {
       <>
         <JsonLd data={home?.schemaJson} />
         <SiteFrame html={html} kind="site" />
+        <TawkChat />
       </>
     );
   } catch (error) {
     console.error("homepage render failed", error);
-    return <SiteFrame html={legacy.html} kind="site" />;
+    const fallbackHtml = String(legacy.html || "").replace(
+      /<a\b[^>]*\bclass=["'][^"']*\bwa-float\b[^"']*["'][^>]*>[\s\S]*?<\/a>/i,
+      ""
+    );
+    return (
+      <>
+        <SiteFrame html={fallbackHtml} kind="site" />
+        <TawkChat />
+      </>
+    );
   }
 }

@@ -21,10 +21,10 @@ export default async function AdminBannersPage() {
   return (
     <CmsShell
       title="Banners"
-      lead="Home hero slides are edited in Homepage Builder. Publishing homepage syncs them here. Use Banners for services/blog placements, or as fallback when homepage hero has no slides."
+      lead="Home banners = live homepage slider. Jo yahan add/edit/delete karoge wahi public site pe lagega — delete ke baad wapas seed nahi hoga."
       actions={
-        <Link className="cms-btn cms-btn-primary" href="/admin/homepage">
-          Edit homepage slides
+        <Link className="cms-btn" href="/admin/homepage">
+          Homepage builder
         </Link>
       }
     >

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import "../css/styles.css";
+/* Site CSS is loaded from /css/styles.css in app/layout.js so it survives next build. */
 
 /**
  * Server-render the legacy HTML immediately (fast first paint),
@@ -31,25 +31,39 @@ export default function SiteFrame({ html, kind }) {
       kind === "desk"
         ? import("../admin/desk.js")
         : siteMainPromise || import("../js/main.js");
-    load.then((mod) => {
-      if (cancel) return;
-      stop = (kind === "desk" ? mod.bootDesk() : mod.bootSite()) || function () {};
-      // After soft remount, restore open booking flow from the address-bar path.
-      try {
-        if (kind !== "desk" && typeof mod.syncSiteFromLocation === "function") {
-          mod.syncSiteFromLocation();
+    load
+      .then((mod) => {
+        if (cancel) return;
+        try {
+          stop = (kind === "desk" ? mod.bootDesk() : mod.bootSite()) || function () {};
+        } catch (bootError) {
+          console.error("site boot failed", bootError);
+          stop = function () {};
+          return;
         }
-      } catch (error) {
-        /* ignore */
-      }
-    });
+        // After soft remount, restore open booking flow from the address-bar path.
+        try {
+          if (kind !== "desk" && typeof mod.syncSiteFromLocation === "function") {
+            mod.syncSiteFromLocation();
+          }
+        } catch {
+          /* ignore */
+        }
+      })
+      .catch((loadError) => {
+        console.error("site script failed to load", loadError);
+      });
 
     return () => {
       cancel = true;
       try {
         stop({ soft: true });
-      } catch (error) {
-        stop();
+      } catch {
+        try {
+          stop();
+        } catch {
+          /* ignore */
+        }
       }
     };
   }, [kind, markup]);

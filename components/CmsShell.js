@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { notifyLabelForStatus, playNotifySound, unlockNotifySound } from "@/lib/notify-sound";
-import "../css/cms-admin.css";
+/* Admin CSS: /css/cms-admin.css via app/admin/layout.js */
 
 const NOTIFY_SEEN_KEY = "skypc-cms-booking-seen";
 

@@ -46,12 +46,39 @@ npm ci
 npx prisma generate --schema prisma/schema.postgres.prisma
 # Schema only — do not force seed on every deploy
 npx prisma db push --schema prisma/schema.postgres.prisma
+# Keep previous static assets online while Next rebuilds `.next` (avoids unstyled mobile).
+STATIC_BAK=""
+if [[ -d .next/static ]]; then
+  STATIC_BAK="$(mktemp -d /tmp/skypc-static-XXXXXX)"
+  cp -a .next/static "$STATIC_BAK/static"
+  echo "==> Backed up .next/static -> $STATIC_BAK"
+fi
+
+restore_static() {
+  if [[ -n "$STATIC_BAK" && -d "$STATIC_BAK/static" ]]; then
+    mkdir -p .next
+    rm -rf .next/static
+    mv "$STATIC_BAK/static" .next/static
+    echo "==> Restored previous .next/static after build failure"
+  fi
+}
+trap restore_static ERR
+
 # Avoid full package.json build (db push already done)
 npx next build
+trap - ERR
+rm -rf "$STATIC_BAK"
+
+# Sync public CSS used by layout fallback (must exist after every deploy)
+mkdir -p public/css
+if [[ -f css/styles.css ]]; then cp -f css/styles.css public/css/styles.css; fi
+if [[ -f css/cms-admin.css ]]; then cp -f css/cms-admin.css public/css/cms-admin.css; fi
 
 if command -v pm2 >/dev/null 2>&1; then
-  pm2 delete skypc 2>/dev/null || true
-  PORT="$PORT" pm2 start npm --name skypc -- start
+  pm2 restart skypc --update-env || {
+    pm2 delete skypc 2>/dev/null || true
+    PORT="$PORT" pm2 start npm --name skypc -- start
+  }
   pm2 save
 else
   echo "Install pm2: npm i -g pm2"

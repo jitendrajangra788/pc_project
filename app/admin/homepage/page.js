@@ -6,7 +6,7 @@ import HomepageManager from "@/components/HomepageManager";
 import { ensureHomepage, serializeHomepage } from "@/lib/homepage";
 
 export const metadata = {
-  title: "Homepage Manager | SKYPC CMS",
+  title: "Homepage | SKYPC CMS",
   robots: { index: false, follow: false }
 };
 
@@ -20,16 +20,16 @@ export default async function AdminHomepagePage() {
 
   return (
     <CmsShell
-      title="Homepage Builder"
-      lead="Image ya text badalne ke baad Preview me turant dikhega — live site par tabhi aayega jab aap Publish changes dabao."
+      title="Homepage"
+      lead="Poori home page yahan se manage karo — sections, slides, SEO. Preview pehle, Publish ke baad live."
       actions={
         <>
-          <Link className="cms-btn cms-btn-ghost" href="/admin/media">
+          <Link className="cms-btn cms-btn-ghost cms-btn-compact" href="/admin/banners">
+            Banners
+          </Link>
+          <Link className="cms-btn cms-btn-ghost cms-btn-compact" href="/admin/media">
             Media
           </Link>
-          <a className="cms-btn cms-btn-primary" href="/?v=live" target="_blank" rel="noreferrer">
-            Open :3000 site
-          </a>
         </>
       }
     >

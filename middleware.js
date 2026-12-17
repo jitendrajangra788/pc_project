@@ -246,6 +246,6 @@ export const config = {
     "/partner/:path*",
     "/admin/:path*",
     "/api/cms/:path*",
-    "/((?!_next/static|_next/image|favicon.ico|images/|.*\\..*).*)"
+    "/((?!_next/static|_next/image|favicon.ico|images/|uploads/|.*\\..*).*)"
   ]
 };

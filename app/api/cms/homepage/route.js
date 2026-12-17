@@ -138,7 +138,8 @@ export async function PUT(request) {
         const { parseJson } = await import("@/lib/cms");
         const hero = (fresh.sections || []).find((row) => row.type === "hero");
         const content = parseJson(hero?.contentJson, {});
-        await syncHomeBannersFromHeroSlides(content?.slides || []);
+        // Force replace so live hero matches Homepage Builder after Publish.
+        await syncHomeBannersFromHeroSlides(content?.slides || [], { force: true });
       } catch (syncError) {
         console.error("homepage banner sync failed", syncError);
       }
@@ -184,6 +185,15 @@ export async function POST(request) {
         },
         include: { sections: { orderBy: { sortOrder: "asc" } } }
       });
+      try {
+        const { syncHomeBannersFromHeroSlides } = await import("@/lib/commerce");
+        const { parseJson } = await import("@/lib/cms");
+        const hero = (updated.sections || []).find((row) => row.type === "hero");
+        const content = parseJson(hero?.contentJson, {});
+        await syncHomeBannersFromHeroSlides(content?.slides || [], { force: true });
+      } catch (syncError) {
+        console.error("homepage banner sync failed", syncError);
+      }
       await writeAudit({
         userId: session.user.id,
         action: "homepage.publish",
