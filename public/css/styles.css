@@ -15071,9 +15071,10 @@ body.nav-open .book-bar {
 
 .blog-card-media {
   position: relative;
-  height: 188px;
+  aspect-ratio: 16 / 9;
+  height: auto;
   overflow: hidden;
-  background: #d7e4f7;
+  background: #0b2144;
 }
 
 .blog-card img {
@@ -15308,6 +15309,8 @@ body.nav-open .book-bar {
 .post-prose video,
 .post-prose iframe {
   max-width: 100%;
+  height: auto;
+  border-radius: 14px;
 }
 
 .post-prose table {
@@ -16852,7 +16855,7 @@ body.nav-open .book-bar {
   .blog-grid { grid-template-columns: 1fr; gap: 14px; }
 
   .blog-card:hover { transform: none; }
-  .blog-card-media { height: 176px; }
+  .blog-card-media { aspect-ratio: 16 / 9; height: auto; }
   .blog-card-body { padding: 14px 16px 16px; }
   .blog-card h3 { font-size: 1.12rem; }
 
