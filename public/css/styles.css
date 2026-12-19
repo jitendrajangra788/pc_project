@@ -13809,7 +13809,7 @@ body.nav-open .book-bar {
     box-shadow: none;
   }
   .post-photo img {
-    max-height: min(42vh, 280px);
+    max-height: none;
   }
   .about-follow {
     flex-direction: column;
@@ -15292,11 +15292,7 @@ body.nav-open .book-bar {
 .post-photo img {
   display: block;
   width: 100%;
-  max-height: min(62vh, 560px);
-  aspect-ratio: auto;
   height: auto;
-  object-fit: cover;
-  object-position: center;
 }
 
 .post-prose {
@@ -15549,7 +15545,7 @@ body.nav-open .book-bar {
   }
 
   .post-photo img {
-    max-height: min(48vh, 360px);
+    max-height: none;
   }
 
   .post-modern .post-top .post-wrap {
@@ -19855,7 +19851,6 @@ body.has-tawk .skypc-chat-dock ~ .skypc-chat-dock {
   .svc img,
   .svc-card img,
   .blog-card img,
-  .post-photo img,
   .brand-card img,
   .review-card img {
     width: 100%;
