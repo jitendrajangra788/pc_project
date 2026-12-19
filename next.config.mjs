@@ -151,7 +151,52 @@ const nextConfig = {
       { source: "/about-us/", destination: "/about", permanent: true },
       { source: "/coming-soon/index.html", destination: "/coming-soon", permanent: true },
       { source: "/blog/:slug.html", destination: "/blog/:slug", permanent: true },
-      { source: "/admin/index.html", destination: "/admin", permanent: true }
+      { source: "/admin/index.html", destination: "/admin", permanent: true },
+      // Consolidate MacBook repair keyword equity onto the primary ranking URL
+      {
+        source: "/blog/apple-macbook-repair-jaipur",
+        destination: "/blog/macbook-repair-in-jaipur",
+        permanent: true
+      },
+      {
+        source: "/blog/macbook-repair-in-jaipur-apple-laptop-service-near-me-skypc",
+        destination: "/blog/macbook-repair-in-jaipur",
+        permanent: true
+      },
+      // Consolidate laptop repair keyword equity onto the primary ranking URL
+      ...[
+        "laptop-repair-in-jaipur",
+        "laptop-repair-jaipur",
+        "laptop-repair-service-jaipur",
+        "laptop-repair-service-in-jaipur-professional-laptop-repair-service-skypc",
+        "best-laptop-repair-service-in-jaipur-professional-repairs-at-your-doorstep",
+        "laptop-services"
+      ].map((slug) => ({
+        source: `/blog/${slug}`,
+        destination: "/blog/laptop-repair-in-jaipur-2",
+        permanent: true
+      })),
+      // Consolidate computer repair keyword equity onto the primary ranking URL
+      ...[
+        "computer-repair-in-jaipur",
+        "computer-repair-in-jaipur-2",
+        "computer-repair-in-jaipur-expert-desktop-pc-repair-services-by-skypc",
+        "best-laptop-repair-in-jaipur",
+        "best-computer-laptop-repair-in-jaipur-fast-reliable-doorstep-service-by-skypc",
+        "top-cybersecurity-practices-for-everyday-users",
+        "computer-services"
+      ].map((slug) => ({
+        source: `/blog/${slug}`,
+        destination: "/blog/computer-repair-jaipur",
+        permanent: true
+      })),
+      { source: "/blog/printer-services", destination: "/blog/printer-repair-in-jaipur", permanent: true },
+      { source: "/blog/wifi-services", destination: "/blog/networking-services-jaipur", permanent: true },
+      {
+        source: "/blog/amc-services",
+        destination: "/blog/computer-amc-services-in-jaipur-why-skypc-is-the-trusted-choice-for-businesses",
+        permanent: true
+      }
     ];
   }
 };

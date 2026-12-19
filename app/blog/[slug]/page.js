@@ -6,7 +6,8 @@ import {
   buildBlogPostHtml,
   getPublishedBlogPostBySlug,
   listPublishedBlogPosts,
-  listRelatedBlogPosts
+  listRelatedBlogPosts,
+  resolveBlogSeoTitle
 } from "../../../lib/blog";
 
 export const revalidate = 300;
@@ -36,7 +37,7 @@ export async function generateMetadata({ params }) {
       .filter(Boolean)
       .join(", ");
     return pageMetadata({
-      title: cms.seoTitle || cms.title,
+      title: resolveBlogSeoTitle(cms),
       description: cms.seoDescription || cms.excerpt || cms.title,
       path: "/blog/" + slug,
       image: cms.coverImageUrl || BLOG_IMAGES[slug] || "/images/laptop-repair.jpg?v=4",

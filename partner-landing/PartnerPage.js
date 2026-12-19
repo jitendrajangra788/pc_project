@@ -6,7 +6,8 @@ import {
   reviews,
   seo,
   services,
-  SHOP_URL
+  SHOP_URL,
+  WEBSITE
 } from "./data";
 import Logo from "./Logo";
 import ReviewsRail from "./ReviewsRail";
@@ -64,8 +65,8 @@ export default function PartnerPage() {
                 ))}
               </ul>
               <div className="pl-hero-actions">
-                <a className="pl-btn pl-btn-primary" href={SHOP_URL}>
-                  Shop products
+                <a className="pl-btn pl-btn-primary" href={WEBSITE} target="_blank" rel="noopener noreferrer">
+                  Visit Website
                 </a>
                 <a className="pl-btn pl-btn-ghost" href={`tel:${PHONE}`}>
                   Call to buy
