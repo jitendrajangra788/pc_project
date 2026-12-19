@@ -20,7 +20,7 @@ const DISPLAY_FONT_HREF =
   "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap";
 
 /** Public CSS survives `next build` (hashed `_next/static/css` does not). Bump on style changes. */
-const SITE_CSS_HREF = "/css/styles.css?v=88";
+const SITE_CSS_HREF = "/css/styles.css?v=89";
 
 /** Tiny FOUC guard if the stylesheet is still loading (or briefly missing mid-deploy). */
 const CRITICAL_CSS =

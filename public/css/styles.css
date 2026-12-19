@@ -14686,6 +14686,11 @@ body.nav-open .book-bar {
   font-weight: 800;
 }
 
+.otp-send-btn[hidden],
+#supportOtpField[hidden] {
+  display: none !important;
+}
+
 .otp-send-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
