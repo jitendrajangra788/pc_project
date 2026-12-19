@@ -196,7 +196,20 @@ const nextConfig = {
         source: "/blog/amc-services",
         destination: "/blog/computer-amc-services-in-jaipur-why-skypc-is-the-trusted-choice-for-businesses",
         permanent: true
-      }
+      },
+      // Consolidate individual area pages into the single All Jaipur Locations guide
+      ...[
+        "laptop-computer-repair-malviya-nagar-jaipur",
+        "laptop-computer-repair-vaishali-nagar-jaipur",
+        "laptop-computer-repair-mansarovar-jaipur",
+        "laptop-computer-repair-c-scheme-jaipur",
+        "laptop-computer-repair-jagatpura-jaipur",
+        "laptop-computer-repair-tonk-road-jaipur"
+      ].map((slug) => ({
+        source: `/blog/${slug}`,
+        destination: "/blog/doorstep-it-laptop-cctv-repair-all-jaipur-locations",
+        permanent: true
+      }))
     ];
   }
 };
