@@ -149,6 +149,35 @@ const nextConfig = {
       { source: "/refund-policy/", destination: "/refund", permanent: true },
       { source: "/about-us", destination: "/about", permanent: true },
       { source: "/about-us/", destination: "/about", permanent: true },
+      { source: "/contact-us", destination: "/contact", permanent: true },
+      { source: "/contact-us/", destination: "/contact", permanent: true },
+      // Legacy WordPress /services/* URLs → primary SEO pages
+      { source: "/services/laptop-services", destination: "/blog/laptop-repair-in-jaipur-2", permanent: true },
+      { source: "/services/apple-services", destination: "/blog/macbook-repair-in-jaipur", permanent: true },
+      { source: "/services/computer-services", destination: "/blog/computer-repair-jaipur", permanent: true },
+      {
+        source: "/services/cctv-services",
+        destination: "/blog/cctv-service-in-jaipur-installation-repair-maintenance-by-skypc",
+        permanent: true
+      },
+      { source: "/services/printer-services", destination: "/blog/printer-repair-in-jaipur", permanent: true },
+      { source: "/services/wifi-services", destination: "/blog/networking-services-jaipur", permanent: true },
+      {
+        source: "/services/amc-services",
+        destination: "/blog/computer-amc-services-in-jaipur-why-skypc-is-the-trusted-choice-for-businesses",
+        permanent: true
+      },
+      {
+        source: "/services/custom-pc-build",
+        destination: "/blog/custom-pc-build-gaming-workstation-jaipur",
+        permanent: true
+      },
+      { source: "/services/data-recovery-services", destination: "/services", permanent: true },
+      { source: "/services/:slug+", destination: "/services", permanent: true },
+      // Legacy WordPress taxonomy archives (/tag/*, /category/*, /author/*)
+      { source: "/tag/:slug*", destination: "/blog", permanent: true },
+      { source: "/category/:slug*", destination: "/blog", permanent: true },
+      { source: "/author/:slug*", destination: "/blog", permanent: true },
       { source: "/coming-soon/index.html", destination: "/coming-soon", permanent: true },
       { source: "/blog/:slug.html", destination: "/blog/:slug", permanent: true },
       { source: "/admin/index.html", destination: "/admin", permanent: true },
