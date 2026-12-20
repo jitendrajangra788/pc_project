@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import TrackingScripts, { TrackingHeadMeta, TrackingNoscript } from "@/components/TrackingScripts";
 import ClientRecovery from "@/components/ClientRecovery";
 import { isAdminLandingHost } from "@/lib/site";
+import { versionedAsset } from "@/lib/asset-version";
 
 const THEME_BOOT_SCRIPT =
   "(function(){try{var k='skypc-theme-v2';localStorage.setItem(k,'light');var r=document.documentElement;r.setAttribute('data-theme','light');r.setAttribute('data-theme-pref','light');r.style.colorScheme='light';}catch(e){}})();";
@@ -18,9 +19,6 @@ const PARTNER_FONTS_HREF =
 
 const DISPLAY_FONT_HREF =
   "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap";
-
-/** Public CSS survives `next build` (hashed `_next/static/css` does not). Bump on style changes. */
-const SITE_CSS_HREF = "/css/styles.css?v=89";
 
 /** Tiny FOUC guard if the stylesheet is still loading (or briefly missing mid-deploy). */
 const CRITICAL_CSS =
@@ -86,7 +84,7 @@ export default async function RootLayout({ children }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <style dangerouslySetInnerHTML={{ __html: CRITICAL_CSS }} />
         {/* Stable public CSS — not wiped when `next build` replaces `_next/static`. */}
-        {!partnerHost ? <link rel="stylesheet" href={SITE_CSS_HREF} /> : null}
+        {!partnerHost ? <link rel="stylesheet" href={versionedAsset("/css/styles.css")} /> : null}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

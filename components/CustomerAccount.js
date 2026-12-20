@@ -724,7 +724,7 @@ export default function CustomerAccount({ section = null }) {
     event.preventDefault();
     const phone = login.phone.replace(/\D/g, "").slice(-10);
     if (!/^[6-9]\d{9}$/.test(phone)) {
-      setLogin((prev) => ({ ...prev, error: "Enter your 10-digit phone (user id)." }));
+      setLogin((prev) => ({ ...prev, error: "Apna 10-digit mobile number daalein." }));
       return;
     }
     if (String(login.password || "").length < 6) {
@@ -848,7 +848,7 @@ export default function CustomerAccount({ section = null }) {
       return;
     }
     if (!/^[6-9]\d{9}$/.test(phone)) {
-      setSignup((prev) => ({ ...prev, error: "Phone number will be your user id." }));
+      setSignup((prev) => ({ ...prev, error: "Apna 10-digit mobile number daalein — yahi aapki login ID hogi." }));
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -1227,19 +1227,19 @@ export default function CustomerAccount({ section = null }) {
                 {mode === "signup"
                   ? signupStep === 2
                     ? `Almost done for +91 ${signup.phone || "••••••••••"}`
-                    : "Sign up once — phone number is your user id"
+                    : "Ek baar sign up karein — aapka mobile number hi aapki login ID hogi"
                   : mode === "forgot"
                     ? "OTP se naya password set karein"
-                    : "Phone + password se login karein"}
+                    : "Apne mobile number aur password se login karein"}
               </p>
               <p className="account-instruct" role="note">
                 {mode === "signup"
                   ? signupStep === 2
-                    ? "Instruction: password min 6 characters · confirm same password · Create account dabayein"
-                    : "Instruction: name, 10-digit phone (user id), email, plot no + area address bhariye · pehle se number hai to Login"
+                    ? "Kam se kam 6 characters ka password banayein, wahi dobara confirm karein aur Create account dabayein."
+                    : "Naam, mobile number, email aur address bharein. Account pehle se hai to Login karein."
                   : mode === "forgot"
-                    ? "Instruction: registered phone dalo → OTP aaye to naya password set karein · OTP na aaye to Login try karein"
-                    : "Instruction: 10-digit phone (user id) + password · naya user Sign up · password bhool gaye to Forgot"}
+                    ? "Registered mobile number daalein, OTP aane par naya password set karein."
+                    : "Naye user hain? Sign up karein. Password yaad nahi? Forgot dabayein."}
               </p>
             </header>
 
@@ -1280,8 +1280,8 @@ export default function CustomerAccount({ section = null }) {
               <form className="account-form" onSubmit={submitLogin}>
                 <label className="account-field">
                   <span className="account-field-label-row">
-                    Phone number
-                    <em>User id</em>
+                    Mobile number
+                    <em>Login ID</em>
                   </span>
                   <div className="account-phone-row">
                     <span>+91</span>
@@ -1359,8 +1359,8 @@ export default function CustomerAccount({ section = null }) {
                       </label>
                       <label className="account-field account-field-phone">
                         <span className="account-field-label-row">
-                          Phone / User id
-                          <em>Login id</em>
+                          Mobile number
+                          <em>Login ID</em>
                         </span>
                         <div className="account-phone-row">
                           <span>+91</span>
@@ -2039,7 +2039,7 @@ export default function CustomerAccount({ section = null }) {
                   <p>Used on bookings and technician calls</p>
                 </div>
                 <p className="account-instruct" role="note">
-                  Instruction: name / phone / email edit karein → neeche Save changes dabayein. Phone hi login user id hai.
+                  Details badalne ke baad neeche Save changes dabayein. Aapka mobile number hi aapki login ID hai.
                 </p>
                 <div className="account-profile-form is-grid">
                   <label className="account-field">
@@ -2099,7 +2099,7 @@ export default function CustomerAccount({ section = null }) {
                   <p>Saved for doorstep service in Jaipur</p>
                 </div>
                 <p className="account-instruct" role="note">
-                  Instruction: plot / flat no alag, area address alag · map se pin kar sakte ho · Save changes zaroori hai.
+                  Plot / flat number aur area alag-alag likhein, ya map par pin lagayein. Phir Save changes dabayein.
                 </p>
                 <div className="account-profile-form is-grid">
                   <label className="account-field">

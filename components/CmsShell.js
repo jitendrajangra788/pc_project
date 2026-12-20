@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { notifyLabelForStatus, playNotifySound, unlockNotifySound } from "@/lib/notify-sound";
+import AdminPasswordModal from "@/components/AdminPasswordModal";
 /* Admin CSS: /css/cms-admin.css via app/admin/layout.js */
 
 const NOTIFY_SEEN_KEY = "skypc-cms-booking-seen";
@@ -89,6 +90,13 @@ function Icon({ name }) {
         <svg {...common}>
           <circle cx="12" cy="12" r="9" />
           <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+        </svg>
+      );
+    case "lock":
+      return (
+        <svg {...common}>
+          <rect x="4" y="11" width="16" height="10" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
         </svg>
       );
     case "settings":
@@ -286,6 +294,7 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [pwModalOpen, setPwModalOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [toast, setToast] = useState(null);
@@ -713,6 +722,17 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
                       <Icon name="bookings" />
                       <span>Bookings</span>
                     </Link>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAccountOpen(false);
+                        setPwModalOpen(true);
+                      }}
+                    >
+                      <Icon name="lock" />
+                      <span>Change password</span>
+                    </button>
                     <a
                       role="menuitem"
                       href="/"
@@ -761,6 +781,11 @@ export default function CmsShell({ title, lead, children, actions, alerts }) {
           {children}
         </main>
       </div>
+      <AdminPasswordModal
+        open={pwModalOpen}
+        onClose={() => setPwModalOpen(false)}
+        userEmail={userEmail}
+      />
     </div>
   );
 }

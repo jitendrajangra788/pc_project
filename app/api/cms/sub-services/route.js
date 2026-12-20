@@ -9,6 +9,7 @@ const packageSchema = z.object({
   name: z.string().min(1),
   slug: z.string().optional().nullable(),
   price: z.string().optional().nullable(),
+  discount: z.union([z.number(), z.string()]).optional().nullable(),
   duration: z.string().optional().nullable(),
   description: z.string().optional().nullable(),
   imageUrl: z.string().optional().nullable(),

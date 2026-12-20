@@ -326,28 +326,81 @@
       if (reverse) reverseAt(lat, lng, keepPlot);
     }
 
-    function renderHints(items) {
+    const RECENT_KEY = "skypc-recent-locations";
+
+    function readRecentLocations() {
+      try {
+        const raw = localStorage.getItem(RECENT_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? list.filter(function (row) { return row && row.label; }) : [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function saveRecentLocation(entry) {
+      const label = String(entry && (entry.address || entry.label || entry.streetAddress) || "").trim();
+      if (!label || /^jaipur$/i.test(label)) return;
+      try {
+        const nextItem = {
+          label: label,
+          streetAddress: String((entry && entry.streetAddress) || label).trim(),
+          plotNo: String((entry && entry.plotNo) || "").trim(),
+          pincode: String((entry && entry.pincode) || "").trim(),
+          lat: Number.isFinite(Number(entry && entry.lat)) ? Number(entry.lat) : null,
+          lng: Number.isFinite(Number(entry && entry.lng)) ? Number(entry.lng) : null
+        };
+        const key = label.toLowerCase().replace(/\s+/g, " ");
+        const prev = readRecentLocations().filter(function (row) {
+          return String(row.label || "").toLowerCase().replace(/\s+/g, " ") !== key;
+        });
+        prev.unshift(nextItem);
+        localStorage.setItem(RECENT_KEY, JSON.stringify(prev.slice(0, 5)));
+      } catch (error) {
+        /* ignore */
+      }
+    }
+
+    function renderHints(items, options) {
       const list = Array.isArray(items) ? items : [];
+      const isRecent = Boolean(options && options.recent);
       if (!list.length) {
         els.hints.hidden = true;
         els.hints.innerHTML = "";
+        els.hints._items = [];
         return;
       }
       els.hints.hidden = false;
-      els.hints.innerHTML = list
-        .map(function (item, index) {
-          return (
-            '<li><button type="button" data-hint-index="' +
-            index +
-            '">' +
-            String(item.label || "")
+      const head = isRecent
+        ? '<li class="map-picker-hints-head">Recent locations</li>'
+        : "";
+      const clockSvg =
+        '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zm.5-13H11v6l5.2 3.1.8-1.2-4.5-2.7z"/></svg>';
+      els.hints.innerHTML =
+        head +
+        list
+          .map(function (item, index) {
+            const safe = String(item.label || "")
               .replace(/&/g, "&amp;")
-              .replace(/</g, "&lt;") +
-            "</button></li>"
-          );
-        })
-        .join("");
+              .replace(/</g, "&lt;");
+            return (
+              '<li><button type="button" class="' +
+              (isRecent ? "map-picker-hint-recent" : "") +
+              '" data-hint-index="' +
+              index +
+              '">' +
+              (isRecent ? '<span class="map-picker-hint-ico">' + clockSvg + "</span>" : "") +
+              "<span>" + safe + "</span>" +
+              "</button></li>"
+            );
+          })
+          .join("");
       els.hints._items = list;
+    }
+
+    function showRecentHintsIfEmpty() {
+      if (String(els.query.value || "").trim().length >= 2) return;
+      renderHints(readRecentLocations(), { recent: true });
     }
 
     els.plot.addEventListener("input", function () {
@@ -358,11 +411,13 @@
       street = els.street.value.slice(0, 200);
       syncFull();
     });
+    els.query.addEventListener("focus", showRecentHintsIfEmpty);
+    els.query.addEventListener("click", showRecentHintsIfEmpty);
     els.query.addEventListener("input", function () {
       const value = els.query.value;
       clearTimeout(searchTimer);
       if (String(value || "").trim().length < 2) {
-        renderHints([]);
+        showRecentHintsIfEmpty();
         return;
       }
       searchTimer = setTimeout(async function () {
@@ -442,8 +497,12 @@
           lat: coords.lat,
           lng: coords.lng
         };
+        saveRecentLocation(result);
         closeActive();
         if (typeof opts.onConfirm === "function") opts.onConfirm(result);
+      }
+      if (!event.target.closest(".map-picker-top") && !event.target.closest("[data-map-hints]")) {
+        renderHints([]);
       }
     });
 

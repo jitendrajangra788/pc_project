@@ -1,3 +1,29 @@
+import fs from "fs";
+import path from "path";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants.js";
+
+/** Dev only: mirror edits in css/ and js/ into public/ so the served files never go stale. */
+function watchPublicAssets() {
+  if (globalThis.__skypcAssetWatch) return;
+  globalThis.__skypcAssetWatch = true;
+  for (const dir of ["css", "js"]) {
+    const src = path.join(process.cwd(), dir);
+    if (!fs.existsSync(src)) continue;
+    fs.watch(src, { recursive: true }, (_event, name) => {
+      if (!name) return;
+      const from = path.join(src, name);
+      const to = path.join(process.cwd(), "public", dir, name);
+      try {
+        if (!fs.existsSync(from) || !fs.statSync(from).isFile()) return;
+        fs.mkdirSync(path.dirname(to), { recursive: true });
+        fs.copyFileSync(from, to);
+      } catch (error) {
+        console.warn(`[assets] sync failed for ${dir}/${name}`, error.message);
+      }
+    });
+  }
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -93,7 +119,7 @@ const nextConfig = {
         headers: [
           {
             key: "Cache-Control",
-            // Versioned via ?v= — allow refresh after deploy (do not use immutable).
+            // ?v= is a content hash (lib/asset-version.js) — allow refresh after deploy (do not use immutable).
             value: "public, max-age=86400, must-revalidate"
           }
         ]
@@ -243,4 +269,7 @@ const nextConfig = {
   }
 };
 
-export default nextConfig;
+export default function config(phase) {
+  if (phase === PHASE_DEVELOPMENT_SERVER) watchPublicAssets();
+  return nextConfig;
+}

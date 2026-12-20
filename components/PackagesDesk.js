@@ -6,6 +6,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import CmsImageField from "@/components/CmsImageField";
 import CmsSeoFields from "@/components/CmsSeoFields";
+import CmsOfferField from "@/components/CmsOfferField";
+import { computeOfferPrice } from "@/lib/offer-price";
 
 function blankPackage(subServiceId = "") {
   return {
@@ -13,6 +15,7 @@ function blankPackage(subServiceId = "") {
     name: "",
     slug: "",
     price: "",
+    discount: "",
     duration: "45–90 mins",
     description: "",
     imageUrl: "",
@@ -48,6 +51,7 @@ function flattenPackages(subServices) {
         name: pkg.name || "",
         slug: pkg.slug || "",
         price: pkg.price || "",
+        discount: pkg.discount ? String(pkg.discount) : "",
         duration: pkg.duration || "",
         description: pkg.description || "",
         imageUrl: pkg.imageUrl || sub.imageUrl || "",
@@ -169,6 +173,7 @@ export default function PackagesDesk({ initialSubServices = [], brands = [], ope
       name: editing.name.trim(),
       slug: editing.slug || "",
       price: editing.price || "",
+      discount: editing.discount || "",
       duration: editing.duration || "",
       description: editing.description || "",
       imageUrl: editing.imageUrl || parent.imageUrl || "",
@@ -311,7 +316,19 @@ export default function PackagesDesk({ initialSubServices = [], brands = [], ope
                     </td>
                     <td>{row.subServiceName}</td>
                     <td>{row.serviceName || "—"}</td>
-                    <td>{row.price || "—"}</td>
+                    <td>
+                      {(() => {
+                        const offer = computeOfferPrice(row.price, row.discount);
+                        if (!offer) return row.price || "—";
+                        return (
+                          <>
+                            <strong>{offer.offer}</strong>{" "}
+                            <s className="cms-muted">{offer.mrp}</s>
+                            <div className="cms-muted">{offer.discount}% OFF</div>
+                          </>
+                        );
+                      })()}
+                    </td>
                     <td>
                       <div className="cms-table-actions">
                         <CmsRowActions
@@ -379,6 +396,11 @@ export default function PackagesDesk({ initialSubServices = [], brands = [], ope
                     <input value={editing.badge || ""} onChange={(e) => setEditing((p) => ({ ...p, badge: e.target.value }))} placeholder="Most booked" />
                   </label>
                 </div>
+                <CmsOfferField
+                  price={editing.price}
+                  discount={editing.discount}
+                  onChange={(discount) => setEditing((p) => ({ ...p, discount }))}
+                />
                 <div className="cms-split-3">
                   <label className="cms-field">
                     Rating

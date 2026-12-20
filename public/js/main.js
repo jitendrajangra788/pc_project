@@ -333,7 +333,7 @@ const FLOW_CAT_PRICE = {
 function enrichFlowIssue(issue, category) {
   const base = issue || {};
   const catKey = category ? (category.icon || category.id || "") : "";
-  const price = base.price || "";
+  const offer = applyFlowOffer({ price: base.price || "", discount: base.discount, mrp: base.mrp });
   const name = base.name || "Service package";
   const description = base.description ||
     ("Doorstep visit in Jaipur for " + name + ". Final amount after on-site check.");
@@ -343,7 +343,9 @@ function enrichFlowIssue(issue, category) {
   return {
     id: base.id,
     name: name,
-    price: price,
+    price: offer.price,
+    mrp: offer.mrp || "",
+    discount: offer.mrp ? offer.discount : 0,
     description: description,
     duration: base.duration || "45–90 mins",
     badge: base.badge || "",
@@ -490,7 +492,7 @@ function openFlowIssueDetails(issueId) {
           '<div class="flow-pkg-stats flow-details-stats">' +
             '<span class="flow-pkg-rating"><i aria-hidden="true">★</i>' + social.rating + "</span>" +
             '<span class="flow-pkg-reviews">' + social.reviews + " reviews</span>" +
-            '<em class="flow-pkg-price">' + escapeFlowText(issue.price) + "</em>" +
+            flowPriceHtml(issue, "flow-pkg-price") +
           "</div>" +
           '<p class="flow-details-desc">' + escapeFlowText(issue.description) + "</p>" +
           '<ul class="flow-details-includes">' +
@@ -551,8 +553,11 @@ function openFlowIssueDetails(issueId) {
       "</div>" +
       '<div class="flow-details-foot">' +
         "<div>" +
-          "<span>Starts at</span>" +
+          "<span>" + (issue.mrp ? "Offer price" : "Starts at") + "</span>" +
           "<strong>" + escapeFlowText(issue.price) + "</strong>" +
+          (issue.mrp
+            ? '<s class="flow-price-mrp">' + escapeFlowText(issue.mrp) + "</s>"
+            : "") +
         "</div>" +
         '<button class="flow-details-add" type="button" data-flow-issue="' +
           escapeFlowText(issue.id) +
@@ -1390,10 +1395,11 @@ function issuesFromCmsPackages(packages, fallbackIssue, fallbackImage) {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/(^-|-$)/g, "") || ("pkg-" + (index + 1));
-    return {
+    return applyFlowOffer({
       id: id,
       name: pkg.name || "Package",
       price: pkg.price || "",
+      discount: pkg.discount || 0,
       duration: pkg.duration || "",
       description: pkg.description || "",
       imageUrl: pkg.imageUrl || pkg.image || fallback || "",
@@ -1404,7 +1410,7 @@ function issuesFromCmsPackages(packages, fallbackIssue, fallbackImage) {
       brands: Array.isArray(pkg.brands)
         ? pkg.brands.map(function (b) { return String(b || "").trim(); }).filter(Boolean)
         : []
-    };
+    });
   });
 }
 
@@ -3105,10 +3111,10 @@ function renderFlowAuthLayer() {
           ? '<span class="flow-auth-cart-note">' + escapeFlowText(cartNote) + "</span>"
           : "") +
       "</div>" +
-      '<p class="flow-auth-instruct" role="note">Instruction: 10-digit phone (user id) + password · naya user Create account · password bhool gaye to Forgot</p>' +
+      '<p class="flow-auth-instruct" role="note">Apne mobile number aur password se login karein. Naye user hain? Create account dabayein.</p>' +
       '<div class="flow-auth-fields">' +
         '<label class="flow-model-field" for="flowAuthPhone">' +
-          '<span class="flow-model-label">Phone number <em>User id</em></span>' +
+          '<span class="flow-model-label">Mobile number <em>Login ID</em></span>' +
           '<div class="flow-auth-phone-row">' +
             '<span class="flow-auth-cc">+91</span>' +
             '<input id="flowAuthPhone" type="tel" inputmode="numeric" maxlength="10" ' +
@@ -3135,7 +3141,7 @@ function renderFlowAuthLayer() {
         '<span aria-hidden="true">·</span>' +
         '<a class="flow-auth-change" href="/account?mode=forgot">Forgot password?</a>' +
       "</div>" +
-      '<p class="flow-auth-trust">Phone is your user id · bookings stay linked</p>' +
+      '<p class="flow-auth-trust">Aapki saari bookings isi mobile number se judi rahengi</p>' +
     "</div>";
 }
 
@@ -3189,7 +3195,7 @@ async function submitFlowAuthLogin() {
   const phone = String(flowAuthUi.phone || "").replace(/\D/g, "").slice(-10);
   const password = String(flowAuthUi.password || "");
   if (!/^[6-9]\d{9}$/.test(phone)) {
-    flowAuthUi.error = "Enter your phone number (user id).";
+    flowAuthUi.error = "Apna 10-digit mobile number daalein.";
     renderFlowAuthLayer();
     return;
   }
@@ -3656,7 +3662,7 @@ function renderServiceFlow() {
             '<span class="flow-pkg-reviews">(' + escapeFlowText(reviews) + " reviews)</span>" +
           "</div>" +
           '<div class="flow-pkg-price-row">' +
-            '<em class="flow-pkg-price">' + escapeFlowText(issue.price) + "</em>" +
+            flowPriceHtml(issue, "flow-pkg-price") +
             '<span class="flow-pkg-dur">' + escapeFlowText(issue.duration || "45–90 mins") + "</span>" +
           "</div>" +
           (bullets.length
@@ -3823,7 +3829,7 @@ function renderServiceFlow() {
               "<h3>Login to continue booking</h3>" +
             "</div>" +
           "</div>" +
-          '<p class="flow-checkout-copy">Instruction: Login dabayein → phone (user id) + password · naya user Sign up</p>' +
+          '<p class="flow-checkout-copy">Booking ke liye apne mobile number aur password se login karein.</p>' +
           '<button class="flow-checkout-login" type="button" data-flow-open-auth="book">Login</button>' +
           '<a class="flow-checkout-signup" href="/account?mode=signup">New here? Sign up</a>' +
         "</section>"
@@ -3876,6 +3882,8 @@ function renderServiceFlow() {
       const linePrice = unitPrice > 0 && row.qty > 1
         ? formatFlowRupee(unitPrice * row.qty)
         : (item.price || "—");
+      const unitMrp = parseFlowPrice(item.mrp);
+      const lineMrp = unitMrp > unitPrice ? formatFlowRupee(unitMrp * row.qty) : "";
       return (
         '<article class="flow-checkout-row' + (pending ? " is-pending" : "") + '">' +
           '<div class="flow-checkout-row-main">' +
@@ -3897,6 +3905,7 @@ function renderServiceFlow() {
             "</div>" +
             '<div class="flow-checkout-price">' +
               "<strong>" + escapeFlowText(linePrice) + "</strong>" +
+              (lineMrp ? '<s class="flow-price-mrp">' + escapeFlowText(lineMrp) + "</s>" : "") +
             "</div>" +
             (pending
               ? ""
@@ -3949,8 +3958,11 @@ function renderServiceFlow() {
                   '<p class="flow-confirm-desc">' + escapeFlowText(issue.description) + "</p>" +
                 "</div>" +
                 '<div class="flow-package-price">' +
-                  "<span>starts</span>" +
+                  "<span>" + (issue.mrp ? issue.discount + "% OFF" : "starts") + "</span>" +
                   "<strong>" + escapeFlowText(issue.price) + "</strong>" +
+                  (issue.mrp
+                    ? '<s class="flow-price-mrp">' + escapeFlowText(issue.mrp) + "</s>"
+                    : "") +
                 "</div>" +
               "</div>" +
             "</article>" +
@@ -3978,10 +3990,7 @@ function renderServiceFlow() {
           couponsHtml +
           '<section class="flow-checkout-pay" id="flowPayBreakup">' +
             '<p class="flow-checkout-kicker">Payment summary</p>' +
-            '<div class="flow-checkout-pay-row">' +
-              "<span>Item total</span>" +
-              "<strong>" + escapeFlowText(formatFlowRupee(totals.itemTotal)) + "</strong>" +
-            "</div>" +
+            checkoutItemTotalRowsHtml(totals) +
             '<div class="flow-checkout-pay-row">' +
               "<span>Taxes and Fee</span>" +
               "<strong>" + escapeFlowText(formatFlowRupee(totals.visitFee)) + "</strong>" +
@@ -4566,10 +4575,7 @@ function renderFlowPaymentStep(dialog, flow, title, lead, body) {
           '<div class="flow-pay-lines">' +
             (lineHtml || '<p class="flow-pay-empty">No services selected</p>') +
           "</div>" +
-          '<div class="flow-checkout-pay-row">' +
-            "<span>Item total</span>" +
-            "<strong>" + escapeFlowText(formatFlowRupee(totals.itemTotal)) + "</strong>" +
-          "</div>" +
+          checkoutItemTotalRowsHtml(totals) +
           '<div class="flow-checkout-pay-row">' +
             "<span>Visit fee</span>" +
             "<strong>" + escapeFlowText(formatFlowRupee(totals.visitFee)) + "</strong>" +
@@ -4626,6 +4632,8 @@ function currentFlowCartItem() {
     brand: state.brand || "",
     model: model || "",
     price: enriched.price || "",
+    mrp: enriched.mrp || "",
+    discount: enriched.discount || 0,
     description: enriched.description || ""
   };
 }
@@ -4642,6 +4650,39 @@ function formatFlowRupee(amount) {
   } catch (error) {
     return "₹" + String(n);
   }
+}
+
+function flowDiscountPercent(value) {
+  const n = Number(String(value == null ? "" : value).replace(/[^\d.]/g, ""));
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(90, Math.round(n * 100) / 100);
+}
+
+/** price → offer price, original kept in mrp. Idempotent (skips if mrp already set). */
+function applyFlowOffer(issue) {
+  if (!issue || issue.mrp) return issue;
+  const discount = flowDiscountPercent(issue.discount);
+  const amounts = String(issue.price || "").match(/\d[\d,]*/g) || [];
+  const base = amounts.length === 1 ? parseFlowPrice(amounts[0]) : 0;
+  if (!discount || base <= 0) return { ...issue, discount: 0, mrp: "" };
+  const offer = Math.round((base * (100 - discount)) / 100);
+  const prefix = /^\s*from\b/i.test(String(issue.price)) ? "from " : "";
+  return {
+    ...issue,
+    discount: discount,
+    mrp: prefix + formatFlowRupee(base),
+    price: prefix + formatFlowRupee(offer)
+  };
+}
+
+function flowPriceHtml(item, className) {
+  const price = escapeFlowText(item && item.price);
+  if (!item || !item.mrp) return '<em class="' + className + '">' + price + "</em>";
+  return (
+    '<em class="' + className + ' has-offer">' + price + "</em>" +
+    '<s class="flow-price-mrp">' + escapeFlowText(item.mrp) + "</s>" +
+    '<span class="flow-price-off">' + escapeFlowText(item.discount) + "% OFF</span>"
+  );
 }
 
 function checkoutItemKey(item) {
@@ -4693,12 +4734,39 @@ function clearPendingCheckoutSelection() {
 
 function checkoutTotals(items) {
   const itemTotal = items.reduce((sum, item) => sum + parseFlowPrice(item.price), 0);
+  const mrpTotal = items.reduce(
+    (sum, item) => sum + (parseFlowPrice(item.mrp) || parseFlowPrice(item.price)),
+    0
+  );
   const visitFee = itemTotal > 0 ? 99 : 0;
   return {
     itemTotal,
+    mrpTotal,
+    discountTotal: Math.max(0, mrpTotal - itemTotal),
     visitFee,
     payTotal: itemTotal + visitFee
   };
+}
+
+function checkoutItemTotalRowsHtml(totals) {
+  if (!totals.discountTotal) {
+    return (
+      '<div class="flow-checkout-pay-row">' +
+        "<span>Item total</span>" +
+        "<strong>" + escapeFlowText(formatFlowRupee(totals.itemTotal)) + "</strong>" +
+      "</div>"
+    );
+  }
+  return (
+    '<div class="flow-checkout-pay-row">' +
+      "<span>Item total (MRP)</span>" +
+      "<strong>" + escapeFlowText(formatFlowRupee(totals.mrpTotal)) + "</strong>" +
+    "</div>" +
+    '<div class="flow-checkout-pay-row is-discount">' +
+      "<span>Offer discount</span>" +
+      "<strong>−" + escapeFlowText(formatFlowRupee(totals.discountTotal)) + "</strong>" +
+    "</div>"
+  );
 }
 
 let flowAddLock = false;
@@ -7702,18 +7770,73 @@ function wireBookingLocation() {
   });
 }
 
-function rememberHeaderPlace(label, lat, lng) {
+const RECENT_LOCATIONS_KEY = "skypc-recent-locations";
+
+function readRecentLocations() {
+  try {
+    const raw = localStorage.getItem(RECENT_LOCATIONS_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list.filter((item) => item && item.label) : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function saveRecentLocation(entry) {
+  const label = String(entry && (entry.label || entry.address || entry.streetAddress) || "").trim();
+  if (!label || /^jaipur$/i.test(label) || /^detect/i.test(label)) return;
+  try {
+    const nextItem = {
+      label,
+      streetAddress: String(entry.streetAddress || label).trim(),
+      plotNo: String(entry.plotNo || "").trim(),
+      pincode: String(entry.pincode || "").trim(),
+      lat: parseBookingCoord(entry.lat),
+      lng: parseBookingCoord(entry.lng)
+    };
+    const key = label.toLowerCase().replace(/\s+/g, " ");
+    const prev = readRecentLocations().filter(
+      (row) => String(row.label || "").toLowerCase().replace(/\s+/g, " ") !== key
+    );
+    prev.unshift(nextItem);
+    localStorage.setItem(RECENT_LOCATIONS_KEY, JSON.stringify(prev.slice(0, 5)));
+  } catch (error) {
+    /* ignore */
+  }
+}
+
+function clearRecentLocations() {
+  try {
+    localStorage.removeItem(RECENT_LOCATIONS_KEY);
+  } catch (error) {
+    /* ignore */
+  }
+}
+
+function rememberHeaderPlace(label, lat, lng, extra) {
   const full = String(label || "").trim();
   if (!full || /^jaipur$/i.test(full) || /^detect/i.test(full)) return;
+  const latNum = parseBookingCoord(lat);
+  const lngNum = parseBookingCoord(lng);
+  saveRecentLocation({
+    label: full,
+    streetAddress: (extra && extra.streetAddress) || full,
+    plotNo: (extra && extra.plotNo) || "",
+    pincode: (extra && extra.pincode) || "",
+    lat: latNum,
+    lng: lngNum
+  });
   try {
     sessionStorage.setItem(
       "skypc-header-place",
       JSON.stringify({
         label: full,
         address: full,
-        streetAddress: full,
-        lat: parseBookingCoord(lat),
-        lng: parseBookingCoord(lng)
+        streetAddress: (extra && extra.streetAddress) || full,
+        plotNo: (extra && extra.plotNo) || "",
+        pincode: (extra && extra.pincode) || "",
+        lat: latNum,
+        lng: lngNum
       })
     );
   } catch (error) {
@@ -8007,6 +8130,49 @@ function focusHeaderLocSearch() {
   }
 }
 
+function showHeaderLocRecent() {
+  if (!headerLocModal) return;
+  const wrap = headerLocModal.querySelector("[data-loc-recent]");
+  if (!wrap) return;
+  const items = readRecentLocations();
+  if (!items.length) {
+    wrap.hidden = true;
+    wrap.innerHTML = "";
+    return;
+  }
+  wrap.hidden = false;
+  wrap.innerHTML =
+    '<div class="loc-modal-recent-head">' +
+      '<p class="loc-modal-popular-label">Recent locations</p>' +
+      '<button type="button" class="loc-modal-recent-clear" data-loc-clear-recent>Clear</button>' +
+    "</div>" +
+    '<div class="loc-modal-recent-list"></div>';
+  const clearBtn = wrap.querySelector("[data-loc-clear-recent]");
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      clearRecentLocations();
+      showHeaderLocRecent();
+    });
+  }
+  const list = wrap.querySelector(".loc-modal-recent-list");
+  items.forEach((item) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "loc-modal-recent-item";
+    const title = shortPlaceLabel(item.label) || item.label;
+    btn.innerHTML =
+      '<span class="loc-modal-recent-ico" aria-hidden="true">' +
+        '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zm.5-13H11v6l5.2 3.1.8-1.2-4.5-2.7z"/></svg>' +
+      "</span>" +
+      '<span class="loc-modal-recent-copy">' +
+        "<strong>" + escapeFlowText(title) + "</strong>" +
+        (item.label !== title ? "<small>" + escapeFlowText(item.label) + "</small>" : "") +
+      "</span>";
+    btn.addEventListener("click", () => applyHeaderLocationChoice(item));
+    list.appendChild(btn);
+  });
+}
+
 function showHeaderLocPopular() {
   if (!headerLocModal) return;
   const wrap = headerLocModal.querySelector("[data-loc-popular]");
@@ -8180,7 +8346,11 @@ function applyHeaderManualPlace(place) {
     lat,
     lng
   });
-  rememberHeaderPlace(full, lat, lng);
+  rememberHeaderPlace(full, lat, lng, {
+    plotNo,
+    streetAddress: street || full,
+    pincode: String(place.pincode || "").trim()
+  });
   if (document.getElementById("area") || document.getElementById("bookingPlot")) {
     applyBookingMapPlace(place);
   }
@@ -8267,6 +8437,7 @@ function openHeaderLocationModal(options) {
           "<span>Add manually</span>" +
         "</button>" +
         '<p class="loc-modal-status" data-loc-status hidden></p>' +
+        '<div class="loc-modal-recent" data-loc-recent hidden></div>' +
         '<div class="loc-modal-popular" data-loc-popular></div>' +
         '<ul class="loc-modal-hints" data-loc-hints hidden></ul>' +
         '<div class="loc-modal-foot">' +
@@ -8310,13 +8481,16 @@ function openHeaderLocationModal(options) {
     });
   }
 
+  showHeaderLocRecent();
   showHeaderLocPopular();
 
   const input = root.querySelector("[data-loc-query]");
   if (input) {
     input.addEventListener("input", () => {
       const q = String(input.value || "").trim();
+      const recent = root.querySelector("[data-loc-recent]");
       const popular = root.querySelector("[data-loc-popular]");
+      if (recent) recent.hidden = q.length >= 2 || !readRecentLocations().length;
       if (popular) popular.hidden = q.length >= 2;
       if (headerLocSearchTimer) window.clearTimeout(headerLocSearchTimer);
       headerLocSearchTimer = window.setTimeout(() => {

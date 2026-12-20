@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CmsImageField from "@/components/CmsImageField";
 import CmsStatusRow from "@/components/CmsStatusRow";
+import CmsOfferField from "@/components/CmsOfferField";
 
 /**
  * Tier 2 — Categories (Screen, Battery…)
@@ -19,6 +20,7 @@ function blankPackage() {
     name: "",
     slug: "",
     price: "",
+    discount: "",
     duration: "45–90 mins",
     description: "",
     imageUrl: "",
@@ -45,6 +47,7 @@ function packagesFromItem(item) {
     name: pkg.name || "",
     slug: pkg.slug || "",
     price: pkg.price || "",
+    discount: pkg.discount ? String(pkg.discount) : "",
     duration: pkg.duration || "45–90 mins",
     description: pkg.description || "",
     imageUrl: pkg.imageUrl || fallbackImage || "",
@@ -230,6 +233,7 @@ export default function SubServicesDesk({
         name: row.name,
         slug: row.slug,
         price: row.price,
+        discount: row.discount || "",
         duration: row.duration,
         description: row.description,
         imageUrl: row.imageUrl || editing.imageUrl || "",
@@ -538,6 +542,11 @@ export default function SubServicesDesk({
                             />
                           </label>
                         </div>
+                        <CmsOfferField
+                          price={row.price}
+                          discount={row.discount}
+                          onChange={(discount) => updatePackageRow(index, { discount })}
+                        />
                         <div className="cms-split-3">
                           <label className="cms-field">
                             Rating

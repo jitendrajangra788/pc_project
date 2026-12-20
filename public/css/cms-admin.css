@@ -560,13 +560,17 @@ body.cms-nav-lock {
 }
 
 .cms-account-menu-links a,
+.cms-account-menu-links button,
 .cms-account-logout {
+  appearance: none;
+  -webkit-appearance: none;
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
   min-height: 44px;
   padding: 0 12px;
+  margin: 0;
   border: 0;
   border-radius: 12px;
   background: transparent;
@@ -580,7 +584,8 @@ body.cms-nav-lock {
   transition: background 0.12s ease, color 0.12s ease;
 }
 
-.cms-account-menu-links a:hover {
+.cms-account-menu-links a:hover,
+.cms-account-menu-links button:hover {
   background: #f2f4f7;
   color: #0a0a0a;
 }
@@ -593,7 +598,8 @@ body.cms-nav-lock {
   color: #667085;
 }
 
-.cms-account-menu-links a:hover svg {
+.cms-account-menu-links a:hover svg,
+.cms-account-menu-links button:hover svg {
   color: #1d4ed8;
 }
 
@@ -6466,3 +6472,308 @@ button.cms-btn-dark:hover {
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
   }
 }
+
+/* ── Admin Change Password Modal ─────────────────────────────── */
+.cms-pw-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(4px);
+}
+
+.cms-pw-modal {
+  width: 100%;
+  max-width: 440px;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1px solid #e4e7ec;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+  overflow: hidden;
+}
+
+.cms-pw-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid #f2f4f7;
+}
+
+.cms-pw-head-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cms-pw-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #eff4ff;
+  color: #1d4ed8;
+  flex: none;
+}
+
+.cms-pw-icon svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.cms-pw-head h2 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: #101828;
+  line-height: 1.25;
+}
+
+.cms-pw-sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: #667085;
+}
+
+.cms-pw-close {
+  appearance: none;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #e4e7ec;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #475467;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.cms-pw-close:hover {
+  background: #f9fafb;
+  color: #101828;
+}
+
+.cms-pw-steps {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 22px;
+  background: #f9fafb;
+  border-bottom: 1px solid #f2f4f7;
+}
+
+.cms-pw-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #98a2b3;
+}
+
+.cms-pw-step i {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 11px;
+  background: #e4e7ec;
+  color: #667085;
+}
+
+.cms-pw-step.is-active {
+  color: #1d4ed8;
+}
+
+.cms-pw-step.is-active i {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.cms-pw-step.is-done {
+  color: #027a48;
+}
+
+.cms-pw-step.is-done i {
+  background: #d1fadf;
+  color: #027a48;
+}
+
+.cms-pw-step-line {
+  flex: 1;
+  height: 1px;
+  background: #e4e7ec;
+}
+
+.cms-pw-body {
+  padding: 20px 22px 22px;
+  display: grid;
+  gap: 14px;
+}
+
+.cms-pw-stack {
+  display: grid;
+  gap: 14px;
+}
+
+.cms-pw-note {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #475467;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.cms-pw-phone-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #eff4ff;
+  color: #1e40af;
+  font-size: 13px;
+}
+
+.cms-pw-alert {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.cms-pw-alert.is-error {
+  background: #fef3f2;
+  border: 1px solid #fecdca;
+  color: #b42318;
+}
+
+.cms-pw-alert.is-info {
+  background: #ecfdf3;
+  border: 1px solid #abefc6;
+  color: #027a48;
+}
+
+.cms-pw-field {
+  display: grid;
+  gap: 6px;
+}
+
+.cms-pw-field > span {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #344054;
+}
+
+.cms-pw-field input {
+  width: 100%;
+  height: 44px;
+  padding: 0 13px;
+  border-radius: 11px;
+  border: 1px solid #d0d5dd;
+  background: #ffffff;
+  color: #101828;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.cms-pw-field input:focus {
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+}
+
+.cms-pw-otp-input {
+  text-align: center;
+  letter-spacing: 0.35em;
+  font-size: 18px !important;
+  font-weight: 800;
+}
+
+.cms-pw-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.cms-pw-input-wrap input {
+  padding-right: 64px;
+}
+
+.cms-pw-toggle {
+  appearance: none;
+  position: absolute;
+  right: 8px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #f2f4f7;
+  color: #344054;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cms-pw-toggle:hover {
+  background: #e4e7ec;
+}
+
+.cms-pw-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.cms-pw-done {
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 8px 0 4px;
+}
+
+.cms-pw-done-ico {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: #d1fadf;
+  color: #027a48;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.cms-pw-done h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: #101828;
+}
+
+.cms-pw-done p {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  color: #475467;
+  line-height: 1.5;
+}
+
