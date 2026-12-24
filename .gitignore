@@ -16,3 +16,7 @@ public/uploads/*
 .env*
 .neon
 backups/
+
+deploy-*.tar
+dev-*.log
+*.log

@@ -1,5 +1,7 @@
 "use client";
 
+import { withAutoSlug } from "@/lib/slug";
+
 import CmsRowActions from "@/components/CmsRowActions";
 
 import { useEffect, useMemo, useState } from "react";
@@ -412,7 +414,7 @@ export default function SubServicesDesk({
                 </label>
                 <label className="cms-field">
                   Category name
-                  <input value={editing.name} onChange={(e) => setEditing((p) => ({ ...p, name: e.target.value }))} placeholder="e.g. Screen" />
+                  <input value={editing.name} onChange={(e) => setEditing((p) => withAutoSlug(p, e.target.value))} placeholder="e.g. Screen" />
                 </label>
                 <label className="cms-field">
                   Slug

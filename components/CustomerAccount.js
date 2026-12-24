@@ -70,7 +70,7 @@ function statusLabel(status) {
   if (key === "CANCELLED") return "Cancelled";
   if (key === "ASSIGNED") return "Technician assigned";
   if (key === "CONFIRMED") return "Confirmed";
-  return "Open";
+  return "Booked";
 }
 
 function orderTimeline(status) {
@@ -132,6 +132,78 @@ function serviceThumb(name) {
 
 function shortOrderId(id) {
   return String(id || "").slice(-6).toUpperCase() || "——";
+}
+
+const RATING_LABELS = {
+  1: "Terrible",
+  2: "Bad",
+  3: "Okay",
+  4: "Good",
+  5: "Excellent"
+};
+
+const RATING_HINTS = {
+  0: "Tap a star to rate",
+  1: "Sorry to hear that. Tell us what went wrong.",
+  2: "We'll work on it. What could be better?",
+  3: "Thanks! What can we improve?",
+  4: "Great! What did you like?",
+  5: "Awesome! What did you love?"
+};
+
+const REVIEW_TAGS_GOOD = [
+  "On-time arrival",
+  "Polite technician",
+  "Problem fixed",
+  "Fair pricing",
+  "Clean work",
+  "Expert knowledge"
+];
+
+const REVIEW_TAGS_BAD = [
+  "Late arrival",
+  "Problem not fixed",
+  "Too expensive",
+  "Rude behaviour",
+  "Messy work",
+  "Poor communication"
+];
+
+const CANCEL_REASONS = [
+  "Problem got fixed on its own",
+  "Booked by mistake",
+  "Want to change date / time",
+  "Found a better price elsewhere",
+  "Booked a different service",
+  "Other reason"
+];
+
+function parseAmount(value) {
+  const num = Number(String(value ?? "").replace(/[^0-9.]/g, ""));
+  return Number.isFinite(num) ? num : 0;
+}
+
+function formatRupees(value) {
+  const num = typeof value === "number" ? value : parseAmount(value);
+  return `₹${num.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+}
+
+function paymentState(status) {
+  const key = String(status || "PENDING").toUpperCase();
+  if (["PAID", "CAPTURED", "SUCCESS", "COMPLETED"].includes(key)) return { tone: "is-paid", label: "Paid" };
+  if (key === "REFUNDED" || key === "PARTIALLY_REFUNDED") return { tone: "is-refunded", label: "Refunded" };
+  if (key === "FAILED" || key === "CANCELLED") return { tone: "is-failed", label: "Failed" };
+  return { tone: "is-pending", label: "Pending" };
+}
+
+function paymentMethodLabel(method) {
+  const key = String(method || "UPI").toUpperCase();
+  if (key.includes("CASH") || key === "COD") return { icon: "₹", label: "Cash" };
+  if (key.includes("CARD")) return { icon: "▭", label: "Card" };
+  if (key.includes("NET")) return { icon: "⌂", label: "Net banking" };
+  if (key.includes("WALLET")) return { icon: "◎", label: "Wallet" };
+  if (key.includes("RAZOR") || key.includes("ONLINE")) return { icon: "⚡", label: "Online" };
+  return { icon: "⚡", label: "UPI" };
 }
 
 function storeCustomer(customer) {
@@ -338,7 +410,22 @@ export default function CustomerAccount({ section = null }) {
   const [statusToast, setStatusToast] = useState(null);
   const [reviewFor, setReviewFor] = useState(null);
   const [reviewForm, setReviewForm] = useState({ rating: 5, comment: "", busy: false, error: "" });
+  const [reviewHover, setReviewHover] = useState(0);
+  const [reviewTags, setReviewTags] = useState([]);
   const [reviewedIds, setReviewedIds] = useState([]);
+  const [payments, setPayments] = useState([]);
+  const [cancellingId, setCancellingId] = useState("");
+  const [cancelFor, setCancelFor] = useState(null);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelError, setCancelError] = useState("");
+  const [pwModal, setPwModal] = useState({
+    open: false,
+    current: "",
+    next: "",
+    confirm: "",
+    busy: false,
+    error: ""
+  });
   const statusMapRef = useRef({});
   const statusPrimedRef = useRef(false);
   const profileDirtyRef = useRef(false);
@@ -402,6 +489,7 @@ export default function CustomerAccount({ section = null }) {
       if (!response.ok) throw new Error(data.error || "Could not load bookings");
       if (data.customer?.phone) setCustomer(data.customer);
       applyBookingItems(Array.isArray(data.items) ? data.items : [], { announce: silent });
+      if (Array.isArray(data.payments)) setPayments(data.payments);
       // Silent poll must not wipe in-progress profile edits.
       if (!silent && !profileDirtyRef.current && data.customer) {
         setProfile(profileFromCustomer(data.customer));
@@ -413,6 +501,60 @@ export default function CustomerAccount({ section = null }) {
       if (!silent) setLoadingBooks(false);
     }
   }, [applyBookingItems]);
+
+  const openCancel = useCallback((item) => {
+    if (!item?.id) return;
+    if (String(item.status || "NEW").toUpperCase() !== "NEW") {
+      setNotice("Booking can only be cancelled while status is Booked.");
+      return;
+    }
+    setCancelFor(item);
+    setCancelReason("");
+    setCancelError("");
+  }, []);
+
+  const closeCancel = useCallback(() => {
+    if (cancellingId) return;
+    setCancelFor(null);
+    setCancelReason("");
+    setCancelError("");
+  }, [cancellingId]);
+
+  const confirmCancel = useCallback(async () => {
+    const item = cancelFor;
+    if (!item?.id || cancellingId) return;
+    if (!cancelReason) {
+      setCancelError("Please select a reason to cancel.");
+      return;
+    }
+    setCancellingId(item.id);
+    setCancelError("");
+    try {
+      const res = await fetch("/api/customer/bookings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ id: item.id, action: "cancel", reason: cancelReason })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Could not cancel booking.");
+      }
+      if (data.item) {
+        setBookings((prev) => prev.map((row) => (row.id === data.item.id ? data.item : row)));
+        statusMapRef.current[data.item.id] = "CANCELLED";
+      } else {
+        await loadBookings({ silent: true });
+      }
+      setCancelFor(null);
+      setCancelReason("");
+      setNotice(`Booking #${shortOrderId(item.id)} cancelled successfully.`);
+    } catch (err) {
+      setCancelError(err.message || "Could not cancel booking.");
+    } finally {
+      setCancellingId("");
+    }
+  }, [cancelFor, cancelReason, cancellingId, loadBookings]);
 
   const loadServices = useCallback(async () => {
     setLoadingServices(true);
@@ -433,6 +575,14 @@ export default function CustomerAccount({ section = null }) {
 
   useEffect(() => {
     let alive = true;
+    // Safety: never trap the user on the skeleton if a request stalls.
+    const bootTimer = window.setTimeout(() => {
+      if (!alive) return;
+      setSessionChecked(true);
+      setBoot(false);
+      setLoadingBooks(false);
+      setLoadingServices(false);
+    }, 4000);
     const cached = readStoredCustomer();
     const needsAuthUi = !section;
     const needsServices = activePage === "book";
@@ -536,10 +686,14 @@ export default function CustomerAccount({ section = null }) {
         if (booksPack.status === 401) {
           setCustomer(null);
           setBookings([]);
+          setPayments([]);
           storeCustomer(null);
         } else if (booksPack.ok) {
           const items = Array.isArray(booksPack.data.items) ? booksPack.data.items : [];
           applyBookingItems(items, { announce: false });
+          if (Array.isArray(booksPack.data.payments)) {
+            setPayments(booksPack.data.payments);
+          }
           if (booksPack.data.customer?.phone) {
             setCustomer(booksPack.data.customer);
             if (!profileDirtyRef.current) {
@@ -562,6 +716,7 @@ export default function CustomerAccount({ section = null }) {
         setLoadingBooks(false);
         setLoadingServices(false);
       } finally {
+        window.clearTimeout(bootTimer);
         if (alive) {
           setSessionChecked(true);
           setBoot(false);
@@ -571,6 +726,7 @@ export default function CustomerAccount({ section = null }) {
 
     return () => {
       alive = false;
+      window.clearTimeout(bootTimer);
     };
   }, [section, activePage, loadBookings, loadServices, applyBookingItems]);
 
@@ -642,13 +798,73 @@ export default function CustomerAccount({ section = null }) {
     [bookings]
   );
 
-  const pastCount = useMemo(
+  const completedCount = useMemo(
     () =>
-      bookings.filter(
-        (item) => !["NEW", "CONFIRMED", "ASSIGNED"].includes(String(item.status || "NEW").toUpperCase())
+      bookings.filter((item) =>
+        ["DONE", "COMPLETED"].includes(String(item.status || "").toUpperCase())
       ).length,
     [bookings]
   );
+
+  const avatarInputRef = useRef(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarNotice, setAvatarNotice] = useState("");
+
+  async function handleAvatarSelect(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 3 * 1024 * 1024) {
+      setAvatarNotice("Photo 3 MB ya usse chhota hona chahiye.");
+      return;
+    }
+    setUploadingAvatar(true);
+    setAvatarNotice("");
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch("/api/customer/avatar", {
+        method: "POST",
+        body: form,
+        credentials: "same-origin"
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.customer) {
+        setAvatarNotice(data?.error || "Photo upload nahi ho paya.");
+        return;
+      }
+      setCustomer(data.customer);
+      setAvatarNotice("Profile photo updated.");
+      window.dispatchEvent(new CustomEvent("skypc:customer-updated", { detail: data.customer }));
+    } catch {
+      setAvatarNotice("Network error. Dobara try karein.");
+    } finally {
+      setUploadingAvatar(false);
+    }
+  }
+
+  async function handleAvatarRemove() {
+    setUploadingAvatar(true);
+    setAvatarNotice("");
+    try {
+      const res = await fetch("/api/customer/avatar", {
+        method: "DELETE",
+        credentials: "same-origin"
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.customer) {
+        setAvatarNotice(data?.error || "Photo remove nahi ho paya.");
+        return;
+      }
+      setCustomer(data.customer);
+      setAvatarNotice("Profile photo removed.");
+      window.dispatchEvent(new CustomEvent("skypc:customer-updated", { detail: data.customer }));
+    } catch {
+      setAvatarNotice("Network error. Dobara try karein.");
+    } finally {
+      setUploadingAvatar(false);
+    }
+  }
 
   useEffect(() => {
     if (boot || !customer?.phone) return;
@@ -706,9 +922,9 @@ export default function CustomerAccount({ section = null }) {
         ["NEW", "CONFIRMED", "ASSIGNED"].includes(String(item.status || "NEW").toUpperCase())
       );
     }
-    if (bookingFilter === "past") {
-      return bookings.filter(
-        (item) => !["NEW", "CONFIRMED", "ASSIGNED"].includes(String(item.status || "NEW").toUpperCase())
+    if (bookingFilter === "completed") {
+      return bookings.filter((item) =>
+        ["DONE", "COMPLETED"].includes(String(item.status || "").toUpperCase())
       );
     }
     return bookings;
@@ -1041,9 +1257,19 @@ export default function CustomerAccount({ section = null }) {
   async function submitReview(event) {
     event.preventDefault();
     if (!reviewFor?.id) return;
-    const comment = String(reviewForm.comment || "").trim();
+    const rating = Number(reviewForm.rating) || 0;
+    if (rating < 1) {
+      setReviewForm((prev) => ({ ...prev, error: "Please tap a star to rate your visit" }));
+      return;
+    }
+    const typed = String(reviewForm.comment || "").trim();
+    const tagLine = reviewTags.length ? reviewTags.join(" · ") : "";
+    const comment = [tagLine, typed].filter(Boolean).join("\n");
     if (comment.length < 3) {
-      setReviewForm((prev) => ({ ...prev, error: "Write a short review (min 3 characters)" }));
+      setReviewForm((prev) => ({
+        ...prev,
+        error: "Pick a highlight or write a few words about the visit"
+      }));
       return;
     }
     setReviewForm((prev) => ({ ...prev, busy: true, error: "" }));
@@ -1053,7 +1279,7 @@ export default function CustomerAccount({ section = null }) {
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
           bookingId: reviewFor.id,
-          rating: Number(reviewForm.rating) || 5,
+          rating,
           comment,
           about: reviewFor.service || ""
         })
@@ -1070,7 +1296,9 @@ export default function CustomerAccount({ section = null }) {
         /* ignore */
       }
       setReviewFor(null);
-      setReviewForm({ rating: 5, comment: "", busy: false, error: "" });
+      setReviewForm({ rating: 0, comment: "", busy: false, error: "" });
+      setReviewTags([]);
+      setReviewHover(0);
       setNotice("Thanks — your review was submitted");
     } catch (error) {
       setReviewForm((prev) => ({
@@ -1745,10 +1973,17 @@ export default function CustomerAccount({ section = null }) {
                 </button>
                 <button
                   type="button"
-                  className={bookingFilter === "past" ? "is-on" : ""}
-                  onClick={() => setBookingFilter("past")}
+                  className={bookingFilter === "completed" ? "is-on" : ""}
+                  onClick={() => setBookingFilter("completed")}
                 >
-                  Past <em>{pastCount}</em>
+                  Completed ☑️ <em>{completedCount}</em>
+                </button>
+                <button
+                  type="button"
+                  className={bookingFilter === "payments" ? "is-on" : ""}
+                  onClick={() => setBookingFilter("payments")}
+                >
+                  Payments <em>{payments.length}</em>
                 </button>
               </div>
               <p className="account-orders-toolbar-hint">
@@ -1756,7 +1991,7 @@ export default function CustomerAccount({ section = null }) {
               </p>
             </div>
 
-            {openCount > 0 && bookingFilter !== "open" ? (
+            {openCount > 0 && bookingFilter !== "open" && bookingFilter !== "payments" ? (
               <div className="account-check-strip is-advanced">
                 <div>
                   <strong>
@@ -1790,13 +2025,127 @@ export default function CustomerAccount({ section = null }) {
               </div>
             ) : null}
 
+            {bookingFilter === "payments" ? (
+              !loadingBooks && !payments.length ? (
+                <div className="account-empty account-orders-empty is-site is-advanced">
+                  <strong>No payments yet</strong>
+                  <p>Your completed and pending SKYPC payments will appear here.</p>
+                  <Link className="account-primary" href="/book">
+                    Book a service
+                  </Link>
+                </div>
+              ) : (
+                <div className="account-pay">
+                  {(() => {
+                    let paid = 0;
+                    let paidCount = 0;
+                    let pending = 0;
+                    let pendingCount = 0;
+                    let refunded = 0;
+                    for (const pay of payments) {
+                      const state = paymentState(pay.status);
+                      const amt = parseAmount(pay.amount);
+                      if (state.tone === "is-paid") {
+                        paid += amt;
+                        paidCount += 1;
+                      } else if (state.tone === "is-pending") {
+                        pending += amt;
+                        pendingCount += 1;
+                      }
+                      for (const rf of pay.refunds || []) refunded += parseAmount(rf.amount);
+                    }
+                    return (
+                      <div className="account-pay-summary">
+                        <div className="account-pay-stat is-paid">
+                          <span>Total paid</span>
+                          <strong>{formatRupees(paid)}</strong>
+                          <em>
+                            {paidCount} payment{paidCount === 1 ? "" : "s"}
+                          </em>
+                        </div>
+                        <div className="account-pay-stat is-pending">
+                          <span>Pending</span>
+                          <strong>{pending > 0 ? formatRupees(pending) : pendingCount}</strong>
+                          <em>
+                            {pending > 0
+                              ? `${pendingCount} booking${pendingCount === 1 ? "" : "s"}`
+                              : pendingCount
+                                ? "Pay after service"
+                                : "Nothing due"}
+                          </em>
+                        </div>
+                        <div className="account-pay-stat is-refunded">
+                          <span>Refunded</span>
+                          <strong>{formatRupees(refunded)}</strong>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  <ul className="account-payment-list">
+                    {payments.map((pay) => {
+                      const state = paymentState(pay.status);
+                      const method = paymentMethodLabel(pay.method);
+                      const title = pay.order?.service || pay.notes || "SKYPC doorstep service";
+                      const bookingRef = String(pay.txnId || "").startsWith("BK-")
+                        ? String(pay.txnId).slice(3)
+                        : "";
+                      const orderRef =
+                        pay.order?.orderNumber || shortOrderId(bookingRef || pay.orderId || pay.id);
+                      return (
+                        <li key={pay.id} className={`account-payment-card ${state.tone}`}>
+                          <span className="account-payment-icon" aria-hidden="true">
+                            {method.icon}
+                          </span>
+                          <div className="account-payment-body">
+                            <div className="account-payment-row">
+                              <strong className="account-payment-title">{title}</strong>
+                              <strong className="account-payment-amount">
+                                {parseAmount(pay.amount) > 0 ? formatRupees(pay.amount) : "Price on visit"}
+                              </strong>
+                            </div>
+                            <div className="account-payment-row">
+                              <p className="account-payment-meta">
+                                {method.label} · {formatWhen(pay.createdAt)}
+                              </p>
+                              <span className={`account-payment-pill ${state.tone}`}>
+                                <i aria-hidden="true" />
+                                {state.label}
+                              </span>
+                            </div>
+                            <p className="account-payment-ref">
+                              Order #{orderRef}
+                              {pay.txnId && !bookingRef ? <> · Txn {String(pay.txnId).slice(-10)}</> : null}
+                            </p>
+                            {Array.isArray(pay.refunds) && pay.refunds.length > 0 ? (
+                              <div className="account-payment-refunds">
+                                {pay.refunds.map((rf) => (
+                                  <span key={rf.id} className="account-payment-refund-chip">
+                                    ↩ Refund {formatRupees(rf.amount)} ·{" "}
+                                    {String(rf.status || "processed").toLowerCase()}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : null}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <p className="account-pay-foot">
+                    Payment issue? <a href="https://wa.me/919024683436" target="_blank" rel="noopener noreferrer">WhatsApp support</a> with your order number.
+                  </p>
+                </div>
+              )
+            ) : (
+              <>
             {!loadingBooks && !filteredBookings.length ? (
               <div className="account-empty account-orders-empty is-site is-advanced">
                 <strong>
                   {bookingFilter === "open"
                     ? "No open orders"
-                    : bookingFilter === "past"
-                      ? "No past orders"
+                    : bookingFilter === "completed"
+                      ? "No completed orders"
                       : "No orders yet"}
                 </strong>
                 <p>
@@ -1815,8 +2164,14 @@ export default function CustomerAccount({ section = null }) {
                 const timeline = orderTimeline(item.status);
                 const statusKey = String(item.status || "NEW").toUpperCase();
                 const isOpen = statusKey === "NEW" || statusKey === "CONFIRMED" || statusKey === "ASSIGNED";
+                const canCancel = statusKey === "NEW";
                 const isDone = statusKey === "DONE";
                 const alreadyReviewed = reviewedIds.includes(item.id);
+                const bookingPay = payments.find(
+                  (p) => p.txnId === `BK-${item.id}` || p.orderId === item.id
+                );
+                const bookingPayState = bookingPay ? paymentState(bookingPay.status) : null;
+                const bookingPayMethod = bookingPay ? paymentMethodLabel(bookingPay.method) : null;
                 const progressMax = Math.max(timeline.steps.length - 1, 1);
                 const progressFill = timeline.cancelled
                   ? "0%"
@@ -1834,9 +2189,31 @@ export default function CustomerAccount({ section = null }) {
                         <div className="account-order-copy">
                           <div className="account-order-title-row">
                             <strong>{item.service}</strong>
-                            <span className={`account-pill ${statusTone(item.status)}`}>
-                              {statusLabel(item.status)}
-                            </span>
+                            <div className="account-order-badges">
+                              <span className={`account-pill ${statusTone(item.status)}`}>
+                                {statusLabel(item.status)}
+                              </span>
+                              {bookingPay && !timeline.cancelled ? (
+                                <span
+                                  className={`account-order-pay-pill ${bookingPayState.tone}`}
+                                  title="Payment status"
+                                >
+                                  {bookingPayState.tone === "is-paid"
+                                    ? `✓ Paid${bookingPayMethod ? ` · ${bookingPayMethod.label}` : ""}${
+                                        parseAmount(bookingPay.amount) > 0
+                                          ? ` · ${formatRupees(bookingPay.amount)}`
+                                          : ""
+                                      }`
+                                    : bookingPayState.tone === "is-pending"
+                                      ? `Payment: Pending${
+                                          parseAmount(bookingPay.amount) > 0
+                                            ? ` · ${formatRupees(bookingPay.amount)}`
+                                            : ""
+                                        }`
+                                      : `Payment: ${bookingPayState.label}`}
+                                </span>
+                              ) : null}
+                            </div>
                           </div>
                           <p className="account-order-issue">
                             {item.issue || item.device || "Doorstep visit"}
@@ -1898,6 +2275,16 @@ export default function CustomerAccount({ section = null }) {
                       <div className="account-order-actions">
                         {isOpen ? (
                           <>
+                            {canCancel ? (
+                              <button
+                                type="button"
+                                className="account-order-btn is-cancel"
+                                disabled={cancellingId === item.id}
+                                onClick={() => openCancel(item)}
+                              >
+                                {cancellingId === item.id ? "Cancelling…" : "Cancel booking"}
+                              </button>
+                            ) : null}
                             <a className="account-order-btn is-call" href="tel:+919024683436">
                               Call
                             </a>
@@ -1921,7 +2308,9 @@ export default function CustomerAccount({ section = null }) {
                                 className="account-order-btn is-primary"
                                 onClick={() => {
                                   setReviewFor(item);
-                                  setReviewForm({ rating: 5, comment: "", busy: false, error: "" });
+                                  setReviewForm({ rating: 0, comment: "", busy: false, error: "" });
+                                  setReviewTags([]);
+                                  setReviewHover(0);
                                 }}
                               >
                                 Write a review
@@ -1949,6 +2338,8 @@ export default function CustomerAccount({ section = null }) {
                 );
               })}
             </ul>
+              </>
+            )}
           </section>
         ) : null}
 
@@ -2007,14 +2398,50 @@ export default function CustomerAccount({ section = null }) {
           <section className="account-section account-profile-panel is-site">
             <aside className="account-profile-aside">
               <div className="account-profile-identity">
-                <span className="account-avatar" aria-hidden="true">
-                  {initials}
+                <span className="account-avatar" aria-hidden={customer.avatarUrl ? undefined : "true"}>
+                  {customer.avatarUrl ? (
+                    <img src={customer.avatarUrl} alt={customer.name || "Profile photo"} />
+                  ) : (
+                    initials
+                  )}
                 </span>
                 <div>
                   <strong>{customer.name || "Your name"}</strong>
                   <p>+91 {maskPhone(customer.phone)}</p>
                 </div>
               </div>
+              <div className="account-avatar-actions">
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  hidden
+                  onChange={handleAvatarSelect}
+                />
+                <button
+                  type="button"
+                  className="account-avatar-btn"
+                  disabled={uploadingAvatar}
+                  onClick={() => avatarInputRef.current?.click()}
+                >
+                  {uploadingAvatar
+                    ? "Saving..."
+                    : customer.avatarUrl
+                      ? "Change photo"
+                      : "Upload photo"}
+                </button>
+                {customer.avatarUrl ? (
+                  <button
+                    type="button"
+                    className="account-avatar-btn is-remove"
+                    disabled={uploadingAvatar}
+                    onClick={handleAvatarRemove}
+                  >
+                    Remove
+                  </button>
+                ) : null}
+              </div>
+              {avatarNotice ? <p className="account-avatar-note">{avatarNotice}</p> : null}
               <ul className="account-profile-aside-links">
                 <li>
                   <Link href="/account/orders">Your Orders</Link>
@@ -2039,7 +2466,7 @@ export default function CustomerAccount({ section = null }) {
                   <p>Used on bookings and technician calls</p>
                 </div>
                 <p className="account-instruct" role="note">
-                  Details badalne ke baad neeche Save changes dabayein. Aapka mobile number hi aapki login ID hai.
+                  Update your details below and click Save changes. Your mobile number is your login ID.
                 </p>
                 <div className="account-profile-form is-grid">
                   <label className="account-field">
@@ -2099,7 +2526,7 @@ export default function CustomerAccount({ section = null }) {
                   <p>Saved for doorstep service in Jaipur</p>
                 </div>
                 <p className="account-instruct" role="note">
-                  Plot / flat number aur area alag-alag likhein, ya map par pin lagayein. Phir Save changes dabayein.
+                  Enter your house/flat number and area, or pin your exact location on the map.
                 </p>
                 <div className="account-profile-form is-grid">
                   <label className="account-field">
@@ -2180,14 +2607,15 @@ export default function CustomerAccount({ section = null }) {
                   <button
                     type="button"
                     className="account-ghost"
-                    onClick={async () => {
-                      await fetch("/api/customer/logout", { method: "POST" });
-                      storeCustomer(null);
-                      setCustomer(null);
-                      setBookings([]);
-                      setMode("forgot");
-                      setNotice("");
-                      router.push("/account?mode=forgot");
+                    onClick={() => {
+                      setPwModal({
+                        open: true,
+                        current: "",
+                        next: "",
+                        confirm: "",
+                        busy: false,
+                        error: ""
+                      });
                     }}
                   >
                     Change password
@@ -2209,50 +2637,322 @@ export default function CustomerAccount({ section = null }) {
 
       {reviewFor ? (
         <div className="account-review-backdrop" role="dialog" aria-modal="true" aria-label="Write a review">
-          <form className="account-review-card" onSubmit={submitReview}>
-            <div className="account-review-head">
+          <form className="account-review-card is-pro" onSubmit={submitReview}>
+            <button
+              type="button"
+              className="account-sheet-close"
+              aria-label="Close"
+              disabled={reviewForm.busy}
+              onClick={() => {
+                setReviewFor(null);
+                setReviewForm({ rating: 0, comment: "", busy: false, error: "" });
+                setReviewTags([]);
+                setReviewHover(0);
+              }}
+            >
+              ×
+            </button>
+            <div className="account-sheet-order">
+              <span className="account-order-thumb" aria-hidden="true">
+                {serviceThumb(reviewFor.service)}
+              </span>
               <div>
-                <strong>Rate your visit</strong>
-                <p>{reviewFor.service || "Service"} · #{shortOrderId(reviewFor.id)}</p>
+                <strong>{reviewFor.service || "Service"}</strong>
+                <p>
+                  Order #{shortOrderId(reviewFor.id)}
+                  {reviewFor.updatedAt ? <> · {formatWhen(reviewFor.updatedAt)}</> : null}
+                </p>
               </div>
+            </div>
+
+            <div className="account-rate-block">
+              <h3>How was your visit?</h3>
+              <div
+                className="account-star-picker"
+                role="radiogroup"
+                aria-label="Star rating"
+                onMouseLeave={() => setReviewHover(0)}
+              >
+                {[1, 2, 3, 4, 5].map((star) => {
+                  const active = star <= (reviewHover || reviewForm.rating);
+                  return (
+                    <button
+                      key={star}
+                      type="button"
+                      role="radio"
+                      aria-checked={reviewForm.rating === star}
+                      aria-label={`${star} star — ${RATING_LABELS[star]}`}
+                      className={`account-star-btn${active ? " is-lit" : ""}`}
+                      disabled={reviewForm.busy}
+                      onMouseEnter={() => setReviewHover(star)}
+                      onClick={() => {
+                        const wasGood = (reviewForm.rating || 0) >= 4;
+                        if (reviewForm.rating && wasGood !== star >= 4) setReviewTags([]);
+                        setReviewForm((prev) => ({ ...prev, rating: star, error: "" }));
+                      }}
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 2.6l2.9 5.88 6.49.94-4.7 4.58 1.11 6.47L12 17.42l-5.8 3.05 1.11-6.47-4.7-4.58 6.49-.94L12 2.6z" />
+                      </svg>
+                    </button>
+                  );
+                })}
+              </div>
+              <p
+                className={`account-rate-label${
+                  reviewHover || reviewForm.rating ? ` is-r${reviewHover || reviewForm.rating}` : ""
+                }`}
+              >
+                {RATING_LABELS[reviewHover || reviewForm.rating] || "Tap to rate"}
+              </p>
+              <p className="account-rate-hint">{RATING_HINTS[reviewHover || reviewForm.rating || 0]}</p>
+            </div>
+
+            {reviewForm.rating ? (
+              <div className="account-rate-tags" role="group" aria-label="Highlights">
+                {(reviewForm.rating >= 4 ? REVIEW_TAGS_GOOD : REVIEW_TAGS_BAD).map((tag) => {
+                  const on = reviewTags.includes(tag);
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      aria-pressed={on}
+                      className={`account-rate-tag${on ? " is-on" : ""}`}
+                      disabled={reviewForm.busy}
+                      onClick={() =>
+                        setReviewTags((prev) => (on ? prev.filter((t) => t !== tag) : [...prev, tag]))
+                      }
+                    >
+                      {on ? "✓ " : ""}
+                      {tag}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            {reviewForm.rating ? (
+              <label className="account-field account-rate-text">
+                <span>Write a review (optional)</span>
+                <textarea
+                  rows={3}
+                  maxLength={500}
+                  value={reviewForm.comment}
+                  disabled={reviewForm.busy}
+                  onChange={(e) => setReviewForm((prev) => ({ ...prev, comment: e.target.value }))}
+                  placeholder="Tell others about the technician, timing and work quality…"
+                />
+                <em>{String(reviewForm.comment || "").length}/500</em>
+              </label>
+            ) : null}
+
+            {reviewForm.error ? <p className="account-error">{reviewForm.error}</p> : null}
+            <button
+              type="submit"
+              className="account-primary account-sheet-submit"
+              disabled={reviewForm.busy || !reviewForm.rating}
+            >
+              {reviewForm.busy ? "Submitting…" : "Submit review"}
+            </button>
+          </form>
+        </div>
+      ) : null}
+
+      {cancelFor ? (
+        <div
+          className="account-review-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Cancel booking"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeCancel();
+          }}
+        >
+          <div className="account-review-card is-pro is-cancel-sheet">
+            <button
+              type="button"
+              className="account-sheet-close"
+              aria-label="Close"
+              disabled={Boolean(cancellingId)}
+              onClick={closeCancel}
+            >
+              ×
+            </button>
+            <div className="account-cancel-head">
+              <span className="account-cancel-icon" aria-hidden="true">!</span>
+              <div>
+                <h3>Cancel this booking?</h3>
+                <p>Free cancellation before SKYPC confirms your visit.</p>
+              </div>
+            </div>
+
+            <div className="account-sheet-order is-boxed">
+              <span className="account-order-thumb" aria-hidden="true">
+                {serviceThumb(cancelFor.service)}
+              </span>
+              <div>
+                <strong>{cancelFor.service || "Service"}</strong>
+                <p>
+                  Order #{shortOrderId(cancelFor.id)} · {formatWhen(cancelFor.createdAt)}
+                </p>
+              </div>
+              <span className="account-cancel-badge">Booked</span>
+            </div>
+
+            <fieldset className="account-cancel-reasons" disabled={Boolean(cancellingId)}>
+              <legend>Why are you cancelling?</legend>
+              {CANCEL_REASONS.map((reason) => (
+                <label
+                  key={reason}
+                  className={`account-cancel-reason${cancelReason === reason ? " is-on" : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name="cancel-reason"
+                    value={reason}
+                    checked={cancelReason === reason}
+                    onChange={() => {
+                      setCancelReason(reason);
+                      setCancelError("");
+                    }}
+                  />
+                  <span>{reason}</span>
+                </label>
+              ))}
+            </fieldset>
+
+            {cancelError ? <p className="account-error">{cancelError}</p> : null}
+
+            <div className="account-cancel-actions">
               <button
                 type="button"
                 className="account-ghost"
-                onClick={() => {
-                  setReviewFor(null);
-                  setReviewForm({ rating: 5, comment: "", busy: false, error: "" });
-                }}
+                disabled={Boolean(cancellingId)}
+                onClick={closeCancel}
               >
-                Close
+                Keep booking
+              </button>
+              <button
+                type="button"
+                className="account-danger"
+                disabled={Boolean(cancellingId) || !cancelReason}
+                onClick={confirmCancel}
+              >
+                {cancellingId ? "Cancelling…" : "Yes, cancel"}
               </button>
             </div>
+          </div>
+        </div>
+      ) : null}
+
+      {pwModal.open ? (
+        <div
+          className="account-review-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Change password"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !pwModal.busy) {
+              setPwModal((prev) => ({ ...prev, open: false }));
+            }
+          }}
+        >
+          <form
+            className="account-review-card is-pro"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (pwModal.busy) return;
+              if (!pwModal.current) {
+                setPwModal((prev) => ({ ...prev, error: "Enter your current password." }));
+                return;
+              }
+              if (pwModal.next.length < 6) {
+                setPwModal((prev) => ({ ...prev, error: "New password must be at least 6 characters." }));
+                return;
+              }
+              if (pwModal.next !== pwModal.confirm) {
+                setPwModal((prev) => ({ ...prev, error: "New passwords do not match." }));
+                return;
+              }
+              setPwModal((prev) => ({ ...prev, busy: true, error: "" }));
+              try {
+                const res = await fetch("/api/customer/password", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json", Accept: "application/json" },
+                  credentials: "same-origin",
+                  body: JSON.stringify({
+                    currentPassword: pwModal.current,
+                    newPassword: pwModal.next
+                  })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || "Could not update password.");
+                setPwModal({ open: false, current: "", next: "", confirm: "", busy: false, error: "" });
+                setNotice("Password updated successfully.");
+              } catch (err) {
+                setPwModal((prev) => ({
+                  ...prev,
+                  busy: false,
+                  error: err.message || "Could not update password."
+                }));
+              }
+            }}
+          >
+            <button
+              type="button"
+              className="account-sheet-close"
+              aria-label="Close"
+              disabled={pwModal.busy}
+              onClick={() => setPwModal((prev) => ({ ...prev, open: false }))}
+            >
+              ×
+            </button>
+            <div className="account-review-head">
+              <div>
+                <strong>Change password</strong>
+                <p>Update your account password without signing out</p>
+              </div>
+            </div>
             <label className="account-field">
-              Rating
-              <select
-                value={reviewForm.rating}
-                disabled={reviewForm.busy}
-                onChange={(e) => setReviewForm((prev) => ({ ...prev, rating: Number(e.target.value) || 5 }))}
-              >
-                <option value={5}>5 — Excellent</option>
-                <option value={4}>4 — Good</option>
-                <option value={3}>3 — Okay</option>
-                <option value={2}>2 — Poor</option>
-                <option value={1}>1 — Bad</option>
-              </select>
-            </label>
-            <label className="account-field">
-              Your review
-              <textarea
-                rows={4}
-                value={reviewForm.comment}
-                disabled={reviewForm.busy}
-                onChange={(e) => setReviewForm((prev) => ({ ...prev, comment: e.target.value }))}
-                placeholder="How was the technician visit?"
+              Current password
+              <input
+                type="password"
+                autoComplete="current-password"
+                placeholder="Enter current password"
+                value={pwModal.current}
+                disabled={pwModal.busy}
+                onChange={(e) => setPwModal((prev) => ({ ...prev, current: e.target.value, error: "" }))}
               />
             </label>
-            {reviewForm.error ? <p className="account-error">{reviewForm.error}</p> : null}
-            <button type="submit" className="account-primary" disabled={reviewForm.busy}>
-              {reviewForm.busy ? "Sending…" : "Submit review"}
+            <label className="account-field">
+              New password
+              <input
+                type="password"
+                autoComplete="new-password"
+                placeholder="At least 6 characters"
+                value={pwModal.next}
+                disabled={pwModal.busy}
+                onChange={(e) => setPwModal((prev) => ({ ...prev, next: e.target.value, error: "" }))}
+              />
+            </label>
+            <label className="account-field">
+              Confirm new password
+              <input
+                type="password"
+                autoComplete="new-password"
+                placeholder="Re-enter new password"
+                value={pwModal.confirm}
+                disabled={pwModal.busy}
+                onChange={(e) => setPwModal((prev) => ({ ...prev, confirm: e.target.value, error: "" }))}
+              />
+            </label>
+            {pwModal.error ? <p className="account-error">{pwModal.error}</p> : null}
+            <button
+              type="submit"
+              className="account-primary account-sheet-submit"
+              disabled={pwModal.busy}
+            >
+              {pwModal.busy ? "Updating…" : "Update password"}
             </button>
           </form>
         </div>

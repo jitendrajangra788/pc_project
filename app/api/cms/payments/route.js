@@ -5,8 +5,18 @@ import { serializePayment } from "@/lib/commerce";
 
 const schema = z.object({
   id: z.string().min(1),
-  status: z.enum(["PENDING", "SUCCESS", "FAILED"]).optional(),
+  status: z.enum(["PENDING", "SUCCESS", "FAILED", "REFUNDED"]).optional(),
+  method: z.string().min(1).max(32).optional(),
+  amount: z.string().min(1).max(32).optional(),
   notes: z.string().optional().nullable()
+});
+
+const recordBookingPaymentSchema = z.object({
+  bookingId: z.string().min(1),
+  amount: z.string().trim().min(1).max(32),
+  method: z.enum(["UPI", "CASH", "CARD", "ONLINE"]).default("UPI"),
+  status: z.enum(["PENDING", "SUCCESS", "FAILED", "REFUNDED"]).default("SUCCESS"),
+  notes: z.string().trim().max(240).optional()
 });
 
 export async function GET() {
@@ -45,5 +55,56 @@ export async function PUT(request) {
   } catch (error) {
     if (error?.name === "ZodError") return jsonError("Invalid payment payload", 400);
     return jsonError(error.message || "Failed to update payment", error.status || 500);
+  }
+}
+
+export async function POST(request) {
+  try {
+    const session = await requireAdmin();
+    const body = recordBookingPaymentSchema.parse(await request.json());
+    const booking = await prisma.booking.findUnique({ where: { id: body.bookingId } });
+    if (!booking) return jsonError("Booking not found", 404);
+
+    const txnId = `BK-${booking.id}`;
+    const cleanAmount = body.amount.startsWith("₹") ? body.amount : `₹${body.amount.replace(/^₹+/, "")}`;
+    const noteText =
+      body.notes ||
+      [booking.service, booking.device].filter(Boolean).join(" · ") ||
+      "SKYPC Doorstep Service";
+
+    const saved = await prisma.payment.upsert({
+      where: { txnId },
+      update: {
+        amount: cleanAmount,
+        method: body.method,
+        status: body.status,
+        customerName: booking.name || null,
+        customerPhone: booking.mobile || null,
+        notes: noteText
+      },
+      create: {
+        txnId,
+        amount: cleanAmount,
+        method: body.method,
+        status: body.status,
+        customerName: booking.name || null,
+        customerPhone: booking.mobile || null,
+        notes: noteText
+      },
+      include: { order: { select: { orderNumber: true } } }
+    });
+
+    await writeAudit({
+      userId: session.user.id,
+      action: "payment.record",
+      entity: "Payment",
+      entityId: saved.id,
+      meta: { bookingId: booking.id, amount: cleanAmount, method: body.method, status: body.status }
+    });
+
+    return Response.json({ ok: true, item: serializePayment(saved) });
+  } catch (error) {
+    if (error?.name === "ZodError") return jsonError("Enter a valid amount, method and status.", 400);
+    return jsonError(error.message || "Failed to record payment", error.status || 500);
   }
 }

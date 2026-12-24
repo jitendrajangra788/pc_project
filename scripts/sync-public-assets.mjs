@@ -36,15 +36,46 @@ function stripBomTree(dir) {
   return stripped;
 }
 
-function copyDir(src, dest) {
+/**
+ * The dev server keeps serving public/ while this runs, so never delete the folder first:
+ * a request landing in that gap gets a 404 and the page renders without CSS.
+ * Each file is written to a temp name and renamed over the old one (atomic on the same disk).
+ */
+function syncFile(from, to) {
+  const next = fs.readFileSync(from);
+  if (fs.existsSync(to)) {
+    const current = fs.readFileSync(to);
+    if (current.equals(next)) return false;
+  }
+  const tmp = `${to}.tmp-${process.pid}`;
+  fs.writeFileSync(tmp, next);
+  try {
+    fs.renameSync(tmp, to);
+  } catch {
+    fs.copyFileSync(tmp, to);
+    fs.rmSync(tmp, { force: true });
+  }
+  return true;
+}
+
+function syncDir(src, dest) {
   fs.mkdirSync(dest, { recursive: true });
+  const keep = new Set();
+  let changed = 0;
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
     if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
+    keep.add(entry.name);
     const from = path.join(src, entry.name);
     const to = path.join(dest, entry.name);
-    if (entry.isDirectory()) copyDir(from, to);
-    else fs.copyFileSync(from, to);
+    if (entry.isDirectory()) changed += syncDir(from, to);
+    else if (syncFile(from, to)) changed += 1;
   }
+  for (const entry of fs.readdirSync(dest, { withFileTypes: true })) {
+    if (keep.has(entry.name) || entry.name.startsWith(".")) continue;
+    fs.rmSync(path.join(dest, entry.name), { recursive: true, force: true });
+    changed += 1;
+  }
+  return changed;
 }
 
 for (const [fromRel, toRel] of pairs) {
@@ -52,7 +83,6 @@ for (const [fromRel, toRel] of pairs) {
   const to = path.join(root, toRel);
   if (!fs.existsSync(from)) continue;
   stripBomTree(from);
-  fs.rmSync(to, { recursive: true, force: true });
-  copyDir(from, to);
-  console.log(`synced ${fromRel} -> ${toRel}`);
+  const changed = syncDir(from, to);
+  console.log(`synced ${fromRel} -> ${toRel} (${changed} changed)`);
 }

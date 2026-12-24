@@ -3275,6 +3275,34 @@ details[open] .plus::after { display: none; }
 
 .legal p:last-child { display: flex; gap: 14px; flex-wrap: wrap; }
 
+.svc .svc-price {
+  margin: 6px 0 0;
+  color: #0b2144;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.svc .svc-price strong {
+  color: #155fda;
+  font-weight: 800;
+}
+
+.footer-contact {
+  flex: 1 0 100%;
+  margin: 0;
+  font-weight: 600;
+}
+
+.footer-contact a {
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.help-footer-meta + .footer-contact,
+.footer-contact + .help-footer-meta {
+  margin-top: 6px;
+}
+
 .legal button {
   padding: 0;
   border: 0;
@@ -5524,6 +5552,31 @@ body.has-flow-page .wa-float {
   color: #fff;
   border-color: #16a34a;
   box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.12);
+}
+
+.flow-progress-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  display: grid;
+  justify-items: center;
+  gap: inherit;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.flow-progress-btn:hover .flow-progress-dot {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.22);
+}
+
+.flow-progress-btn:hover em {
+  text-decoration: underline;
 }
 
 .flow-toast {
@@ -7896,7 +7949,12 @@ body.has-rzp-host {
     0 4px 10px rgba(12, 32, 64, 0.06);
   display: grid;
   gap: 0;
-  overflow: hidden;
+  max-height: calc(100dvh - 116px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   opacity: 0;
   transform: translateY(8px) scale(0.98);
   transform-origin: top right;
@@ -7923,7 +7981,12 @@ body.has-rzp-host {
   width: auto !important;
   max-width: none !important;
   height: auto !important;
-  overflow: hidden;
+  max-height: calc(100dvh - 140px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   border-radius: 18px;
   border: 1px solid #e6edf6;
   background: #ffffff;
@@ -8062,9 +8125,51 @@ body.has-rzp-host {
   color: #b91c1c;
 }
 
-body.account-menu-open {
-  overflow: hidden;
+/*
+ * Global overlay scroll lock (desktop + mobile).
+ * Jab bhi koi menu / modal / sheet / dialog khulta hai, peeche ka page
+ * (html + body dono) bilkul scroll nahi hona chahiye — andar ka panel
+ * apna alag scroll karega (neeche touch-action: pan-y wale scrollers).
+ */
+html:has(body.account-menu-open),
+html:has(body.nav-open),
+html:has(body.nav-scroll-lock),
+html:has(body.has-loc-modal),
+html:has(body.has-map-picker),
+html:has(body.has-flow-page),
+html:has(body.has-flow-popup),
+html:has(body.skypc-dialog-open),
+html:has(dialog[open]) {
+  overflow: hidden !important;
+  overflow: clip !important;
+  overscroll-behavior: none;
   touch-action: none;
+}
+
+body.account-menu-open,
+body.nav-open,
+body.nav-scroll-lock,
+body.has-loc-modal,
+body.has-map-picker,
+body.has-flow-page,
+body.has-flow-popup,
+body.skypc-dialog-open {
+  overflow: hidden !important;
+  overflow: clip !important;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+
+/* Andar scroll karne wale panels — background lock ke bawjud smoothly scroll honge */
+.header-account-menu,
+.header-account-body,
+.loc-modal-card,
+.loc-modal-recent-list,
+.loc-modal-hints,
+.modal-card,
+.flow-body,
+.nav.is-mobile-sheet {
+  touch-action: pan-y;
 }
 
 body.account-menu-open::before {
@@ -8072,7 +8177,9 @@ body.account-menu-open::before {
   position: fixed;
   inset: 0;
   z-index: 110;
-  background: rgba(15, 23, 42, 0.4);
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  touch-action: none;
 }
 
 body.account-menu-open .site-header {
@@ -11039,6 +11146,7 @@ body.nav-open .book-bar {
   width: 58px;
   height: 58px;
   border-radius: 18px;
+  overflow: hidden;
   display: grid;
   place-items: center;
   background: linear-gradient(160deg, #2f7ff2, #155fda);
@@ -11047,6 +11155,60 @@ body.nav-open .book-bar {
   font-weight: 820;
   letter-spacing: -0.02em;
   box-shadow: 0 10px 20px rgba(21, 95, 218, 0.28);
+}
+.account-avatar img,
+.header-account-avatar img,
+.login-btn-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  display: block;
+}
+.header-account-avatar,
+.login-btn-avatar {
+  overflow: hidden;
+}
+.account-avatar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.account-avatar-btn {
+  appearance: none;
+  border: 1px solid rgba(21, 95, 218, 0.24);
+  background: #f0f6ff;
+  color: #155fda;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.account-avatar-btn:hover:not(:disabled) {
+  background: #e1eeff;
+  border-color: rgba(21, 95, 218, 0.42);
+}
+.account-avatar-btn.is-remove {
+  background: #fff5f5;
+  border-color: rgba(220, 38, 38, 0.25);
+  color: #b91c1c;
+}
+.account-avatar-btn.is-remove:hover:not(:disabled) {
+  background: #fee2e2;
+}
+.account-avatar-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.account-avatar-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #155fda;
+  font-weight: 600;
 }
 
 .account-profile-copy h1 {
@@ -12476,6 +12638,700 @@ html[data-theme="dark"] .flow-auth-instruct {
   color: var(--muted);
   font-size: 13px;
 }
+
+/* ---- Account: review sheet, cancel sheet, payments (pro UI) ---- */
+.account-review-backdrop {
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: accountFadeIn 0.18s ease-out;
+}
+
+@media (min-width: 640px) {
+  .account-review-backdrop { place-items: center; }
+}
+
+@keyframes accountFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes accountSheetUp {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.account-review-card.is-pro {
+  position: relative;
+  width: min(480px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  gap: 16px;
+  padding: 22px 20px 20px;
+  border-radius: 22px;
+  box-shadow: 0 30px 70px rgba(8, 20, 45, 0.28);
+  animation: accountSheetUp 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.account-sheet-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.account-sheet-close:hover { background: #e2e8f0; }
+
+.account-sheet-order {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 40px;
+}
+
+.account-sheet-order.is-boxed {
+  padding: 12px 14px;
+  border: 1px solid #e5ebf3;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.account-sheet-order > div { min-width: 0; flex: 1; }
+
+.account-sheet-order strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.account-sheet-order p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* Star rating */
+.account-rate-block {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 18px 12px 16px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fffaf0 0%, #fff 100%);
+  border: 1px solid #fdecc8;
+  text-align: center;
+}
+
+.account-rate-block h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.account-star-picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.account-star-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 2px;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border-radius: 12px;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.account-star-btn svg {
+  width: 40px;
+  height: 40px;
+  fill: #e2e8f0;
+  stroke: #cbd5e1;
+  stroke-width: 0.8;
+  transition: fill 0.15s ease, stroke 0.15s ease, filter 0.15s ease;
+}
+
+.account-star-btn:hover { transform: scale(1.15); }
+.account-star-btn:active { transform: scale(0.92); }
+.account-star-btn:focus-visible { outline: 2px solid #f59e0b; outline-offset: 2px; }
+
+.account-star-btn.is-lit svg {
+  fill: #fbbf24;
+  stroke: #f59e0b;
+  filter: drop-shadow(0 3px 6px rgba(245, 158, 11, 0.35));
+}
+
+.account-rate-label {
+  margin: 6px 0 0;
+  min-height: 22px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #94a3b8;
+}
+
+.account-rate-label.is-r1 { color: #dc2626; }
+.account-rate-label.is-r2 { color: #ea580c; }
+.account-rate-label.is-r3 { color: #ca8a04; }
+.account-rate-label.is-r4 { color: #16a34a; }
+.account-rate-label.is-r5 { color: #15803d; }
+
+.account-rate-hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.account-rate-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.account-rate-tag {
+  appearance: none;
+  padding: 8px 13px;
+  border: 1.5px solid #dbe3ee;
+  border-radius: 999px;
+  background: #fff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.account-rate-tag:hover { border-color: #94a3b8; }
+
+.account-rate-tag.is-on {
+  border-color: #1254c4;
+  background: #eef4ff;
+  color: #1254c4;
+}
+
+.account-rate-text { position: relative; }
+
+.account-rate-text textarea {
+  width: 100%;
+  padding: 12px 14px 22px;
+  border: 1.5px solid #dbe3ee;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.account-rate-text textarea:focus {
+  outline: none;
+  border-color: #1254c4;
+  box-shadow: 0 0 0 3px rgba(18, 84, 196, 0.12);
+}
+
+.account-rate-text em {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  font-style: normal;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.account-sheet-submit {
+  min-height: 50px;
+  border-radius: 14px;
+  font-size: 15px;
+}
+
+/* Cancel booking */
+.account-order-btn.is-cancel {
+  border-color: #fecaca;
+  background: #fff;
+  color: #dc2626;
+}
+
+.account-order-btn.is-cancel:hover {
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+
+.account-cancel-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-right: 40px;
+}
+
+.account-cancel-head h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.account-cancel-head p {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.account-cancel-icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fee2e2;
+  color: #dc2626;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.account-cancel-badge {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e0ecff;
+  color: #1254c4;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.account-cancel-reasons {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.account-cancel-reasons legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.account-cancel-reason {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.account-cancel-reason:hover { border-color: #cbd5e1; }
+
+.account-cancel-reason input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #1254c4;
+}
+
+.account-cancel-reason.is-on {
+  border-color: #1254c4;
+  background: #f5f8ff;
+}
+
+.account-cancel-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.account-cancel-actions > button {
+  min-height: 48px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.account-danger {
+  border: 0;
+  background: #dc2626;
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(220, 38, 38, 0.25);
+  transition: background 0.15s ease;
+}
+
+.account-danger:hover { background: #b91c1c; }
+
+.account-danger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Payment history */
+.account-pay {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.account-pay {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.account-pay-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.account-pay-stat {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid #e5ebf3;
+  background: #fff;
+}
+
+.account-pay-stat span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.account-pay-stat strong {
+  font-size: 20px;
+  font-weight: 850;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.account-pay-stat em {
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #667085;
+}
+
+.account-pay-stat.is-paid { background: linear-gradient(160deg, #ecfdf3 0%, #fff 70%); border-color: #c6f1d6; }
+.account-pay-stat.is-paid strong { color: #067647; }
+.account-pay-stat.is-pending { background: linear-gradient(160deg, #fffaeb 0%, #fff 70%); border-color: #fde7b0; }
+.account-pay-stat.is-pending strong { color: #b54708; }
+.account-pay-stat.is-refunded { background: linear-gradient(160deg, #eff4ff 0%, #fff 70%); border-color: #cddcff; }
+.account-pay-stat.is-refunded strong { color: #1d4ed8; }
+
+.account-payment-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.account-payment-card {
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #e5ebf3;
+  border-left: 4px solid #cbd5e1;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.account-payment-card:hover {
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+  transform: translateY(-1px);
+}
+
+.account-payment-card.is-paid { border-left-color: #16a34a; }
+.account-payment-card.is-pending { border-left-color: #f59e0b; }
+.account-payment-card.is-failed { border-left-color: #dc2626; }
+.account-payment-card.is-refunded { border-left-color: #2563eb; }
+
+.account-payment-icon {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #eef4ff;
+  color: #1254c4;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.account-payment-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+}
+
+.account-payment-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.account-payment-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.account-payment-amount {
+  flex-shrink: 0;
+  font-size: 17px;
+  font-weight: 850;
+  color: var(--ink);
+}
+
+.account-payment-meta {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.account-payment-ref {
+  margin: 0;
+  font-size: 11.5px;
+  color: #94a3b8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.account-payment-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.account-payment-pill i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.account-payment-pill.is-paid { background: #ecfdf3; color: #067647; }
+.account-payment-pill.is-pending { background: #fffaeb; color: #b54708; }
+.account-payment-pill.is-failed { background: #fef3f2; color: #b42318; }
+.account-payment-pill.is-refunded { background: #eff4ff; color: #1d4ed8; }
+
+.account-payment-refunds {
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.account-payment-refund-chip {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #eff4ff;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.account-pay-foot {
+  margin: 2px 0 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.account-pay-foot a {
+  color: #067647;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.account-order-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.account-order-pay-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.account-order-pay-pill.is-paid {
+  background: #ecfdf3;
+  color: #067647;
+  border: 1px solid #abefc6;
+}
+
+.account-order-pay-pill.is-pending {
+  background: #fffaeb;
+  color: #b54708;
+  border: 1px solid #fedf89;
+}
+
+.account-order-pay-pill.is-refunded {
+  background: #eff4ff;
+  color: #1d4ed8;
+  border: 1px solid #b2ddff;
+}
+
+.account-order-pay-pill.is-failed {
+  background: #fef3f2;
+  color: #b42318;
+  border: 1px solid #fecdca;
+}
+
+/* Mobile responsive polish for Account Orders, Badges, Modals & Payments */
+@media (max-width: 640px) {
+  .account-orders-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .account-filter-row.is-segment {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .account-filter-row.is-segment::-webkit-scrollbar {
+    display: none;
+  }
+
+  .account-filter-row.is-segment button {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .account-order-title-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .account-order-badges {
+    justify-content: flex-start;
+  }
+
+  .account-order-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .account-order-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .account-order-actions .account-order-btn {
+    width: 100%;
+    min-height: 38px;
+    justify-content: center;
+  }
+
+  .account-review-backdrop {
+    padding: 10px;
+    align-items: end;
+  }
+
+  .account-review-card.is-pro {
+    padding: 18px 16px 16px;
+    max-height: calc(100dvh - 20px);
+  }
+
+  .account-cancel-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .account-pay-summary { gap: 8px; }
+  .account-pay-stat { padding: 11px 10px; border-radius: 14px; }
+  .account-pay-stat strong { font-size: 16px; }
+  .account-payment-card { padding: 13px; gap: 11px; }
+  .account-payment-icon { width: 38px; height: 38px; font-size: 16px; }
+  .account-star-btn { width: 50px; height: 50px; }
+  .account-review-card.is-pro { border-radius: 22px 22px 16px 16px; }
+}
+
+/* Dark theme */
+html[data-theme="dark"] .account-sheet-close { background: #1e293b; color: #e2e8f0; }
+html[data-theme="dark"] .account-sheet-order.is-boxed,
+html[data-theme="dark"] .account-cancel-reason,
+html[data-theme="dark"] .account-rate-tag,
+html[data-theme="dark"] .account-pay-stat,
+html[data-theme="dark"] .account-payment-card {
+  background: #121a2a !important;
+  border-color: #2a3a55 !important;
+  color: #e8eef8 !important;
+}
+html[data-theme="dark"] .account-payment-card.is-paid { border-left-color: #16a34a !important; }
+html[data-theme="dark"] .account-payment-card.is-pending { border-left-color: #f59e0b !important; }
+html[data-theme="dark"] .account-payment-card.is-failed { border-left-color: #dc2626 !important; }
+html[data-theme="dark"] .account-payment-card.is-refunded { border-left-color: #2563eb !important; }
+html[data-theme="dark"] .account-rate-block { background: #161f30; border-color: #3b3220; }
+html[data-theme="dark"] .account-star-btn svg { fill: #334155; stroke: #475569; }
+html[data-theme="dark"] .account-star-btn.is-lit svg { fill: #fbbf24; stroke: #f59e0b; }
+html[data-theme="dark"] .account-cancel-reason.is-on,
+html[data-theme="dark"] .account-rate-tag.is-on { background: #172554 !important; border-color: #3b82f6 !important; color: #bfdbfe !important; }
+html[data-theme="dark"] .account-payment-icon { background: #172554; color: #93c5fd; }
+html[data-theme="dark"] .account-sheet-order strong,
+html[data-theme="dark"] .account-rate-block h3,
+html[data-theme="dark"] .account-cancel-head h3,
+html[data-theme="dark"] .account-cancel-reasons legend,
+html[data-theme="dark"] .account-payment-title,
+html[data-theme="dark"] .account-payment-amount { color: #e8eef8; }
 
 .account-error {
   color: #c62828;
@@ -14052,67 +14908,60 @@ html[data-theme="dark"] .flow-auth-instruct {
   .hero-slider,
   .hero-slides { min-height: 220px; }
   .hero-slide {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 52%) minmax(0, 48%);
     overflow: hidden;
   }
   .hero-slide-copy {
     position: relative;
     z-index: 2;
-    justify-content: flex-start;
+    justify-content: center;
     max-width: none;
-    width: 58%;
-    padding: 16px 12px 48px;
+    width: auto;
+    padding: 16px 12px 18px 16px;
     gap: 8px;
     background: none;
   }
   .hero-slide-kicker {
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 800;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     opacity: 0.92;
   }
   .hero-slide-copy h2 {
-    max-width: 13ch;
-    font-size: 1.08rem;
-    line-height: 1.2;
+    max-width: none;
+    font-size: 0.98rem;
+    line-height: 1.24;
+    word-break: break-word;
   }
   .hero-slide-cta {
     position: relative;
     z-index: 4;
     margin-top: 4px;
-    padding: 8px 12px;
+    padding: 7px 13px;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.96);
     color: var(--navy);
-    font-size: 12.5px;
+    font-size: 12px;
     line-height: 1.2;
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.14);
   }
   .hero-slide-cta .icon { color: var(--navy); }
   .hero-slide-media {
-    position: absolute;
-    inset: 0;
-    min-height: 0;
+    position: relative;
+    inset: auto;
+    min-height: 100%;
     pointer-events: none;
   }
   .hero-slide-media::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    background: linear-gradient(90deg, rgba(8, 24, 48, 0.55) 0%, rgba(8, 24, 48, 0.12) 52%, transparent 76%);
-    pointer-events: none;
+    display: none;
   }
-  /* Live mobile look: image sits on the right (works for <picture> and bare <img>). */
+  /* Crisp 50/50 split on mobile: photo stays 100% in the right column. */
   .hero-slide-media picture,
   .hero-slide-media > img {
     position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 36%;
-    width: auto;
+    inset: 0;
+    width: 100%;
     height: 100%;
     display: block;
     max-width: none;
@@ -14488,12 +15337,12 @@ html[data-theme="dark"] .flow-auth-instruct {
   .hero-slider,
   .hero-slides { min-height: 200px; }
   .hero-slide-copy {
-    width: 60%;
-    padding: 14px 11px 46px;
+    width: auto;
+    padding: 14px 10px 16px 14px;
   }
-  .hero-slide-copy h2 { font-size: 1.02rem; }
+  .hero-slide-copy h2 { font-size: 0.92rem; }
   .hero-slide-media picture,
-  .hero-slide-media > img { left: 38%; }
+  .hero-slide-media > img { left: 0; }
   .hero-cats-title { font-size: 1.12rem; }
   .hero-cat-grid { gap: 8px; }
   .hero-cat { padding: 0; border-radius: 16px; }
@@ -17257,16 +18106,22 @@ dialog.loc-modal::backdrop {
 .loc-modal-card {
   position: relative;
   width: 100%;
-  max-height: min(72vh, 540px);
-  display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  max-height: min(82vh, 620px);
+  display: flex;
+  flex-direction: column;
   gap: 0;
   padding: 18px 18px 14px;
   border-radius: 18px;
   background: #fff;
   box-shadow: 0 24px 64px rgba(8, 18, 36, 0.28);
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
   box-sizing: border-box;
+}
+
+.loc-modal-card > * {
+  flex-shrink: 0;
 }
 
 .loc-modal-search {
@@ -17421,6 +18276,10 @@ dialog.loc-modal::backdrop {
 .loc-modal-recent-list {
   display: grid;
   gap: 4px;
+  max-height: 196px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
 }
 
 .loc-modal-recent-item {
@@ -17550,7 +18409,9 @@ dialog.loc-modal::backdrop {
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
-  overflow: auto;
+  flex: 1 1 auto;
+  max-height: 260px;
+  overflow-y: auto;
   min-height: 0;
   border-top: 1px solid #e8eef5;
 }
@@ -19932,13 +20793,13 @@ body.account-menu-open {
    * Do not center the CTA under the chat icon.
    */
   .book-bar {
-    left: 14px !important;
+    left: 50% !important;
     right: auto !important;
-    width: min(200px, calc(100vw - 100px)) !important;
-    transform: none !important;
+    width: min(220px, calc(100vw - 48px)) !important;
+    transform: translate3d(-50%, 0, 0) !important;
   }
   .book-bar.is-scroll-hidden {
-    transform: none !important;
+    transform: translate3d(-50%, 0, 0) !important;
   }
 
   /*

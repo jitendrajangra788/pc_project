@@ -133,6 +133,7 @@ model Customer {
   email        String?
   address      String?
   pincode      String?
+  avatarUrl    String?
   passwordHash String?
   lastLogin    DateTime  @default(now())
   createdAt    DateTime  @default(now())

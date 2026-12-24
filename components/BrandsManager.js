@@ -1,5 +1,7 @@
 "use client";
 
+import { withAutoSlug } from "@/lib/slug";
+
 import CmsRowActions from "@/components/CmsRowActions";
 
 import { useEffect, useMemo, useState } from "react";
@@ -202,7 +204,7 @@ export default function BrandsManager({ initialItems = [] }) {
                   Name
                   <input
                     value={editing.name}
-                    onChange={(e) => setEditing((prev) => ({ ...prev, name: e.target.value }))}
+                    onChange={(e) => setEditing((prev) => withAutoSlug(prev, e.target.value))}
                     placeholder="HP"
                   />
                 </label>

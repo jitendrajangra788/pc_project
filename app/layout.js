@@ -10,6 +10,9 @@ const THEME_BOOT_SCRIPT =
 const FONT_UNLOCK_SCRIPT =
   "(function(){function go(){document.querySelectorAll('link[data-font-css]').forEach(function(l){l.media='all';});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();";
 
+const META_PIXEL_ID = "1487518156823181";
+const META_PIXEL_SCRIPT = `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${META_PIXEL_ID}');fbq('track','PageView');`;
+
 /* Hero LCP uses Manrope/Outfit — skip Fraunces on first paint (load later if needed). */
 const GOOGLE_FONTS_HREF =
   "https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Outfit:wght@600;700&display=swap";
@@ -114,6 +117,16 @@ export default async function RootLayout({ children }) {
         ) : (
           <>
             <TrackingHeadMeta />
+            <script dangerouslySetInnerHTML={{ __html: META_PIXEL_SCRIPT }} />
+            <noscript>
+              <img
+                height="1"
+                width="1"
+                style={{ display: "none" }}
+                src={`https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1`}
+                alt=""
+              />
+            </noscript>
             <link
               rel="preload"
               as="image"

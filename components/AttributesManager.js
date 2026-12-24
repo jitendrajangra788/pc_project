@@ -1,5 +1,7 @@
 "use client";
 
+import { withAutoSlug } from "@/lib/slug";
+
 import CmsRowActions from "@/components/CmsRowActions";
 
 import { useEffect, useMemo, useState } from "react";
@@ -180,7 +182,7 @@ export default function AttributesManager({ initialItems = [] }) {
                 <p className="cms-form-section-title">Basics</p>
                 <label className="cms-field">
                   Name
-                  <input value={editing.name} onChange={(e) => setEditing((prev) => ({ ...prev, name: e.target.value }))} />
+                  <input value={editing.name} onChange={(e) => setEditing((prev) => withAutoSlug(prev, e.target.value))} />
                 </label>
                 <div className="cms-split-3">
                   <label className="cms-field">

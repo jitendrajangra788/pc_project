@@ -200,15 +200,17 @@ const navSections = [
       { href: "/admin/categories", label: "Home Categories" },
       { href: "/admin/sub-services", label: "2. Categories (Screen…)" },
       { href: "/admin/packages", label: "3. Sub Services" },
-      { href: "/admin/brands", label: "Brands" },
-      { href: "/admin/bookings", label: "Service Enquiries" }
+      { href: "/admin/brands", label: "Brands" }
     ]
   },
   {
     id: "orders",
     label: "Orders",
     icon: "orders",
-    children: [{ href: "/admin/orders", label: "All Orders", exact: true }]
+    children: [
+      { href: "/admin/bookings", label: "Service Bookings" },
+      { href: "/admin/orders", label: "All Orders", exact: true }
+    ]
   },
   {
     id: "payments",

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import CmsImageField from "@/components/CmsImageField";
+import { withAutoSlug } from "@/lib/slug";
 import CmsSeoFields from "@/components/CmsSeoFields";
 import CmsStatusRow from "@/components/CmsStatusRow";
 
@@ -127,7 +128,7 @@ export default function ServiceForm({ initialItem = null, categories = [] }) {
           Service name
           <input
             value={editing.name}
-            onChange={(event) => setEditing((prev) => ({ ...prev, name: event.target.value }))}
+            onChange={(event) => setEditing((prev) => withAutoSlug(prev, event.target.value))}
           />
         </label>
         <label className="cms-field">

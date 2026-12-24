@@ -31,19 +31,28 @@ const packageSchema = z.object({
   schemaJson: z.string().optional().nullable()
 });
 
+/** Blank package rows left in the editor are dropped instead of failing the whole save. */
+const packagesField = z.preprocess(
+  (value) =>
+    Array.isArray(value)
+      ? value.filter((pkg) => pkg && typeof pkg === "object" && String(pkg.name || "").trim())
+      : value,
+  z.array(packageSchema)
+);
+
 const subServiceSchema = z.object({
   id: z.string().optional(),
-  serviceId: z.string().min(1),
-  name: z.string().min(2),
+  serviceId: z.string().min(1, "Choose a parent service"),
+  name: z.string().trim().min(2, "Name must be at least 2 characters"),
   slug: z.string().optional().nullable(),
   imageUrl: z.string().optional().nullable(),
   gallery: z.array(z.string()).optional(),
   description: z.string().optional().nullable(),
-  price: z.string().optional().nullable(),
+  price: z.union([z.string(), z.number()]).transform(String).optional().nullable(),
   duration: z.string().optional().nullable(),
   features: z.array(z.string()).optional(),
-  packages: z.array(packageSchema).optional(),
-  sortOrder: z.number().int().optional(),
+  packages: packagesField.optional(),
+  sortOrder: z.coerce.number().int().optional(),
   status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).optional(),
   seoTitle: z.string().optional().nullable(),
   seoDescription: z.string().optional().nullable(),
@@ -83,6 +92,42 @@ function toData(body, { forCreate = false, serviceSlug = "" } = {}) {
     noIndex: Boolean(body.noIndex),
     schemaJson: body.schemaJson?.trim() || null
   };
+}
+
+function zodMessage(error, fallback) {
+  const issue = error?.issues?.[0];
+  if (!issue) return fallback;
+  const field = issue.path?.join(".");
+  return field ? `${field}: ${issue.message}` : issue.message || fallback;
+}
+
+function subServiceError(error, fallback) {
+  if (error?.name === "ZodError") return jsonError(zodMessage(error, "Invalid sub service payload"), 400);
+  if (error?.code === "P2002") return jsonError("A sub service with this slug already exists.", 409);
+  if (error?.code === "P2025") return jsonError("Sub service not found. Refresh the page and try again.", 404);
+  if (error?.status) return jsonError(error.message, error.status);
+  console.error(fallback, error);
+  return jsonError(fallback, 500);
+}
+
+/** Typed slug must be free; an auto slug (from service + name) gets a -2, -3… suffix. */
+async function resolveSubServiceSlug(body, data, excludeId) {
+  const typed = Boolean(body.slug?.trim());
+  const base = data.slug || `sub-service-${Date.now().toString(36)}`;
+  const taken = async (slug) =>
+    Boolean(
+      await prisma.subService.findFirst({
+        where: { slug, ...(excludeId ? { NOT: { id: excludeId } } : {}) },
+        select: { id: true }
+      })
+    );
+  if (!(await taken(base))) return { slug: base };
+  if (typed) return { error: `Slug "${base}" is already used by another sub service. Choose a different slug.` };
+  for (let n = 2; n < 50; n += 1) {
+    const next = `${base}-${n}`;
+    if (!(await taken(next))) return { slug: next };
+  }
+  return { slug: `${base}-${Date.now().toString(36)}` };
 }
 
 const includeService = {
@@ -128,8 +173,9 @@ export async function POST(request) {
     const parent = await prisma.service.findUnique({ where: { id: body.serviceId } });
     if (!parent) return jsonError("Parent service not found", 400);
     const data = toData(body, { forCreate: true, serviceSlug: parent.slug });
-    const clash = await prisma.subService.findUnique({ where: { slug: data.slug } });
-    if (clash) return jsonError("A sub service with this slug already exists", 400);
+    const { slug, error: slugError } = await resolveSubServiceSlug(body, data);
+    if (slugError) return jsonError(slugError, 409);
+    data.slug = slug;
     const created = await prisma.subService.create({
       data,
       include: includeService
@@ -143,8 +189,7 @@ export async function POST(request) {
     revalidateCmsSubServices();
     return Response.json({ item: serializeSubService(created) }, { status: 201 });
   } catch (error) {
-    if (error?.name === "ZodError") return jsonError("Invalid sub service payload", 400);
-    return jsonError(error.message || "Failed to create sub service", error.status || 500);
+    return subServiceError(error, "Failed to create sub service");
   }
 }
 
@@ -155,10 +200,9 @@ export async function PUT(request) {
     const parent = await prisma.service.findUnique({ where: { id: body.serviceId } });
     if (!parent) return jsonError("Parent service not found", 400);
     const data = toData(body, { serviceSlug: parent.slug });
-    const clash = await prisma.subService.findFirst({
-      where: { slug: data.slug, NOT: { id: body.id } }
-    });
-    if (clash) return jsonError("A sub service with this slug already exists", 400);
+    const { slug, error: slugError } = await resolveSubServiceSlug(body, data, body.id);
+    if (slugError) return jsonError(slugError, 409);
+    data.slug = slug;
     const updated = await prisma.subService.update({
       where: { id: body.id },
       data,
@@ -173,8 +217,7 @@ export async function PUT(request) {
     revalidateCmsSubServices();
     return Response.json({ item: serializeSubService(updated) });
   } catch (error) {
-    if (error?.name === "ZodError") return jsonError("Invalid sub service payload", 400);
-    return jsonError(error.message || "Failed to update sub service", error.status || 500);
+    return subServiceError(error, "Failed to update sub service");
   }
 }
 

@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import CmsShell from "@/components/CmsShell";
 import BookingActions from "@/components/BookingActions";
+import BookingPaymentControl from "@/components/BookingPaymentControl";
 
 export const metadata = {
   title: "Bookings | SKYPC CMS",
@@ -44,7 +45,21 @@ export default async function AdminBookingsPage({ searchParams }) {
 
   const params = await searchParams;
   const filter = String(params?.status || "all").toUpperCase();
-  const items = await prisma.booking.findMany({ orderBy: { createdAt: "desc" } });
+  const payFilter = String(params?.pay || "all").toUpperCase();
+  const searchQ = String(params?.q || "").trim();
+  const searchLower = searchQ.toLowerCase();
+  const [items, bookingPayments] = await Promise.all([
+    prisma.booking.findMany({ orderBy: { createdAt: "desc" } }),
+    prisma.payment
+      .findMany({
+        where: { txnId: { startsWith: "BK-" } },
+        select: { id: true, txnId: true, amount: true, method: true, status: true, notes: true }
+      })
+      .catch(() => [])
+  ]);
+  const paymentByBooking = new Map(
+    bookingPayments.map((p) => [String(p.txnId || "").slice(3), p])
+  );
 
   const counts = {
     all: items.length,
@@ -55,7 +70,7 @@ export default async function AdminBookingsPage({ searchParams }) {
     cancelled: items.filter((row) => row.status === "CANCELLED").length
   };
 
-  const visible =
+  const statusFiltered =
     filter === "NEW" ||
     filter === "CONFIRMED" ||
     filter === "ASSIGNED" ||
@@ -64,19 +79,96 @@ export default async function AdminBookingsPage({ searchParams }) {
       ? items.filter((row) => row.status === filter)
       : items;
 
+  const payKeyOf = (row) => {
+    const pStatus = String(paymentByBooking.get(row.id)?.status || "PENDING").toUpperCase();
+    if (pStatus === "SUCCESS" || pStatus === "PAID") return "PAID";
+    if (pStatus === "REFUNDED" || pStatus === "FAILED") return pStatus;
+    return "PENDING";
+  };
+
+  const searched = statusFiltered.filter((row) => {
+    if (!searchLower) return true;
+    const hay = [row.name, row.mobile, row.service, row.device, row.area, row.issue, shortId(row.id)]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return hay.includes(searchLower);
+  });
+
+  const payCounts = { ALL: searched.length, PAID: 0, PENDING: 0, REFUNDED: 0, FAILED: 0 };
+  let paidTotal = 0;
+  for (const row of searched) {
+    const key = payKeyOf(row);
+    payCounts[key] += 1;
+    if (key === "PAID") {
+      paidTotal += Number(String(paymentByBooking.get(row.id)?.amount || "").replace(/[^0-9.]/g, "")) || 0;
+    }
+  }
+
+  const visible =
+    payFilter && payFilter !== "ALL" ? searched.filter((row) => payKeyOf(row) === payFilter) : searched;
+
+  const payChips = [
+    { key: "ALL", label: "All payments", tone: "" },
+    { key: "PAID", label: "Paid", tone: "is-paid" },
+    { key: "PENDING", label: "Pending", tone: "is-pending" },
+    { key: "REFUNDED", label: "Refunded", tone: "is-refunded" },
+    { key: "FAILED", label: "Failed", tone: "is-failed" }
+  ];
+
+  const PAGE_SIZE = 10;
+  const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const rawPage = Number.parseInt(String(params?.page || "1"), 10);
+  const currentPage = Number.isFinite(rawPage)
+    ? Math.min(Math.max(rawPage, 1), totalPages)
+    : 1;
+  const startIndex = (currentPage - 1) * PAGE_SIZE;
+  const pageItems = visible.slice(startIndex, startIndex + PAGE_SIZE);
+  const showFrom = visible.length === 0 ? 0 : startIndex + 1;
+  const showTo = Math.min(startIndex + PAGE_SIZE, visible.length);
+
+  const buildHref = ({ statusVal = filter, payVal = payFilter, qVal = searchQ, pageNum = 1 } = {}) => {
+    const qs = new URLSearchParams();
+    if (
+      statusVal === "NEW" ||
+      statusVal === "CONFIRMED" ||
+      statusVal === "ASSIGNED" ||
+      statusVal === "DONE" ||
+      statusVal === "CANCELLED"
+    ) {
+      qs.set("status", statusVal);
+    }
+    if (payVal && payVal !== "ALL") qs.set("pay", payVal);
+    if (qVal) qs.set("q", qVal);
+    if (pageNum > 1) qs.set("page", String(pageNum));
+    const q = qs.toString();
+    return q ? `/admin/bookings?${q}` : "/admin/bookings";
+  };
+
+  const pageHref = (pageNum) => buildHref({ pageNum });
+
+  const pageNumbers = [];
+  for (let p = 1; p <= totalPages; p += 1) {
+    if (p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1) {
+      pageNumbers.push(p);
+    } else if (pageNumbers[pageNumbers.length - 1] !== "...") {
+      pageNumbers.push("...");
+    }
+  }
+
   const tabs = [
-    { key: "all", label: "All", count: counts.all, href: "/admin/bookings" },
-    { key: "NEW", label: "New", count: counts.new, href: "/admin/bookings?status=NEW" },
-    { key: "CONFIRMED", label: "Confirmed", count: counts.confirmed, href: "/admin/bookings?status=CONFIRMED" },
-    { key: "ASSIGNED", label: "Assigned", count: counts.assigned, href: "/admin/bookings?status=ASSIGNED" },
-    { key: "DONE", label: "Done", count: counts.done, href: "/admin/bookings?status=DONE" },
-    { key: "CANCELLED", label: "Cancelled", count: counts.cancelled, href: "/admin/bookings?status=CANCELLED" }
+    { key: "all", label: "All", count: counts.all, href: buildHref({ statusVal: "all", pageNum: 1 }) },
+    { key: "NEW", label: "New", count: counts.new, href: buildHref({ statusVal: "NEW", pageNum: 1 }) },
+    { key: "CONFIRMED", label: "Confirmed", count: counts.confirmed, href: buildHref({ statusVal: "CONFIRMED", pageNum: 1 }) },
+    { key: "ASSIGNED", label: "Assigned", count: counts.assigned, href: buildHref({ statusVal: "ASSIGNED", pageNum: 1 }) },
+    { key: "DONE", label: "Completed", count: counts.done, href: buildHref({ statusVal: "DONE", pageNum: 1 }) },
+    { key: "CANCELLED", label: "Cancelled", count: counts.cancelled, href: buildHref({ statusVal: "CANCELLED", pageNum: 1 }) }
   ];
 
   return (
     <CmsShell
-      title="Service Enquiries"
-      lead="Live doorstep service requests from the website — call, map, and mark done from here."
+      title="Service Bookings"
+      lead="Live doorstep service bookings & orders from the website — call, map, record payment, and mark completed from here."
       alerts={{ bookings: counts.new }}
       actions={
         <>
@@ -103,7 +195,7 @@ export default async function AdminBookingsPage({ searchParams }) {
           <strong>{counts.assigned}</strong>
         </article>
         <article className="bk-stat">
-          <span>Done</span>
+          <span>Completed</span>
           <strong>{counts.done}</strong>
         </article>
         <article className="bk-stat">
@@ -148,6 +240,72 @@ export default async function AdminBookingsPage({ searchParams }) {
           </div>
         </div>
 
+        <div className="bk-toolbar">
+          <form className="bk-search" method="get" action="/admin/bookings" role="search">
+            {["NEW", "CONFIRMED", "ASSIGNED", "DONE", "CANCELLED"].includes(filter) ? (
+              <input type="hidden" name="status" value={filter} />
+            ) : null}
+            {payFilter && payFilter !== "ALL" ? <input type="hidden" name="pay" value={payFilter} /> : null}
+            <svg className="bk-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              type="search"
+              name="q"
+              defaultValue={searchQ}
+              className="bk-search-input"
+              placeholder="Search by name, phone, service, area or booking ID"
+              aria-label="Search bookings"
+            />
+            {searchQ ? (
+              <Link className="bk-search-clear" href={buildHref({ qVal: "", pageNum: 1 })} aria-label="Clear search">
+                ×
+              </Link>
+            ) : null}
+            <button type="submit" className="bk-search-btn">
+              Search
+            </button>
+          </form>
+
+          <div className="bk-paybar">
+            <span className="bk-paybar-label">Payment</span>
+            <div className="bk-paychips" role="tablist" aria-label="Filter by payment status">
+              {payChips.map((chip) => {
+                const on = (payFilter || "ALL") === chip.key;
+                return (
+                  <Link
+                    key={chip.key}
+                    href={buildHref({ payVal: chip.key, pageNum: 1 })}
+                    className={`bk-paychip ${chip.tone} ${on ? "is-on" : ""}`}
+                    role="tab"
+                    aria-selected={on}
+                  >
+                    {chip.tone ? <i aria-hidden="true" /> : null}
+                    {chip.label}
+                    <span className="bk-paychip-count">{payCounts[chip.key]}</span>
+                  </Link>
+                );
+              })}
+            </div>
+            <span className="bk-paybar-total">
+              Collected <strong>₹{paidTotal.toLocaleString("en-IN")}</strong>
+            </span>
+          </div>
+
+          {searchQ || (payFilter && payFilter !== "ALL") ? (
+            <div className="bk-active-filters">
+              <span>
+                {visible.length} result{visible.length === 1 ? "" : "s"}
+                {searchQ ? <> for “<strong>{searchQ}</strong>”</> : null}
+              </span>
+              <Link className="bk-filter-reset" href={buildHref({ payVal: "ALL", qVal: "", pageNum: 1 })}>
+                Clear all filters
+              </Link>
+            </div>
+          ) : null}
+        </div>
+
         {visible.length === 0 ? (
           <div className="cms-empty bk-empty">
             {counts.all === 0
@@ -156,7 +314,7 @@ export default async function AdminBookingsPage({ searchParams }) {
           </div>
         ) : (
           <ul className="bk-list">
-            {visible.map((row) => {
+            {pageItems.map((row) => {
               const phone = String(row.mobile || "").replace(/\D/g, "").slice(-10);
               const maps =
                 row.latitude != null && row.longitude != null
@@ -174,7 +332,9 @@ export default async function AdminBookingsPage({ searchParams }) {
                         <div>
                           <div className="bk-name-row">
                             <strong>{row.name}</strong>
-                            <span className={`cms-pill ${statusClass(row.status)}`}>{row.status}</span>
+                            <span className={`cms-pill ${statusClass(row.status)}`}>
+                              {row.status === "DONE" ? "COMPLETED" : row.status}
+                            </span>
                           </div>
                           <div className="bk-service">
                             {[row.service, row.device].filter(Boolean).join(" · ")}
@@ -220,6 +380,17 @@ export default async function AdminBookingsPage({ searchParams }) {
                         <span>Call</span>
                       </a>
                     ) : null}
+                    <BookingPaymentControl
+                      booking={{
+                        id: row.id,
+                        name: row.name,
+                        service: row.service,
+                        device: row.device,
+                        issue: row.issue,
+                        plan: row.plan
+                      }}
+                      initialPayment={paymentByBooking.get(row.id) || null}
+                    />
                     <BookingActions id={row.id} status={row.status} compact />
                   </div>
                 </li>
@@ -227,6 +398,50 @@ export default async function AdminBookingsPage({ searchParams }) {
             })}
           </ul>
         )}
+
+        {visible.length > 0 ? (
+          <nav className="bk-pagination" aria-label="Bookings pagination">
+            <p className="bk-page-info">
+              Showing <strong>{showFrom}–{showTo}</strong> of <strong>{visible.length}</strong>
+            </p>
+            <div className="bk-page-controls">
+              {currentPage > 1 ? (
+                <Link className="bk-page-btn" href={pageHref(currentPage - 1)}>
+                  ← Prev
+                </Link>
+              ) : (
+                <span className="bk-page-btn is-disabled" aria-disabled="true">
+                  ← Prev
+                </span>
+              )}
+              {pageNumbers.map((num, idx) =>
+                num === "..." ? (
+                  <span key={`gap-${idx}`} className="bk-page-gap">
+                    …
+                  </span>
+                ) : (
+                  <Link
+                    key={num}
+                    href={pageHref(num)}
+                    className={`bk-page-num ${num === currentPage ? "is-active" : ""}`}
+                    aria-current={num === currentPage ? "page" : undefined}
+                  >
+                    {num}
+                  </Link>
+                )
+              )}
+              {currentPage < totalPages ? (
+                <Link className="bk-page-btn" href={pageHref(currentPage + 1)}>
+                  Next →
+                </Link>
+              ) : (
+                <span className="bk-page-btn is-disabled" aria-disabled="true">
+                  Next →
+                </span>
+              )}
+            </div>
+          </nav>
+        ) : null}
       </article>
     </CmsShell>
   );

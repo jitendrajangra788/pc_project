@@ -6,9 +6,9 @@ import { serializeService } from "@/lib/services";
 
 const serviceSchema = z.object({
   id: z.string().optional(),
-  name: z.string().min(2),
-  slug: z.string().min(2).optional(),
-  shortDescription: z.string().optional(),
+  name: z.string().trim().min(2, "Service name is required (min 2 characters)."),
+  slug: z.string().trim().optional().nullable(),
+  shortDescription: z.string().optional().nullable(),
   fullDescription: z.string().optional().nullable(),
   imageUrl: z.string().optional().nullable(),
   iconUrl: z.string().optional().nullable(),
@@ -53,7 +53,7 @@ const serviceSchema = z.object({
   available: z.boolean().optional(),
   status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).optional(),
   categoryId: z.string().optional().nullable(),
-  sortOrder: z.number().int().optional(),
+  sortOrder: z.coerce.number().int().optional(),
   seoTitle: z.string().optional().nullable(),
   seoDescription: z.string().optional().nullable(),
   imageAlt: z.string().optional().nullable(),

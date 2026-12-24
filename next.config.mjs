@@ -16,7 +16,15 @@ function watchPublicAssets() {
       try {
         if (!fs.existsSync(from) || !fs.statSync(from).isFile()) return;
         fs.mkdirSync(path.dirname(to), { recursive: true });
-        fs.copyFileSync(from, to);
+        // Write to a temp file then rename, so a request mid-copy never gets a half-written stylesheet.
+        const tmp = `${to}.tmp-${process.pid}`;
+        fs.copyFileSync(from, tmp);
+        try {
+          fs.renameSync(tmp, to);
+        } catch {
+          fs.copyFileSync(tmp, to);
+          fs.rmSync(tmp, { force: true });
+        }
       } catch (error) {
         console.warn(`[assets] sync failed for ${dir}/${name}`, error.message);
       }
@@ -63,7 +71,7 @@ const nextConfig = {
               "object-src 'none'",
               "frame-ancestors 'self'",
               "form-action 'self' https:",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://www.google.com https://maps.googleapis.com https://maps.gstatic.com https://checkout.razorpay.com https://cdn.razorpay.com https://embed.tawk.to https://cdn.jsdelivr.net",
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://www.google.com https://maps.googleapis.com https://maps.gstatic.com https://checkout.razorpay.com https://cdn.razorpay.com https://embed.tawk.to https://cdn.jsdelivr.net https://connect.facebook.net",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://embed.tawk.to https://cdn.jsdelivr.net",
               "font-src 'self' https://fonts.gstatic.com data:",
               "img-src 'self' data: blob: https:",

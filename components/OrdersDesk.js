@@ -67,9 +67,40 @@ export default function OrdersDesk({ initialItems = [], editId = "" }) {
   const [error, setError] = useState("");
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [payFilter, setPayFilter] = useState("ALL");
+  const [page, setPage] = useState(1);
   const [toast, setToast] = useState(null);
 
   useEffect(() => setItems(initialItems), [initialItems]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [q, statusFilter, payFilter]);
+
+  const PAGE_SIZE = 10;
+
+  const parseMoney = (value) => {
+    const num = Number(String(value ?? "").replace(/[^0-9.]/g, ""));
+    return Number.isFinite(num) ? num : 0;
+  };
+
+  const money = (value) => `₹${parseMoney(value).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
+  const orderTitle = (item) => {
+    const first = (item.items || [])[0]?.name;
+    if (first) {
+      const extra = Math.max(0, (item.items?.length || 0) - 1);
+      return extra > 0 ? `${first} +${extra} more` : first;
+    }
+    return "Shop order";
+  };
+
+  const payTone = (status) => {
+    const key = String(status || "").toUpperCase();
+    if (key === "PAID") return "ok";
+    if (key === "REFUNDED") return "info";
+    return "warn";
+  };
 
   useEffect(() => {
     if (!editId) return;
@@ -88,7 +119,19 @@ export default function OrdersDesk({ initialItems = [], editId = "" }) {
       all: items.length,
       new: items.filter((row) => row.status === "NEW").length,
       confirmed: items.filter((row) => row.status === "CONFIRMED").length,
-      delivered: items.filter((row) => row.status === "DELIVERED").length
+      packed: items.filter((row) => row.status === "PACKED").length,
+      shipped: items.filter((row) => row.status === "SHIPPED").length,
+      delivered: items.filter((row) => row.status === "DELIVERED").length,
+      cancelled: items.filter((row) => row.status === "CANCELLED").length,
+      paid: items.filter((row) => String(row.paymentStatus || "").toUpperCase() === "PAID").length,
+      pendingPay: items.filter((row) => String(row.paymentStatus || "").toUpperCase() === "PENDING").length,
+      refunded: items.filter((row) => String(row.paymentStatus || "").toUpperCase() === "REFUNDED").length,
+      revenue: items
+        .filter((row) => String(row.paymentStatus || "").toUpperCase() === "PAID")
+        .reduce((sum, row) => sum + parseMoney(row.totalAmount), 0),
+      pendingAmount: items
+        .filter((row) => String(row.paymentStatus || "").toUpperCase() === "PENDING")
+        .reduce((sum, row) => sum + parseMoney(row.totalAmount), 0)
     }),
     [items]
   );
@@ -97,13 +140,27 @@ export default function OrdersDesk({ initialItems = [], editId = "" }) {
     const needle = q.trim().toLowerCase();
     return items.filter((item) => {
       if (statusFilter !== "ALL" && item.status !== statusFilter) return false;
+      if (payFilter !== "ALL" && String(item.paymentStatus || "").toUpperCase() !== payFilter) return false;
       if (!needle) return true;
-      return [item.orderNumber, item.customerName, item.customerPhone, item.status, item.paymentStatus]
+      const lines = (item.items || []).map((line) => line.name || "").join(" ");
+      return [item.orderNumber, item.customerName, item.customerPhone, item.customerEmail, item.address, lines, item.status, item.paymentStatus]
+        .filter(Boolean)
         .join(" ")
         .toLowerCase()
         .includes(needle);
     });
-  }, [items, q, statusFilter]);
+  }, [items, q, statusFilter, payFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageItems = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const showFrom = filtered.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const showTo = Math.min(safePage * PAGE_SIZE, filtered.length);
+  const pageNumbers = [];
+  for (let p = 1; p <= totalPages; p += 1) {
+    if (p === 1 || p === totalPages || Math.abs(p - safePage) <= 1) pageNumbers.push(p);
+    else if (pageNumbers[pageNumbers.length - 1] !== "...") pageNumbers.push("...");
+  }
 
   function openEdit(item) {
     setEditing({ ...item, notes: item.notes || "" });
@@ -219,53 +276,152 @@ export default function OrdersDesk({ initialItems = [], editId = "" }) {
           </div>
         </div>
       ) : null}
-      <div className="cms-stat-row">
-        <article className="cms-mini-stat">
-          <span>Total</span>
+      {message && !editing ? <p className="cms-success cms-inline-note">{message}</p> : null}
+      {error && !editing ? <p className="cms-error cms-inline-note">{error}</p> : null}
+
+      <section className="bk-stats od-stats" aria-label="Order totals">
+        <article className="bk-stat">
+          <span>Total orders</span>
           <strong>{counts.all}</strong>
         </article>
-        <article className="cms-mini-stat">
+        <article className={`bk-stat ${counts.new ? "is-hot" : ""}`}>
           <span>New</span>
           <strong>{counts.new}</strong>
         </article>
-        <article className="cms-mini-stat">
-          <span>Confirmed</span>
-          <strong>{counts.confirmed}</strong>
+        <article className="bk-stat">
+          <span>In progress</span>
+          <strong>{counts.confirmed + counts.packed + counts.shipped}</strong>
         </article>
-        <article className="cms-mini-stat">
+        <article className="bk-stat">
           <span>Delivered</span>
           <strong>{counts.delivered}</strong>
         </article>
-      </div>
+        <article className="bk-stat is-paid-stat">
+          <span>Collected</span>
+          <strong>{money(counts.revenue)}</strong>
+        </article>
+        <article className="bk-stat is-pending-stat">
+          <span>Pending payment</span>
+          <strong>{counts.pendingAmount > 0 ? money(counts.pendingAmount) : counts.pendingPay}</strong>
+        </article>
+      </section>
 
       <article className="cms-card cms-card-flush">
-        <div className="cms-table-toolbar">
-          <div className="cms-filter-chips">
+        <div className="bk-card-head od-head">
+          <div>
+            <p className="cms-kicker">Shop</p>
+            <h2>All Orders</h2>
+          </div>
+          <span className="od-head-note">Parts & accessories bought online</span>
+        </div>
+
+        <div className="od-toolbar">
+          <div className="od-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              type="search"
+              placeholder="Search order #, customer, phone or item…"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              aria-label="Search orders"
+            />
+            {q ? (
+              <button type="button" className="od-search-clear" onClick={() => setQ("")} aria-label="Clear search">
+                ×
+              </button>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            className="cms-btn cms-btn-ghost cms-btn-compact"
+            onClick={() => {
+              reloadOrders();
+              router.refresh();
+            }}
+          >
+            ↻ Refresh
+          </button>
+        </div>
+
+        <div className="od-chip-row">
+          <span className="od-chip-label">Status</span>
+          <div className="cms-filter-chips" role="tablist" aria-label="Filter by order status">
             {[
-              ["ALL", `All (${counts.all})`],
-              ["NEW", `New (${counts.new})`],
-              ["CONFIRMED", "Confirmed"],
-              ["DELIVERED", `Delivered (${counts.delivered})`]
-            ].map(([value, label]) => (
+              ["ALL", `All`, counts.all],
+              ["NEW", "New", counts.new],
+              ["CONFIRMED", "Confirmed", counts.confirmed],
+              ["PACKED", "Packed", counts.packed],
+              ["SHIPPED", "Shipped", counts.shipped],
+              ["DELIVERED", "Delivered", counts.delivered],
+              ["CANCELLED", "Cancelled", counts.cancelled]
+            ].map(([value, label, count]) => (
               <button
                 key={value}
                 type="button"
+                role="tab"
+                aria-selected={statusFilter === value}
                 className={`cms-chip${statusFilter === value ? " is-active" : ""}`}
                 onClick={() => setStatusFilter(value)}
               >
-                {label}
+                {label} ({count})
               </button>
             ))}
           </div>
-          <div className="cms-table-toolbar-right">
-            <input type="search" placeholder="Search orders…" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+
+        <div className="od-chip-row">
+          <span className="od-chip-label">Payment</span>
+          <div className="od-paychips" role="tablist" aria-label="Filter by payment status">
+            {[
+              ["ALL", "All payments", counts.all, ""],
+              ["PAID", "Paid", counts.paid, "is-paid"],
+              ["PENDING", "Pending", counts.pendingPay, "is-pending"],
+              ["REFUNDED", "Refunded", counts.refunded, "is-refunded"]
+            ].map(([value, label, count, tone]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={payFilter === value}
+                className={`bk-paychip ${tone} ${payFilter === value ? "is-on" : ""}`}
+                onClick={() => setPayFilter(value)}
+              >
+                {tone ? <i aria-hidden="true" /> : null}
+                {label}
+                <span className="bk-paychip-count">{count}</span>
+              </button>
+            ))}
           </div>
         </div>
+
+        {q || statusFilter !== "ALL" || payFilter !== "ALL" ? (
+          <div className="od-active-row">
+            <span>
+              {filtered.length} result{filtered.length === 1 ? "" : "s"}
+              {q ? <> for “<strong>{q}</strong>”</> : null}
+            </span>
+            <button
+              type="button"
+              className="od-clear-filters"
+              onClick={() => {
+                setQ("");
+                setStatusFilter("ALL");
+                setPayFilter("ALL");
+              }}
+            >
+              Clear all filters
+            </button>
+          </div>
+        ) : null}
+
         {message && !editing ? <p className="cms-success cms-inline-note">{message}</p> : null}
         {error && !editing ? <p className="cms-error cms-inline-note">{error}</p> : null}
 
         <div className="cms-table-wrap cms-table-wrap-flush">
-          <table className="cms-table">
+          <table className="cms-table od-table">
             <thead>
               <tr>
                 <th>Order</th>
@@ -278,27 +434,43 @@ export default function OrdersDesk({ initialItems = [], editId = "" }) {
               </tr>
             </thead>
             <tbody>
-              {filtered.length === 0 ? (
+              {pageItems.length === 0 ? (
                 <tr>
                   <td colSpan={7}>
-                    <div className="cms-empty">No orders found.</div>
+                    <div className="cms-empty od-empty">
+                      <strong>No orders found</strong>
+                      <span>
+                        {items.length === 0
+                          ? "Shop orders will appear here when a customer buys a part or accessory online."
+                          : "Try a different search or clear the filters."}
+                      </span>
+                    </div>
                   </td>
                 </tr>
               ) : (
-                filtered.map((item) => (
+                pageItems.map((item) => (
                   <tr key={item.id} className={editing?.id === item.id ? "is-selected" : undefined}>
                     <td>
                       <strong>{item.orderNumber}</strong>
+                      <div className="cms-muted">{orderTitle(item)}</div>
                       <div className="cms-muted">{formatWhen(item.createdAt)}</div>
                     </td>
                     <td>
-                      <strong>{item.customerName}</strong>
+                      <strong>{item.customerName || "—"}</strong>
                       <div className="cms-muted">{item.customerPhone}</div>
+                      {item.address ? <div className="cms-muted od-cell-sub">{item.address}</div> : null}
                     </td>
-                    <td>{item.items?.length || 0}</td>
-                    <td>{item.totalAmount || "—"}</td>
                     <td>
-                      <span className={`cms-pill ${item.paymentStatus === "PAID" ? "ok" : "warn"}`}>{item.paymentStatus}</span>
+                      <strong>{item.items?.length || 0}</strong>
+                      <span className="cms-muted"> item{(item.items?.length || 0) === 1 ? "" : "s"}</span>
+                    </td>
+                    <td>
+                      <strong className="od-total">{item.totalAmount ? money(item.totalAmount) : "—"}</strong>
+                    </td>
+                    <td>
+                      <span className={`cms-pill ${payTone(item.paymentStatus)}`}>
+                        {item.paymentStatus === "PAID" ? "✓ Paid" : item.paymentStatus || "PENDING"}
+                      </span>
                     </td>
                     <td>
                       <span className={`cms-pill ${statusClass(item.status)}`}>{item.status}</span>
@@ -322,6 +494,49 @@ export default function OrdersDesk({ initialItems = [], editId = "" }) {
             </tbody>
           </table>
         </div>
+
+        {filtered.length > 0 ? (
+          <nav className="bk-pagination" aria-label="Orders pagination">
+            <p className="bk-page-info">
+              Showing <strong>{showFrom}–{showTo}</strong> of <strong>{filtered.length}</strong>
+            </p>
+            <div className="bk-page-controls">
+              <button
+                type="button"
+                className={`bk-page-btn ${safePage <= 1 ? "is-disabled" : ""}`}
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                ← Prev
+              </button>
+              {pageNumbers.map((num, idx) =>
+                num === "..." ? (
+                  <span key={`gap-${idx}`} className="bk-page-gap">
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={num}
+                    type="button"
+                    className={`bk-page-num ${num === safePage ? "is-active" : ""}`}
+                    aria-current={num === safePage ? "page" : undefined}
+                    onClick={() => setPage(num)}
+                  >
+                    {num}
+                  </button>
+                )
+              )}
+              <button
+                type="button"
+                className={`bk-page-btn ${safePage >= totalPages ? "is-disabled" : ""}`}
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                Next →
+              </button>
+            </div>
+          </nav>
+        ) : null}
       </article>
 
       {editing ? (

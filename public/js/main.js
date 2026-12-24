@@ -795,9 +795,54 @@ function setError(input, message) {
 }
 
 function showDialog(dialog) {
+  if (!dialog) return;
+  // Har native dialog (service / policy / support / flow) ke khulne par poora page lock —
+  // desktop + mobile dono par, Esc/backdrop se band hone par unlock bhi hoga.
+  if (dialog.dataset.skypcLockWired !== "1") {
+    dialog.dataset.skypcLockWired = "1";
+    dialog.addEventListener("close", () => {
+      if (!document.querySelector("dialog[open]")) {
+        document.body.classList.remove("skypc-dialog-open");
+      }
+    });
+  }
   if (dialog.open) dialog.close();
+  document.body.classList.add("skypc-dialog-open");
   dialog.showModal();
 }
+
+/*
+ * Menu/modal khula ho to keyboard (PageDown, Space, arrows) peeche wale page ko
+ * scroll na kare. Panel/dialog ke andar focus ho ya input me typing ho, to scroll
+ * wahi chalega jahan hona chahiye. Wheel/touch CSS overflow lock se rukta hai.
+ */
+document.addEventListener(
+  "keydown",
+  (event) => {
+    if (
+      !/account-menu-open|nav-open|has-loc-modal|has-map-picker|has-flow-page|has-flow-popup|skypc-dialog-open/.test(
+        document.body.className || ""
+      )
+    ) {
+      return;
+    }
+    if (!["PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home", "End", " "].includes(event.key)) return;
+    const target = event.target;
+    if (!target || target === document.body || target === document.documentElement) {
+      event.preventDefault();
+      return;
+    }
+    if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable) return;
+    if (
+      target.closest &&
+      target.closest(".header-account-menu, .loc-modal-card, .modal-card, .flow-body, .flow-sheet, .nav.is-mobile-sheet, dialog")
+    ) {
+      return;
+    }
+    event.preventDefault();
+  },
+  true
+);
 
 function resetSupportOtpUi() {
   const otpField = document.getElementById("supportOtpField");
@@ -1973,18 +2018,30 @@ function renderFlowProgress(dialog, flow) {
     }
     const li = document.createElement("li");
     li.className = "flow-progress-step";
-    if (index < activeIndex || bookingDone) li.classList.add("is-done");
+    const isDone = index < activeIndex || bookingDone;
+    const isClickable = index < activeIndex && !bookingDone;
+    if (isDone) li.classList.add("is-done");
+    if (isClickable) li.classList.add("is-clickable");
     if (index === activeIndex && !bookingDone) {
       li.classList.add("is-active");
       li.setAttribute("aria-current", "step");
     }
-    li.innerHTML =
+    const innerHtml =
       '<span class="flow-progress-dot" aria-hidden="true">' +
-        (index < activeIndex || bookingDone
+        (isDone
           ? '<svg viewBox="0 0 16 16" width="11" height="11" fill="none" aria-hidden="true"><path d="M3.5 8.2 6.4 11l6-6.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
           : String(index + 1)) +
       "</span>" +
       "<em>" + item.label + "</em>";
+    li.innerHTML = isClickable
+      ? '<button type="button" class="flow-progress-btn" data-flow-goto-step="' +
+          item.id +
+          '" title="Go back to ' +
+          item.label +
+          '">' +
+          innerHtml +
+        "</button>"
+      : innerHtml;
     progress.append(li);
   });
 }
@@ -2731,7 +2788,7 @@ function renderHeaderAccountMenu(panel, customer) {
   panel.innerHTML =
     '<div class="header-account-handle" aria-hidden="true"></div>' +
     '<div class="header-account-banner">' +
-      '<div class="header-account-avatar" aria-hidden="true">' + initial + "</div>" +
+      '<div class="header-account-avatar" aria-hidden="true">' + customerAvatarContent(customer) + "</div>" +
       '<div class="header-account-banner-copy">' +
         "<strong>Hello, " + name + "</strong>" +
         "<span>+91 " + phone + "</span>" +
@@ -2758,8 +2815,16 @@ function renderHeaderAccountMenu(panel, customer) {
     "</div>";
 }
 
+function customerAvatarContent(customer) {
+  const url = String(customer?.avatarUrl || "").trim();
+  if (url && (url.startsWith("/") || /^https?:\/\//i.test(url))) {
+    return '<img src="' + escapeFlowText(url) + '" alt="" class="avatar-img" />';
+  }
+  return escapeFlowText(customerInitial(customer));
+}
+
 function loggedInHeaderButtonHtml(customer) {
-  const initial = escapeFlowText(customerInitial(customer));
+  const avatarInner = customerAvatarContent(customer);
   const first = escapeFlowText(customerFirstName(customer));
   const openCount = headerOpenOrderCount;
   const badge =
@@ -2773,7 +2838,7 @@ function loggedInHeaderButtonHtml(customer) {
       ? openCount + (openCount === 1 ? " open order" : " open orders")
       : "Logged in";
   return (
-    '<span class="login-btn-avatar" aria-hidden="true">' + initial + "</span>" +
+    '<span class="login-btn-avatar" aria-hidden="true">' + avatarInner + "</span>" +
     '<span class="login-btn-meta">' +
       '<strong class="login-btn-name">' + first + "</strong>" +
       '<em class="login-btn-status">' + escapeFlowText(status) + "</em>" +
@@ -5180,6 +5245,20 @@ function wireServiceFlowDialog() {
     }
     if (target.closest("[data-flow-back]")) {
       flowBack();
+      return;
+    }
+    const stepBtn = target.closest("[data-flow-goto-step]");
+    if (stepBtn) {
+      const nextStep = stepBtn.dataset.flowGotoStep;
+      if (!nextStep || serviceFlowState.step === "done") return;
+      if (nextStep === "issues") {
+        serviceFlowState.step = serviceFlowState.category ? "issues" : "categories";
+      } else if (nextStep === "brands" || nextStep === "confirm" || nextStep === "payment") {
+        serviceFlowState.step = nextStep;
+      } else {
+        return;
+      }
+      renderServiceFlow();
       return;
     }
     const servicePick = target.closest("[data-flow-service]");

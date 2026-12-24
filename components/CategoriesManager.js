@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import CmsImageField from "@/components/CmsImageField";
 import CmsRowActions from "@/components/CmsRowActions";
 import CmsStatusRow from "@/components/CmsStatusRow";
+import { withAutoSlug } from "@/lib/slug";
 
 function blankCategory() {
   return {
@@ -206,11 +207,21 @@ export default function CategoriesManager({ initialItems = [] }) {
                 <p className="cms-form-section-title">Basics</p>
                 <label className="cms-field">
                   Name
-                  <input value={editing.name} onChange={(e) => setEditing((p) => ({ ...p, name: e.target.value }))} />
+                  <input
+                    value={editing.name}
+                    onChange={(e) => {
+                      const nextName = e.target.value;
+                      setEditing((p) => {
+                        const next = withAutoSlug(p, nextName);
+                        const syncLabel = !String(p.pickerLabel || "").trim() || p.pickerLabel === p.name;
+                        return syncLabel ? { ...next, pickerLabel: nextName } : next;
+                      });
+                    }}
+                  />
                 </label>
                 <label className="cms-field">
                   Slug
-                  <input value={editing.slug || ""} onChange={(e) => setEditing((p) => ({ ...p, slug: e.target.value }))} />
+                  <input value={editing.slug || ""} onChange={(e) => setEditing((p) => ({ ...p, slug: e.target.value }))} placeholder="Auto-filled from name" />
                 </label>
                 <label className="cms-field">
                   Picker label

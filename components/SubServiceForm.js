@@ -1,5 +1,7 @@
 "use client";
 
+import { withAutoSlug } from "@/lib/slug";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -133,7 +135,7 @@ export default function SubServiceForm({ initialItem = null, services = [], defa
           Sub service name
           <input
             value={editing.name}
-            onChange={(event) => setEditing((prev) => ({ ...prev, name: event.target.value }))}
+            onChange={(event) => setEditing((prev) => withAutoSlug(prev, event.target.value))}
           />
         </label>
         <label className="cms-field">

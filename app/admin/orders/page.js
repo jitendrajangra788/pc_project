@@ -23,11 +23,11 @@ export default async function AdminOrdersPage({ searchParams }) {
   return (
     <CmsShell
       title="All Orders"
-      lead="Shop orders for parts and accessories. Service doorstep requests stay under Service Enquiries."
+      lead="Shop orders for parts and accessories bought online. Doorstep service bookings stay under Service Bookings."
       actions={
         <>
           <Link className="cms-btn cms-btn-ghost" href="/admin/bookings">
-            Service Enquiries
+            Service Bookings
           </Link>
           <Link className="cms-btn cms-btn-primary" href="/admin/sub-services">
             Sub Categories
