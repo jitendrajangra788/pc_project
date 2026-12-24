@@ -95,14 +95,22 @@ export default async function RootLayout({ children }) {
           as="style"
           href={partnerHost ? PARTNER_FONTS_HREF : GOOGLE_FONTS_HREF}
         />
+        {/* FONT_UNLOCK_SCRIPT flips media to "all" before hydration. */}
         <link
           data-font-css=""
           href={partnerHost ? PARTNER_FONTS_HREF : GOOGLE_FONTS_HREF}
           rel="stylesheet"
           media="print"
+          suppressHydrationWarning
         />
         {!partnerHost ? (
-          <link data-font-css="" href={DISPLAY_FONT_HREF} rel="stylesheet" media="print" />
+          <link
+            data-font-css=""
+            href={DISPLAY_FONT_HREF}
+            rel="stylesheet"
+            media="print"
+            suppressHydrationWarning
+          />
         ) : null}
         <script dangerouslySetInnerHTML={{ __html: FONT_UNLOCK_SCRIPT }} />
         <noscript>
