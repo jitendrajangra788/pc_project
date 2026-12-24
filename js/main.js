@@ -835,7 +835,7 @@ document.addEventListener(
     if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable) return;
     if (
       target.closest &&
-      target.closest(".header-account-menu, .loc-modal-card, .modal-card, .flow-body, .flow-sheet, .nav.is-mobile-sheet, dialog")
+      target.closest(".header-account-menu, .loc-modal-card, .modal-card, .flow-body, .flow-sheet, .nav.is-mobile-sheet, .account-review-card, dialog")
     ) {
       return;
     }

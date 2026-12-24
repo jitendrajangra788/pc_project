@@ -418,6 +418,8 @@ export default function CustomerAccount({ section = null }) {
   const [cancelFor, setCancelFor] = useState(null);
   const [cancelReason, setCancelReason] = useState("");
   const [cancelError, setCancelError] = useState("");
+  const [detailId, setDetailId] = useState("");
+  const [detailCopied, setDetailCopied] = useState(false);
   const [pwModal, setPwModal] = useState({
     open: false,
     current: "",
@@ -797,6 +799,40 @@ export default function CustomerAccount({ section = null }) {
       ).length,
     [bookings]
   );
+
+  const detailItem = useMemo(
+    () => (detailId ? bookings.find((item) => item.id === detailId) || null : null),
+    [bookings, detailId]
+  );
+
+  useEffect(() => {
+    if (!detailItem) return undefined;
+    document.body.classList.add("skypc-dialog-open");
+    const onKey = (event) => {
+      if (event.key === "Escape") setDetailId("");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.classList.remove("skypc-dialog-open");
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [detailItem]);
+
+  function openOrderDetail(event, id) {
+    if (event.target.closest("a, button, input, label, textarea, select")) return;
+    setDetailCopied(false);
+    setDetailId(id);
+  }
+
+  async function copyOrderId(id) {
+    try {
+      await navigator.clipboard.writeText(`#${shortOrderId(id)}`);
+      setDetailCopied(true);
+      window.setTimeout(() => setDetailCopied(false), 1600);
+    } catch {
+      /* clipboard blocked — ignore */
+    }
+  }
 
   const completedCount = useMemo(
     () =>
@@ -2179,7 +2215,18 @@ export default function CustomerAccount({ section = null }) {
                 return (
                   <li
                     key={item.id}
-                    className={`account-order is-site is-advanced${isOpen ? " is-open" : ""}${isDone ? " is-done" : ""}${timeline.cancelled ? " is-cancelled" : ""}`}
+                    className={`account-order is-site is-advanced is-clickable${isOpen ? " is-open" : ""}${isDone ? " is-done" : ""}${timeline.cancelled ? " is-cancelled" : ""}`}
+                    tabIndex={0}
+                    title="View order details"
+                    onClick={(event) => openOrderDetail(event, item.id)}
+                    onKeyDown={(event) => {
+                      if (event.target !== event.currentTarget) return;
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setDetailCopied(false);
+                        setDetailId(item.id);
+                      }
+                    }}
                   >
                     <div className="account-order-top">
                       <div className="account-order-identity">
@@ -2273,6 +2320,16 @@ export default function CustomerAccount({ section = null }) {
                         <span>{item.area || "Jaipur"}</span>
                       </p>
                       <div className="account-order-actions">
+                        <button
+                          type="button"
+                          className="account-order-btn is-details"
+                          onClick={() => {
+                            setDetailCopied(false);
+                            setDetailId(item.id);
+                          }}
+                        >
+                          Details
+                        </button>
                         {isOpen ? (
                           <>
                             {canCancel ? (
@@ -2757,6 +2814,214 @@ export default function CustomerAccount({ section = null }) {
           </form>
         </div>
       ) : null}
+
+      {detailItem
+        ? (() => {
+            const item = detailItem;
+            const timeline = orderTimeline(item.status);
+            const statusKey = String(item.status || "NEW").toUpperCase();
+            const isOpen = statusKey === "NEW" || statusKey === "CONFIRMED" || statusKey === "ASSIGNED";
+            const canCancel = statusKey === "NEW";
+            const pay = payments.find((p) => p.txnId === `BK-${item.id}` || p.orderId === item.id);
+            const payState = pay ? paymentState(pay.status) : null;
+            const payMethod = pay ? paymentMethodLabel(pay.method) : null;
+            const lines = String(item.issue || "")
+              .split(";")
+              .map((part) => part.trim())
+              .filter(Boolean)
+              .map((part) => {
+                const price = (part.match(/₹\s?[\d,]+(?:\.\d+)?/) || [""])[0].replace(/\s/g, "");
+                const label = part
+                  .replace(/\s*·?\s*from\s*₹\s?[\d,]+(?:\.\d+)?/i, "")
+                  .replace(/\s*·?\s*₹\s?[\d,]+(?:\.\d+)?/, "")
+                  .trim();
+                return { label: label || part, price };
+              });
+            return (
+              <div
+                className="account-review-backdrop"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Order details"
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) setDetailId("");
+                }}
+              >
+                <div className="account-review-card is-pro account-detail-card">
+                  <button
+                    type="button"
+                    className="account-sheet-close"
+                    aria-label="Close"
+                    onClick={() => setDetailId("")}
+                  >
+                    ×
+                  </button>
+
+                  <div className="account-sheet-order">
+                    <span className="account-order-thumb" aria-hidden="true">
+                      {serviceThumb(item.service)}
+                    </span>
+                    <div>
+                      <strong>{item.service || "Service"}</strong>
+                      <p>Booked {formatWhen(item.createdAt)}</p>
+                    </div>
+                  </div>
+
+                  <div className="account-detail-idrow">
+                    <span className={`account-pill ${statusTone(item.status)}`}>
+                      {statusLabel(item.status)}
+                    </span>
+                    <button
+                      type="button"
+                      className="account-detail-copy"
+                      onClick={() => copyOrderId(item.id)}
+                      title="Copy order ID"
+                    >
+                      Order #{shortOrderId(item.id)}
+                      <em>{detailCopied ? "Copied" : "Copy"}</em>
+                    </button>
+                  </div>
+
+                  <ol className={`account-detail-steps${timeline.cancelled ? " is-cancelled" : ""}`}>
+                    {timeline.steps.map((step, index) => {
+                      const state = timeline.cancelled
+                        ? ""
+                        : index < timeline.active
+                          ? " is-done"
+                          : index === timeline.active
+                            ? " is-current"
+                            : "";
+                      return (
+                        <li key={step.id} className={`account-detail-step${state}`}>
+                          <i aria-hidden="true" />
+                          <span>{step.label}</span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  <div
+                    className={`account-order-next${timeline.cancelled ? " is-bad" : ""}${
+                      statusKey === "DONE" ? " is-ok" : ""
+                    }`}
+                  >
+                    <strong>{timeline.banner}</strong>
+                    <span>{timeline.next}</span>
+                  </div>
+
+                  {lines.length ? (
+                    <section className="account-detail-block">
+                      <h4>Booked services</h4>
+                      <ul className="account-detail-lines">
+                        {lines.map((line, index) => (
+                          <li key={`${line.label}-${index}`}>
+                            <span>{line.label}</span>
+                            {line.price ? <strong>from {line.price}</strong> : null}
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="account-detail-hint">
+                        Final price is confirmed by the technician after checking the device.
+                      </p>
+                    </section>
+                  ) : null}
+
+                  <section className="account-detail-block">
+                    <h4>Visit details</h4>
+                    <dl className="account-detail-grid">
+                      {item.device ? (
+                        <>
+                          <dt>Device</dt>
+                          <dd>{item.device}</dd>
+                        </>
+                      ) : null}
+                      {item.plan ? (
+                        <>
+                          <dt>Plan</dt>
+                          <dd>{item.plan}</dd>
+                        </>
+                      ) : null}
+                      <dt>Address</dt>
+                      <dd>{item.area || "Jaipur"}</dd>
+                      {item.name ? (
+                        <>
+                          <dt>Name</dt>
+                          <dd>{item.name}</dd>
+                        </>
+                      ) : null}
+                      {item.mobile ? (
+                        <>
+                          <dt>Mobile</dt>
+                          <dd>+91 {item.mobile}</dd>
+                        </>
+                      ) : null}
+                      {item.updatedAt ? (
+                        <>
+                          <dt>Last update</dt>
+                          <dd>{formatWhen(item.updatedAt)}</dd>
+                        </>
+                      ) : null}
+                    </dl>
+                  </section>
+
+                  {pay && !timeline.cancelled ? (
+                    <section className="account-detail-block">
+                      <h4>Payment</h4>
+                      <dl className="account-detail-grid">
+                        <dt>Status</dt>
+                        <dd>
+                          <span className={`account-order-pay-pill ${payState.tone}`}>{payState.label}</span>
+                        </dd>
+                        {parseAmount(pay.amount) > 0 ? (
+                          <>
+                            <dt>Amount</dt>
+                            <dd>{formatRupees(pay.amount)}</dd>
+                          </>
+                        ) : null}
+                        {payMethod ? (
+                          <>
+                            <dt>Method</dt>
+                            <dd>{payMethod.label}</dd>
+                          </>
+                        ) : null}
+                      </dl>
+                    </section>
+                  ) : null}
+
+                  <div className="account-detail-actions">
+                    {isOpen && canCancel ? (
+                      <button
+                        type="button"
+                        className="account-order-btn is-cancel"
+                        onClick={() => {
+                          setDetailId("");
+                          openCancel(item);
+                        }}
+                      >
+                        Cancel booking
+                      </button>
+                    ) : null}
+                    <a className="account-order-btn is-call" href="tel:+919024683436">
+                      Call
+                    </a>
+                    <a
+                      className="account-order-btn is-wa"
+                      href={`https://wa.me/919024683436?text=${encodeURIComponent(
+                        `Hi SKYPC, order #${shortOrderId(item.id)} (${item.service || "service"}) ke baare me baat karni hai.`
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      WhatsApp
+                    </a>
+                    <Link className="account-order-btn" href={rebookHref(item)}>
+                      Book again
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            );
+          })()
+        : null}
 
       {cancelFor ? (
         <div
